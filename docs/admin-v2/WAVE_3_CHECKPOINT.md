@@ -39,9 +39,13 @@ Web build: (see CI/local log)
 - Coupon create/edit routes unchanged; list upgraded only.
 - Gateway adapter/verify paths unchanged; secrets stay env-only.
 
+## Local commit
+
+`47a97ab8d8176915b8a4d6e1b5b472ef8f3d8701` (no remote push)
+
 ## Unresolved risks
 
-1. Screenshot capture requires live OWNER session (not automated in this commit).
+1. Live `:3000` at validation time was still serving pre–Wave 3 UI — restart web/API from this worktree before capturing Wave 3 screenshots.
 2. Coupon list still loads full set (no pagination API yet) — acceptable for current volume.
 3. Settlements actions still on instructor profile pages (approve/reject/paid).
 4. Do not deploy claiming gateway money refund or SpotPlayer provider revoke success.
