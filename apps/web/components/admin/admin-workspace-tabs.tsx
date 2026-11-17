@@ -8,13 +8,13 @@ export type AdminWorkspaceTab = {
 };
 
 export const COURSE_WORKSPACE_TABS = [
-  { id: "content", label: "محتوا" },
-  { id: "taxonomy", label: "دسته‌بندی" },
-  { id: "offer", label: "انتشار" },
+  { id: "content", label: "اطلاعات دوره" },
+  { id: "taxonomy", label: "دسته و مدرس" },
+  { id: "offer", label: "قیمت و انتشار" },
   { id: "details", label: "مشخصات" },
-  { id: "media", label: "رسانه" },
+  { id: "media", label: "رسانه و پخش" },
   { id: "seo", label: "سئو" },
-  { id: "curriculum", label: "سرفصل" },
+  { id: "curriculum", label: "سرفصل و جلسات" },
   { id: "notes", label: "نکات خرید" },
 ] as const satisfies readonly AdminWorkspaceTab[];
 

@@ -3,3 +3,4 @@ export * from "./primitives";
 export * from "./signal-rail";
 export * from "./signals";
 export * from "./breadcrumb";
+export * from "./data-table";

@@ -13573,22 +13573,10 @@ ul.disinab-roadmap__path-index {
     display: flex;
   }
 
-  /* Desktop: account + theme sit with trailing actions */
+  /* DOM order: brand → nav → actions → leading.
+     In RTL flex that reads right→left: brand right, account+theme physical left. */
   .disinab-header__leading {
-    order: 4;
     margin-inline-start: 4px;
-  }
-
-  .disinab-header__brand {
-    order: 1;
-  }
-
-  .disinab-header__nav {
-    order: 2;
-  }
-
-  .disinab-header__actions {
-    order: 3;
   }
 }
 

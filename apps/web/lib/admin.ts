@@ -164,31 +164,55 @@ export async function fetchAdminNavBadges(): Promise<AdminNavBadges> {
   return data?.badges ?? {};
 }
 
+export type AdminCourseListItem = {
+  id: string;
+  slug: string;
+  title: string;
+  coverAsset: string | null;
+  publicationStatus: string;
+  offerKind: string;
+  priceLabel: string;
+  featured: boolean;
+  sortOrder?: number;
+  instructorName?: string | null;
+  category: { id: string; title: string; slug: string } | null;
+  orderCount: number;
+  updatedAt: string;
+};
+
+export type AdminCourseListQuery = {
+  q?: string;
+  page?: number;
+  pageSize?: number;
+  publicationStatus?: string;
+  offerKind?: string;
+  sortBy?: "title" | "updatedAt" | "sortOrder" | "orderCount" | "priceToman";
+  sortDir?: "asc" | "desc";
+};
+
 export async function fetchAdminCourses(
-  q?: string,
+  qOrQuery?: string | AdminCourseListQuery,
   page?: number,
   pageSize?: number,
 ) {
+  const query: AdminCourseListQuery =
+    typeof qOrQuery === "object" && qOrQuery !== null
+      ? qOrQuery
+      : { q: qOrQuery, page, pageSize };
   const qs = new URLSearchParams();
-  if (q) qs.set("q", q);
-  if (page !== undefined) qs.set("page", String(page));
-  if (pageSize !== undefined) qs.set("pageSize", String(pageSize));
+  if (query.q) qs.set("q", query.q);
+  if (query.page !== undefined) qs.set("page", String(query.page));
+  if (query.pageSize !== undefined) qs.set("pageSize", String(query.pageSize));
+  if (query.publicationStatus) {
+    qs.set("publicationStatus", query.publicationStatus);
+  }
+  if (query.offerKind) qs.set("offerKind", query.offerKind);
+  if (query.sortBy) qs.set("sortBy", query.sortBy);
+  if (query.sortDir) qs.set("sortDir", query.sortDir);
   const suffix = qs.size > 0 ? `?${qs}` : "";
-  return adminFetch<
-    AdminListResult<{
-      id: string;
-      slug: string;
-      title: string;
-      coverAsset: string | null;
-      publicationStatus: string;
-      offerKind: string;
-      priceLabel: string;
-      featured: boolean;
-      category: { id: string; title: string; slug: string } | null;
-      orderCount: number;
-      updatedAt: string;
-    }>
-  >(`/admin/courses${suffix}`);
+  return adminFetch<AdminListResult<AdminCourseListItem>>(
+    `/admin/courses${suffix}`,
+  );
 }
 
 /** All admin courses for selectors that need to bind a single course. */

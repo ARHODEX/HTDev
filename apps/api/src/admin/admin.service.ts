@@ -91,7 +91,15 @@ export class AdminService {
 
   // ── Courses ──────────────────────────────────────────────────────────
 
-  async listCourses(query: { q?: string; page?: number; pageSize?: number }) {
+  async listCourses(query: {
+    q?: string;
+    page?: number;
+    pageSize?: number;
+    publicationStatus?: CoursePublicationStatus;
+    offerKind?: CourseOfferKind;
+    sortBy?: "title" | "updatedAt" | "sortOrder" | "orderCount" | "priceToman";
+    sortDir?: "asc" | "desc";
+  }) {
     const page = query.page ?? 1;
     const pageSize = Math.min(query.pageSize ?? 30, 100);
     const where: Prisma.CourseWhereInput = {};
@@ -99,14 +107,41 @@ export class AdminService {
       where.OR = [
         { title: { contains: query.q, mode: "insensitive" } },
         { slug: { contains: query.q, mode: "insensitive" } },
+        { instructorName: { contains: query.q, mode: "insensitive" } },
       ];
     }
+    if (query.publicationStatus) {
+      where.publicationStatus = query.publicationStatus;
+    }
+    if (query.offerKind) {
+      where.offerKind = query.offerKind;
+    }
+
+    // Default desc matches admin Course Operations UI (به‌روزرسانی نزولی).
+    const sortDir = query.sortDir === "asc" ? "asc" : "desc";
+    const orderBy: Prisma.CourseOrderByWithRelationInput[] = (() => {
+      switch (query.sortBy) {
+        case "title":
+          return [{ title: sortDir }];
+        case "updatedAt":
+          return [{ updatedAt: sortDir }];
+        case "priceToman":
+          return [{ priceToman: sortDir }];
+        case "orderCount":
+          return [{ orders: { _count: sortDir } }];
+        case "sortOrder":
+          return [{ sortOrder: sortDir }, { title: "asc" }];
+        default:
+          return [{ updatedAt: sortDir }];
+      }
+    })();
+
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.course.count({ where }),
       this.prisma.course.findMany({
         where,
         include: { category: true, _count: { select: { orders: true } } },
-        orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
+        orderBy,
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
@@ -123,6 +158,7 @@ export class AdminService {
         priceLabel: formatTomanLabel(c.priceToman),
         featured: c.featured,
         sortOrder: c.sortOrder,
+        instructorName: c.instructorName,
         category: c.category
           ? { id: c.category.id, title: c.category.title, slug: c.category.slug }
           : null,

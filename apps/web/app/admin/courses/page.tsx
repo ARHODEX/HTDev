@@ -1,89 +1,169 @@
 import Link from "next/link";
-import { Badge, Button, Notice } from "@zharfa/ui";
-import { fetchAdminCourses, formatDateFa } from "../../../lib/admin";
+import { Button } from "@zharfa/ui";
+import { CoursesOperationsTable } from "../../../components/admin/courses-operations";
 import {
-  offerKindLabel,
-  publicationStatusLabel,
-} from "../../../lib/status-labels";
+  AdminErrorState,
+  AdminPageHeader,
+  AdminSurface,
+} from "../../../components/admin/control/primitives";
+import {
+  AdminFilterBar,
+  AdminPagination,
+} from "../../../components/admin/control/data-table";
+import { fetchAdminCourses } from "../../../lib/admin";
+
+function buildCoursesHref(params: Record<string, string | undefined>, page: number) {
+  const qs = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value) qs.set(key, value);
+  }
+  qs.set("page", String(page));
+  const suffix = qs.toString();
+  return suffix ? `/admin/courses?${suffix}` : "/admin/courses";
+}
 
 export default async function AdminCoursesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    page?: string;
+    pageSize?: string;
+    publicationStatus?: string;
+    offerKind?: string;
+    sortBy?: string;
+    sortDir?: string;
+  }>;
 }) {
   const sp = await searchParams;
-  const data = await fetchAdminCourses(sp.q);
+  const page = Math.max(1, Number(sp.page || "1") || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(sp.pageSize || "20") || 20));
+  const sortBy = (
+    ["title", "updatedAt", "sortOrder", "orderCount", "priceToman"] as const
+  ).includes(sp.sortBy as never)
+    ? (sp.sortBy as
+        | "title"
+        | "updatedAt"
+        | "sortOrder"
+        | "orderCount"
+        | "priceToman")
+    : "updatedAt";
+  const sortDir = sp.sortDir === "asc" ? "asc" : "desc";
+
+  const filterParams = {
+    q: sp.q,
+    publicationStatus: sp.publicationStatus,
+    offerKind: sp.offerKind,
+    sortBy,
+    sortDir,
+    pageSize: String(pageSize),
+  };
+
+  const data = await fetchAdminCourses({
+    q: sp.q,
+    page,
+    pageSize,
+    publicationStatus: sp.publicationStatus,
+    offerKind: sp.offerKind,
+    sortBy,
+    sortDir,
+  });
 
   return (
     <section className="admin-page" aria-labelledby="admin-courses-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">کاتالوگ</p>
-          <h1 id="admin-courses-heading" className="admin-page__title">
-            دوره‌ها
-          </h1>
-          <p className="admin-page__subtitle">
-            فهرست کامل دوره‌ها با وضعیت انتشار و پیشنهاد تجاری.
-          </p>
-        </div>
-        <Button href="/admin/courses/new">دوره جدید</Button>
-        <form className="admin-search" method="get">
-          <input
-            type="search"
-            name="q"
-            placeholder="جستجو عنوان یا اسلاگ…"
-            defaultValue={sp.q ?? ""}
-          />
-          <button type="submit">جستجو</button>
-        </form>
-      </header>
+      <AdminPageHeader
+        eyebrow="آموزش و کاتالوگ"
+        title="عملیات دوره‌ها"
+        description="فهرست عملیاتی با صفحه‌بندی، جستجو، فیلتر و مرتب‌سازی سمت سرور — بدون دادهٔ ساختگی."
+        actions={
+          <Button href="/admin/courses/new">دوره جدید</Button>
+        }
+      />
 
-      {!data ? (
-        <Notice tone="error" title="خطا">دریافت دوره‌ها ممکن نشد.</Notice>
-      ) : data.items.length === 0 ? (
-        <Notice tone="information" title="خالی">دوره‌ای یافت نشد.</Notice>
-      ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>عنوان</th>
-                <th>انتشار</th>
-                <th>پیشنهاد</th>
-                <th>قیمت</th>
-                <th>دسته</th>
-                <th>سفارش</th>
-                <th>به‌روز</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((c) => (
-                <tr key={c.id}>
-                  <td>
-                    <Link href={`/admin/courses/${c.id}`} className="admin-table__primary">
-                      {c.title}
-                    </Link>
-                    <div className="admin-table__muted">{c.slug}</div>
-                  </td>
-                  <td>
-                    <Badge status="information">
-                      {publicationStatusLabel(c.publicationStatus)}
-                    </Badge>
-                  </td>
-                  <td>{offerKindLabel(c.offerKind)}</td>
-                  <td>{c.priceLabel}</td>
-                  <td>{c.category?.title ?? "—"}</td>
-                  <td>{c.orderCount.toLocaleString("fa-IR")}</td>
-                  <td>{formatDateFa(c.updatedAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="admin-page__hint">
-            {data.total.toLocaleString("fa-IR")} دوره
-          </p>
-        </div>
-      )}
+      <AdminSurface className="dxc-courses-panel">
+        <AdminFilterBar>
+          <label>
+            <span>جستجو</span>
+            <input
+              type="search"
+              name="q"
+              placeholder="عنوان، اسلاگ یا مدرس…"
+              defaultValue={sp.q ?? ""}
+            />
+          </label>
+          <label>
+            <span>انتشار</span>
+            <select
+              name="publicationStatus"
+              defaultValue={sp.publicationStatus ?? ""}
+            >
+              <option value="">همه</option>
+              <option value="DRAFT">پیش‌نویس</option>
+              <option value="PUBLISHED">منتشرشده</option>
+              <option value="UNPUBLISHED">برداشته‌شده</option>
+              <option value="ARCHIVED">بایگانی</option>
+            </select>
+          </label>
+          <label>
+            <span>پیشنهاد</span>
+            <select name="offerKind" defaultValue={sp.offerKind ?? ""}>
+              <option value="">همه</option>
+              <option value="PAID">پولی (SpotPlayer)</option>
+              <option value="FREE">رایگان (DX VOD)</option>
+              <option value="PRE_SALE">پیش‌فروش</option>
+              <option value="COMING_SOON">به‌زودی</option>
+            </select>
+          </label>
+          <label>
+            <span>مرتب‌سازی</span>
+            <select name="sortBy" defaultValue={sortBy}>
+              <option value="updatedAt">به‌روزرسانی</option>
+              <option value="title">عنوان</option>
+              <option value="sortOrder">ترتیب نمایش</option>
+              <option value="orderCount">تعداد سفارش</option>
+              <option value="priceToman">قیمت</option>
+            </select>
+          </label>
+          <label>
+            <span>جهت</span>
+            <select name="sortDir" defaultValue={sortDir}>
+              <option value="desc">نزولی</option>
+              <option value="asc">صعودی</option>
+            </select>
+          </label>
+          <input type="hidden" name="pageSize" value={String(pageSize)} />
+          <input type="hidden" name="page" value="1" />
+          <button type="submit" className="admin-range__submit">
+            اعمال فیلتر
+          </button>
+          {(sp.q ||
+            sp.publicationStatus ||
+            sp.offerKind ||
+            sp.sortBy ||
+            sp.sortDir) && (
+            <Link href="/admin/courses" className="dxc-row-actions__btn">
+              پاک‌سازی
+            </Link>
+          )}
+        </AdminFilterBar>
+
+        {!data ? (
+          <AdminErrorState
+            title="دریافت دوره‌ها ممکن نشد"
+            description="API `/admin/courses` پاسخ نداد. نشست OWNER یا سرویس API را بررسی کنید."
+          />
+        ) : (
+          <>
+            <CoursesOperationsTable items={data.items} />
+            <AdminPagination
+              page={data.page}
+              totalPages={data.totalPages}
+              total={data.total}
+              buildHref={(p) => buildCoursesHref(filterParams, p)}
+            />
+          </>
+        )}
+      </AdminSurface>
     </section>
   );
 }

@@ -5,6 +5,9 @@ import { CourseNotesEditor } from "../../../../components/admin/course-notes-edi
 import { CourseWorkspaceTabs } from "../../../../components/admin/course-workspace-tabs";
 import { CurriculumEditor } from "../../../../components/admin/curriculum-editor";
 import {
+  AdminPageHeader,
+} from "../../../../components/admin/control/primitives";
+import {
   fetchAdminCategories,
   fetchAdminCourse,
   fetchAdminInstructorOptions,
@@ -27,6 +30,13 @@ const OFFER_LABEL: Record<string, string> = {
   COMING_SOON: "به‌زودی",
 };
 
+function playbackPolicyLabel(offerKind: string) {
+  if (offerKind === "FREE") {
+    return "پخش: DX VOD (دوره رایگان)";
+  }
+  return "پخش: SpotPlayer (دوره پولی / پیش‌فروش)";
+}
+
 export default async function EditCoursePage({ params }: { params: Params }) {
   const { id } = await params;
   const [course, categories, topicOptions, instructorOptions] =
@@ -40,16 +50,16 @@ export default async function EditCoursePage({ params }: { params: Params }) {
   if (!course) {
     return (
       <section className="admin-page admin-course-editor-page">
-        <header className="admin-page__header">
-          <div>
-            <p className="admin-page__eyebrow">کاتالوگ</p>
-            <h1 className="admin-page__title">دوره پیدا نشد</h1>
-            <p className="admin-page__subtitle">
-              اطلاعات این دوره در دسترس نیست یا دسترسی ندارید. لطفاً دوباره تلاش
-              کنید یا به فهرست دوره‌ها بازگردید.
-            </p>
-          </div>
-        </header>
+        <AdminPageHeader
+          eyebrow="کاتالوگ"
+          title="دوره پیدا نشد"
+          description="اطلاعات این دوره در دسترس نیست یا دسترسی ندارید."
+          actions={
+            <Link href="/admin/courses" className="dxc-row-actions__btn">
+              بازگشت به فهرست
+            </Link>
+          }
+        />
         <Notice tone="warning" title="دسترسی یا داده ناموجود">
           برای ادامه، به <Link href="/admin/courses">فهرست دوره‌ها</Link>{" "}
           برگردید.
@@ -68,11 +78,11 @@ export default async function EditCoursePage({ params }: { params: Params }) {
     <section className="admin-page admin-course-editor-page">
       <header className="admin-course-workspace__hero">
         <div className="admin-course-workspace__hero-copy">
-          <p className="admin-page__eyebrow">کاتالوگ · ویرایش دوره</p>
+          <p className="admin-page__eyebrow">فضای کار دوره</p>
           <h1 className="admin-page__title">{course.title}</h1>
           <p className="admin-page__subtitle">
-            هر بخش را جداگانه مدیریت کنید: محتوا، انتشار، رسانه، سرفصل و نکات
-            خرید.
+            همهٔ قابلیت‌های قبلی حفظ شده‌اند؛ بخش‌ها برای عملیات روزمره تفکیک
+            شده‌اند.
           </p>
           <div className="admin-course-workspace__meta" aria-label="وضعیت دوره">
             <Badge
@@ -115,6 +125,13 @@ export default async function EditCoursePage({ params }: { params: Params }) {
           </Link>
         </div>
       </header>
+
+      <p className="admin-course-workspace__playback-note" role="note">
+        سیاست پخش محصول: دورهٔ <strong>رایگان → DX VOD</strong>، دورهٔ{" "}
+        <strong>پولی → SpotPlayer</strong>. وضعیت فعلی این دوره:{" "}
+        {playbackPolicyLabel(course.offerKind)}. مسیرهای legacy تا تأیید مهاجرت
+        حفظ می‌شوند.
+      </p>
 
       <CourseWorkspaceTabs>
         <CourseEditorForm

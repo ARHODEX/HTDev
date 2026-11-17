@@ -19,6 +19,7 @@ import { AnalyticsService } from "./analytics.service";
 import { AuditService } from "./audit.service";
 import {
   AdminCustomersQueryDto,
+  AdminCourseListQueryDto,
   AdminListQueryDto,
   AdminOrdersQueryDto,
   AnalyticsQueryDto,
@@ -106,7 +107,7 @@ export class AdminController {
 
   // Courses
   @Get("courses")
-  courses(@Query() query: AdminListQueryDto) {
+  courses(@Query() query: AdminCourseListQueryDto) {
     return this.admin.listCourses(query);
   }
 

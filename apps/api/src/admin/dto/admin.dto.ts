@@ -56,6 +56,25 @@ export class AdminListQueryDto {
   pageSize?: number;
 }
 
+/** Course list filters — additive; existing clients ignore unknown query keys. */
+export class AdminCourseListQueryDto extends AdminListQueryDto {
+  @IsOptional()
+  @IsEnum(CoursePublicationStatus)
+  publicationStatus?: CoursePublicationStatus;
+
+  @IsOptional()
+  @IsEnum(CourseOfferKind)
+  offerKind?: CourseOfferKind;
+
+  @IsOptional()
+  @IsIn(["title", "updatedAt", "sortOrder", "orderCount", "priceToman"])
+  sortBy?: "title" | "updatedAt" | "sortOrder" | "orderCount" | "priceToman";
+
+  @IsOptional()
+  @IsIn(["asc", "desc"])
+  sortDir?: "asc" | "desc";
+}
+
 export class UpsertCategoryDto {
   @IsString()
   @MinLength(2)

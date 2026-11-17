@@ -18,17 +18,6 @@ export async function SiteHeader() {
   return (
     <header className="site-header disinab-header">
       <div className="site-header__inner disinab-header__bar">
-        <div className="disinab-header__leading">
-          <HeaderAccount
-            guestHref={chrome.guestCtaHref}
-            guestLabel={chrome.guestCtaLabel}
-            authedHref={chrome.authedCtaHref}
-            authedLabel={chrome.authedCtaLabel}
-            authed={authed}
-          />
-          <ThemeToggle />
-        </div>
-
         <Link href="/" className="site-brand disinab-header__brand">
           <span className="disinab-header__mark" aria-hidden="true">
             <DxCodeLogo className="disinab-header__logo" decorative bare />
@@ -57,6 +46,18 @@ export async function SiteHeader() {
             showThemeToggle={chrome.showThemeToggle}
             authed={authed}
           />
+        </div>
+
+        {/* Last in DOM → physical left in RTL flex (account + theme) */}
+        <div className="disinab-header__leading">
+          <HeaderAccount
+            guestHref={chrome.guestCtaHref}
+            guestLabel={chrome.guestCtaLabel}
+            authedHref={chrome.authedCtaHref}
+            authedLabel={chrome.authedCtaLabel}
+            authed={authed}
+          />
+          <ThemeToggle />
         </div>
       </div>
     </header>
