@@ -610,6 +610,58 @@ export class AdminOrdersQueryDto extends AdminListQueryDto {
   @IsOptional()
   @IsString()
   licenseStatus?: string;
+
+  @IsOptional()
+  @IsEnum(PaymentProvider)
+  paymentProvider?: PaymentProvider;
+
+  /** Inclusive UTC day start (YYYY-MM-DD) on createdAt. */
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  from?: string;
+
+  /** Inclusive UTC day end (YYYY-MM-DD) on createdAt. */
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  to?: string;
+
+  @IsOptional()
+  @IsIn(["createdAt", "paidAt", "amountToman", "status"])
+  sortBy?: "createdAt" | "paidAt" | "amountToman" | "status";
+
+  @IsOptional()
+  @IsIn(["asc", "desc"])
+  sortDir?: "asc" | "desc";
+}
+
+export class AdminTransactionsQueryDto extends AdminListQueryDto {
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @IsOptional()
+  @IsEnum(PaymentProvider)
+  provider?: PaymentProvider;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  from?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  to?: string;
+
+  @IsOptional()
+  @IsIn(["createdAt", "verifiedAt", "amountToman", "status"])
+  sortBy?: "createdAt" | "verifiedAt" | "amountToman" | "status";
+
+  @IsOptional()
+  @IsIn(["asc", "desc"])
+  sortDir?: "asc" | "desc";
 }
 
 export class UpdateOrderStatusDto {

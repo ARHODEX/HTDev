@@ -22,6 +22,7 @@ import {
   AdminCourseListQueryDto,
   AdminListQueryDto,
   AdminOrdersQueryDto,
+  AdminTransactionsQueryDto,
   AnalyticsQueryDto,
   UpdateCustomerDto,
   UpdateFooterCmsDto,
@@ -80,7 +81,12 @@ export class AdminController {
 
   @Get("activity")
   activity(
-    @Query() query: AdminListQueryDto & { entityType?: string; action?: string },
+    @Query()
+    query: AdminListQueryDto & {
+      entityType?: string;
+      entityId?: string;
+      action?: string;
+    },
   ): Promise<{
     items: Array<{
       id: string;
@@ -282,8 +288,13 @@ export class AdminController {
     return this.admin.listOrders(query);
   }
 
+  @Get("transactions")
+  transactions(@Query() query: AdminTransactionsQueryDto) {
+    return this.admin.listTransactions(query);
+  }
+
   @Get("orders/:id")
-  order(@Param("id") id: string) {
+  order(@Param("id") id: string): Promise<unknown> {
     return this.admin.getOrder(id);
   }
 
@@ -292,7 +303,7 @@ export class AdminController {
     @Req() req: AuthedRequest,
     @Param("id") id: string,
     @Body() body: UpdateOrderStatusDto,
-  ) {
+  ): Promise<unknown> {
     return this.admin.updateOrderStatus(req.user!.id, id, body.status);
   }
 
@@ -300,7 +311,7 @@ export class AdminController {
   retryOrderLicense(
     @Req() req: AuthedRequest,
     @Param("id") id: string,
-  ) {
+  ): Promise<unknown> {
     return this.admin.retryOrderLicense(req.user!.id, id);
   }
 

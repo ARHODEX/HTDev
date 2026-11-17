@@ -20,6 +20,19 @@ type DailyRevenue = {
 
 export type RevenueAnalyticsReport = {
   range: { from: string; to: string };
+  /** Honest calculation notes for UI — not settled bank cash. */
+  methodology: {
+    timezone: "UTC";
+    dateField: "Order.paidAt";
+    includedStatuses: Array<"PAID" | "REFUNDED">;
+    paidOrderValue:
+      "Sum of Order.amountToman where status=PAID and paidAt in range";
+    markedAdminRefundValue:
+      "Sum of Order.amountToman where status=REFUNDED and paidAt in range (admin decision; not gateway money proof)";
+    netOrderValue:
+      "orderValueToman − markedRefundOrderValueToman (book value only; excludes costs)";
+    gatewaySettledCash: "NOT AVAILABLE — no verified gateway reverse ledger";
+  };
   summary: {
     orderValueToman: number;
     paidOrderValueToman: number;
@@ -131,6 +144,18 @@ export function buildRevenueAnalyticsReport(input: {
     range: {
       from: utcDayKey(input.range.from),
       to: utcDayKey(input.range.to),
+    },
+    methodology: {
+      timezone: "UTC",
+      dateField: "Order.paidAt",
+      includedStatuses: ["PAID", "REFUNDED"],
+      paidOrderValue:
+        "Sum of Order.amountToman where status=PAID and paidAt in range",
+      markedAdminRefundValue:
+        "Sum of Order.amountToman where status=REFUNDED and paidAt in range (admin decision; not gateway money proof)",
+      netOrderValue:
+        "orderValueToman − markedRefundOrderValueToman (book value only; excludes costs)",
+      gatewaySettledCash: "NOT AVAILABLE — no verified gateway reverse ledger",
     },
     summary: {
       orderValueToman,

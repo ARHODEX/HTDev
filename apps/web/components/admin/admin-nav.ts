@@ -51,16 +51,21 @@ export const ADMIN_MENU: Array<{ label: string; items: AdminNavItem[] }> = [
     items: [
       { href: "/admin/orders", label: "سفارش‌ها", match: "/admin/orders" },
       {
+        href: "/admin/transactions",
+        label: "تراکنش‌ها",
+        match: "/admin/transactions",
+      },
+      {
         href: "/admin/analytics/revenue",
         label: "تحلیل درآمد",
         match: "/admin/analytics/revenue",
       },
-      { href: "/admin/coupons", label: "کوپن‌ها", match: "/admin/coupons" },
       {
-        href: "/admin/instructors",
+        href: "/admin/settlements",
         label: "تسویه مدرسین",
-        match: "/admin/instructors",
+        match: "/admin/settlements",
       },
+      { href: "/admin/coupons", label: "کوپن‌ها", match: "/admin/coupons" },
       {
         href: "/admin/payments",
         label: "درگاه‌های پرداخت",

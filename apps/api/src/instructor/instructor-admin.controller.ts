@@ -132,6 +132,19 @@ export class InstructorAdminController {
     return this.instructors.listProfilesForSelect();
   }
 
+  @Get("withdrawals")
+  listWithdrawals(
+    @Query("status") status?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ) {
+    return this.instructors.listWithdrawals({
+      status,
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+    });
+  }
+
   @Get(":id")
   get(@Param("id") id: string): Promise<unknown> {
     return this.instructors.get(id);

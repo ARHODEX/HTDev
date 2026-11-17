@@ -11,6 +11,8 @@ import {
   CourseOfferKind,
   CoursePublicationStatus,
   OrderStatus,
+  PaymentProvider,
+  PaymentTransactionStatus,
   Prisma,
   TopicPublicationStatus,
   TopicRelationType,
@@ -1412,6 +1414,11 @@ export class AdminService {
     q?: string;
     status?: string;
     licenseStatus?: string;
+    paymentProvider?: PaymentProvider;
+    from?: string;
+    to?: string;
+    sortBy?: "createdAt" | "paidAt" | "amountToman" | "status";
+    sortDir?: "asc" | "desc";
     page?: number;
     pageSize?: number;
   }) {
@@ -1420,6 +1427,19 @@ export class AdminService {
     const where: Prisma.OrderWhereInput = {};
     if (query.status && Object.values(OrderStatus).includes(query.status as OrderStatus)) {
       where.status = query.status as OrderStatus;
+    }
+    if (query.paymentProvider) {
+      where.paymentProvider = query.paymentProvider;
+    }
+    const createdAt: Prisma.DateTimeFilter = {};
+    if (query.from) {
+      createdAt.gte = new Date(`${query.from}T00:00:00.000Z`);
+    }
+    if (query.to) {
+      createdAt.lte = new Date(`${query.to}T23:59:59.999Z`);
+    }
+    if (createdAt.gte || createdAt.lte) {
+      where.createdAt = createdAt;
     }
     const licenseStatuses = [
       "PENDING",
@@ -1450,6 +1470,12 @@ export class AdminService {
       ];
     }
 
+    const sortBy = query.sortBy ?? "createdAt";
+    const sortDir = query.sortDir ?? "desc";
+    const orderBy: Prisma.OrderOrderByWithRelationInput = {
+      [sortBy]: sortDir,
+    };
+
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.order.count({ where }),
       this.prisma.order.findMany({
@@ -1471,13 +1497,25 @@ export class AdminService {
               id: true,
               status: true,
               lastError: true,
+              providerReconcileStatus: true,
+              localRevokedAt: true,
               updatedAt: true,
             },
             orderBy: { updatedAt: "desc" },
             take: 1,
           },
+          transactions: {
+            select: {
+              id: true,
+              status: true,
+              verifiedAt: true,
+              gatewayRefId: true,
+            },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+          },
         },
-        orderBy: { createdAt: "desc" },
+        orderBy,
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
@@ -1486,6 +1524,7 @@ export class AdminService {
     return {
       items: rows.map((o) => {
         const license = o.spotPlayerLicenses[0] ?? null;
+        const latestTx = o.transactions[0] ?? null;
         return {
           id: o.id,
           status: o.status,
@@ -1494,18 +1533,132 @@ export class AdminService {
           amountLabel: formatTomanLabel(o.amountToman),
           couponCode: o.couponCode,
           paidAt: o.paidAt?.toISOString() ?? null,
+          adminRefundDecidedAt: o.adminRefundDecidedAt?.toISOString() ?? null,
+          financialRefundConfirmed: false,
           createdAt: o.createdAt.toISOString(),
           user: o.user,
           course: o.course,
+          latestPayment: latestTx
+            ? {
+                id: latestTx.id,
+                status: latestTx.status,
+                verifiedAt: latestTx.verifiedAt?.toISOString() ?? null,
+                gatewayRefId: latestTx.gatewayRefId,
+              }
+            : null,
           license: license
             ? {
                 id: license.id,
                 status: license.status,
                 lastError: license.lastError,
+                providerReconcileStatus: license.providerReconcileStatus,
+                localRevokedAt: license.localRevokedAt?.toISOString() ?? null,
               }
             : null,
         };
       }),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
+  }
+
+  async listTransactions(query: {
+    q?: string;
+    status?: string;
+    provider?: PaymentProvider;
+    from?: string;
+    to?: string;
+    sortBy?: "createdAt" | "verifiedAt" | "amountToman" | "status";
+    sortDir?: "asc" | "desc";
+    page?: number;
+    pageSize?: number;
+  }) {
+    const page = query.page ?? 1;
+    const pageSize = Math.min(query.pageSize ?? 30, 100);
+    const where: Prisma.PaymentTransactionWhereInput = {};
+    if (
+      query.status &&
+      Object.values(PaymentTransactionStatus).includes(
+        query.status as PaymentTransactionStatus,
+      )
+    ) {
+      where.status = query.status as PaymentTransactionStatus;
+    }
+    if (query.provider) where.provider = query.provider;
+    const createdAt: Prisma.DateTimeFilter = {};
+    if (query.from) createdAt.gte = new Date(`${query.from}T00:00:00.000Z`);
+    if (query.to) createdAt.lte = new Date(`${query.to}T23:59:59.999Z`);
+    if (createdAt.gte || createdAt.lte) where.createdAt = createdAt;
+    if (query.q) {
+      where.OR = [
+        { id: { contains: query.q } },
+        { gatewayAuthority: { contains: query.q, mode: "insensitive" } },
+        { gatewayRefId: { contains: query.q, mode: "insensitive" } },
+        { orderId: { contains: query.q } },
+        { order: { user: { email: { contains: query.q, mode: "insensitive" } } } },
+        {
+          order: {
+            user: { username: { contains: query.q, mode: "insensitive" } },
+          },
+        },
+      ];
+    }
+
+    const sortBy = query.sortBy ?? "createdAt";
+    const sortDir = query.sortDir ?? "desc";
+    const orderBy: Prisma.PaymentTransactionOrderByWithRelationInput = {
+      [sortBy]: sortDir,
+    };
+
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.paymentTransaction.count({ where }),
+      this.prisma.paymentTransaction.findMany({
+        where,
+        include: {
+          order: {
+            select: {
+              id: true,
+              status: true,
+              user: {
+                select: {
+                  id: true,
+                  displayName: true,
+                  email: true,
+                  username: true,
+                },
+              },
+              course: { select: { id: true, title: true, slug: true } },
+            },
+          },
+        },
+        orderBy,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+
+    return {
+      items: rows.map((tx) => ({
+        id: tx.id,
+        orderId: tx.orderId,
+        provider: tx.provider,
+        status: tx.status,
+        amountToman: decimalToNumber(tx.amountToman),
+        amountLabel: formatTomanLabel(tx.amountToman),
+        gatewayAuthority: tx.gatewayAuthority,
+        gatewayRefId: tx.gatewayRefId,
+        failureReason: tx.failureReason,
+        verifiedAt: tx.verifiedAt?.toISOString() ?? null,
+        createdAt: tx.createdAt.toISOString(),
+        order: {
+          id: tx.order.id,
+          status: tx.order.status,
+          user: tx.order.user,
+          course: tx.order.course,
+        },
+      })),
       page,
       pageSize,
       total,
@@ -1553,16 +1706,28 @@ export class AdminService {
         },
         transactions: {
           orderBy: { createdAt: "desc" },
-          take: 5,
+          take: 50,
           select: {
             id: true,
             provider: true,
             status: true,
             amountToman: true,
+            gatewayAuthority: true,
             gatewayRefId: true,
             failureReason: true,
             createdAt: true,
             verifiedAt: true,
+          },
+        },
+        refundAccessEvents: {
+          orderBy: { createdAt: "desc" },
+          take: 20,
+          select: {
+            id: true,
+            action: true,
+            summary: true,
+            accessGeneration: true,
+            createdAt: true,
           },
         },
       },
@@ -1573,11 +1738,19 @@ export class AdminService {
       (to) => to !== order.status && canAdminTransitionOrder(order.status, to),
     );
 
-    const access = await this.courseEntitlement.evaluateAccess(
-      order.userId,
-      order.courseId,
-      order.course.offerKind,
-    );
+    const [access, activity] = await Promise.all([
+      this.courseEntitlement.evaluateAccess(
+        order.userId,
+        order.courseId,
+        order.course.offerKind,
+      ),
+      this.audit.list({
+        entityType: "Order",
+        entityId: order.id,
+        page: 1,
+        pageSize: 30,
+      }),
+    ]);
 
     return {
       id: order.id,
@@ -1585,6 +1758,10 @@ export class AdminService {
       paymentProvider: order.paymentProvider,
       amountToman: decimalToNumber(order.amountToman),
       amountLabel: formatTomanLabel(order.amountToman),
+      listPriceToman: decimalToNumber(order.listPriceToman),
+      listPriceLabel: formatTomanLabel(order.listPriceToman),
+      discountToman: decimalToNumber(order.discountToman),
+      discountLabel: formatTomanLabel(order.discountToman),
       couponCode: order.couponCode,
       paidAt: order.paidAt?.toISOString() ?? null,
       adminRefundDecidedAt: order.adminRefundDecidedAt?.toISOString() ?? null,
@@ -1616,6 +1793,14 @@ export class AdminService {
             }
           : null,
       },
+      refundAccessEvents: order.refundAccessEvents.map((ev) => ({
+        id: ev.id,
+        action: ev.action,
+        summary: ev.summary,
+        accessGeneration: ev.accessGeneration,
+        createdAt: ev.createdAt.toISOString(),
+      })),
+      activity: activity.items,
       licenses: order.spotPlayerLicenses.map((lic) => ({
         id: lic.id,
         status: lic.status,
@@ -1644,6 +1829,7 @@ export class AdminService {
         provider: tx.provider,
         status: tx.status,
         amountLabel: formatTomanLabel(tx.amountToman),
+        gatewayAuthority: tx.gatewayAuthority,
         gatewayRefId: tx.gatewayRefId,
         failureReason: tx.failureReason,
         createdAt: tx.createdAt.toISOString(),

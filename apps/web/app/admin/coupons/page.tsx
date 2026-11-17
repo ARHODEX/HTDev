@@ -1,77 +1,114 @@
 import Link from "next/link";
-import { Badge, Button, Notice } from "@zharfa/ui";
-import { fetchAdminCoupons, formatTomanFa } from "../../../lib/admin";
+import { Button } from "@zharfa/ui";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminPageHeader,
+  AdminStatusIndicator,
+  AdminSurface,
+} from "../../../components/admin/control/primitives";
+import {
+  AdminDataTable,
+  type DataTableColumn,
+} from "../../../components/admin/control/data-table";
+import { fetchAdminCoupons, formatDateFa, formatTomanFa } from "../../../lib/admin";
+
+type CouponRow = {
+  id: string;
+  code: string;
+  discountType: string;
+  percentOff: number | null;
+  amountOffToman: number | null;
+  maxRedemptions: number | null;
+  redemptionCount: number;
+  active: boolean;
+  startsAt?: string | null;
+  endsAt?: string | null;
+};
+
+const columns: DataTableColumn<CouponRow>[] = [
+  {
+    id: "code",
+    header: "کد",
+    cell: (c) => (
+      <Link href={`/admin/coupons/${c.id}`} className="dxc-table__primary">
+        {c.code}
+      </Link>
+    ),
+  },
+  {
+    id: "type",
+    header: "نوع",
+    cell: (c) => (c.discountType === "PERCENT" ? "درصدی" : "مبلغ ثابت"),
+  },
+  {
+    id: "value",
+    header: "مقدار",
+    cell: (c) =>
+      c.discountType === "PERCENT"
+        ? `${(c.percentOff ?? 0).toLocaleString("fa-IR")}٪`
+        : formatTomanFa(c.amountOffToman ?? 0),
+  },
+  {
+    id: "usage",
+    header: "استفاده",
+    cell: (c) =>
+      `${c.redemptionCount.toLocaleString("fa-IR")}${
+        c.maxRedemptions != null
+          ? ` / ${c.maxRedemptions.toLocaleString("fa-IR")}`
+          : ""
+      }`,
+  },
+  {
+    id: "window",
+    header: "اعتبار",
+    cell: (c) => (
+      <div className="dxc-table__muted">
+        {c.startsAt ? formatDateFa(c.startsAt) : "—"}
+        {" → "}
+        {c.endsAt ? formatDateFa(c.endsAt) : "—"}
+      </div>
+    ),
+  },
+  {
+    id: "status",
+    header: "وضعیت",
+    cell: (c) => (
+      <span className="dxc-inline-status">
+        <AdminStatusIndicator status={c.active ? "ok" : "unknown"} />
+        {c.active ? "فعال" : "غیرفعال"}
+      </span>
+    ),
+  },
+];
 
 export default async function AdminCouponsPage() {
   const data = await fetchAdminCoupons();
 
   return (
     <section className="admin-page" aria-labelledby="admin-coupons-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">تجارت</p>
-          <h1 id="admin-coupons-heading" className="admin-page__title">
-            کوپن‌ها
-          </h1>
-          <p className="admin-page__subtitle">کدهای تخفیف و آمار استفاده.</p>
-        </div>
-        <Button href="/admin/coupons/new">کوپن جدید</Button>
-      </header>
+      <AdminPageHeader
+        eyebrow="فروش و امور مالی"
+        title="کوپن‌ها"
+        description="کدهای تخفیف واقعی با منطق چک‌اوت موجود. محاسبهٔ تخفیف در این موج تغییر نکرده است."
+        actions={<Button href="/admin/coupons/new">کوپن جدید</Button>}
+      />
 
-      {!data ? (
-        <Notice tone="error" title="خطا">
-          دریافت کوپن‌ها ممکن نشد.
-        </Notice>
-      ) : data.length === 0 ? (
-        <Notice tone="information" title="خالی">
-          کوپنی ثبت نشده. با «کوپن جدید» شروع کنید.
-        </Notice>
-      ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>کد</th>
-                <th>نوع</th>
-                <th>مقدار</th>
-                <th>استفاده</th>
-                <th>وضعیت</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((c) => (
-                <tr key={c.id}>
-                  <td>
-                    <Link
-                      href={`/admin/coupons/${c.id}`}
-                      className="admin-table__primary"
-                    >
-                      {c.code}
-                    </Link>
-                  </td>
-                  <td>{c.discountType === "PERCENT" ? "درصدی" : "مبلغ ثابت"}</td>
-                  <td>
-                    {c.discountType === "PERCENT"
-                      ? `${(c.percentOff ?? 0).toLocaleString("fa-IR")}٪`
-                      : formatTomanFa(c.amountOffToman ?? 0)}
-                  </td>
-                  <td>
-                    {c.redemptionCount.toLocaleString("fa-IR")}
-                    {c.maxRedemptions != null
-                      ? ` / ${c.maxRedemptions.toLocaleString("fa-IR")}`
-                      : ""}
-                  </td>
-                  <td>
-                    <Badge status={c.active ? "success" : "information"}>
-                      {c.active ? "فعال" : "غیرفعال"}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <AdminSurface>
+        {!data ? (
+          <AdminErrorState
+            title="دریافت کوپن‌ها ممکن نشد"
+            description="API `/admin/coupons` پاسخ نداد."
+          />
+        ) : data.length === 0 ? (
+          <AdminEmptyState
+            title="کوپنی ثبت نشده"
+            description="با «کوپن جدید» شروع کنید."
+          />
+        ) : (
+          <AdminDataTable columns={columns} rows={data} />
+        )}
+      </AdminSurface>
     </section>
   );
 }

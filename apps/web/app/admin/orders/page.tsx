@@ -1,72 +1,25 @@
 import Link from "next/link";
-import { Badge, Notice } from "@zharfa/ui";
-import { fetchAdminOrders, formatDateFa } from "../../../lib/admin";
-import { orderStatusLabel, providerLabel } from "../../../lib/commerce-shared";
-import { licenseStatusLabel } from "../../../lib/spotplayer-shared";
+import { OrdersOperationsTable } from "../../../components/admin/orders-operations";
+import {
+  AdminErrorState,
+  AdminPageHeader,
+  AdminSurface,
+} from "../../../components/admin/control/primitives";
+import {
+  AdminFilterBar,
+  AdminPagination,
+} from "../../../components/admin/control/data-table";
+import { fetchAdminOrders } from "../../../lib/admin";
 
-const STATUSES = [
-  { label: "همه" },
-  { label: orderStatusLabel("PAID"), status: "PAID" },
-  { label: orderStatusLabel("PENDING"), status: "PENDING" },
-  { label: orderStatusLabel("AWAITING_GATEWAY"), status: "AWAITING_GATEWAY" },
-  { label: orderStatusLabel("FAILED"), status: "FAILED" },
-  { label: orderStatusLabel("REFUNDED"), status: "REFUNDED" },
-  { label: orderStatusLabel("CANCELED"), status: "CANCELED" },
-] as const;
-
-const LICENSE_FILTERS = [
-  { label: "همهٔ صدور" },
-  { label: "در صف", licenseStatus: "QUEUED" },
-  { label: "در حال صدور", licenseStatus: "IN_PROGRESS" },
-  { label: "تاییدشده", licenseStatus: "SUCCEEDED" },
-  { label: "در انتظار صدور", licenseStatus: "PENDING" },
-  { label: "صدور ناموفق", licenseStatus: "FAILED" },
-] as const;
-
-function orderBadgeTone(
-  status: string,
-): "success" | "pending" | "failure" | "information" {
-  switch (status) {
-    case "PAID":
-      return "success";
-    case "FAILED":
-    case "CANCELED":
-      return "failure";
-    case "PENDING":
-    case "AWAITING_GATEWAY":
-    case "REFUNDED":
-      return "pending";
-    default:
-      return "information";
-  }
-}
-
-function licenseBadgeTone(
-  status: string | null | undefined,
-): "success" | "pending" | "failure" | "information" {
-  switch (status) {
-    case "SUCCEEDED":
-      return "success";
-    case "FAILED":
-      return "failure";
-    case "QUEUED":
-    case "IN_PROGRESS":
-    case "PENDING":
-      return "pending";
-    default:
-      return "information";
-  }
-}
-
-function ordersHref(parts: {
-  status?: string;
-  licenseStatus?: string;
-  q?: string;
-}) {
+function buildOrdersHref(
+  params: Record<string, string | undefined>,
+  page: number,
+) {
   const qs = new URLSearchParams();
-  if (parts.status) qs.set("status", parts.status);
-  if (parts.licenseStatus) qs.set("licenseStatus", parts.licenseStatus);
-  if (parts.q) qs.set("q", parts.q);
+  for (const [key, value] of Object.entries(params)) {
+    if (value) qs.set(key, value);
+  }
+  qs.set("page", String(page));
   const suffix = qs.toString();
   return suffix ? `/admin/orders?${suffix}` : "/admin/orders";
 }
@@ -75,192 +28,174 @@ export default async function AdminOrdersPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    q?: string;
+    page?: string;
+    pageSize?: string;
     status?: string;
     licenseStatus?: string;
-    q?: string;
+    paymentProvider?: string;
+    from?: string;
+    to?: string;
+    sortBy?: string;
+    sortDir?: string;
   }>;
 }) {
   const sp = await searchParams;
-  const data = await fetchAdminOrders({
+  const page = Math.max(1, Number(sp.page || "1") || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(sp.pageSize || "20") || 20));
+  const sortBy = (
+    ["createdAt", "paidAt", "amountToman", "status"] as const
+  ).includes(sp.sortBy as never)
+    ? (sp.sortBy as "createdAt" | "paidAt" | "amountToman" | "status")
+    : "createdAt";
+  const sortDir = sp.sortDir === "asc" ? "asc" : "desc";
+
+  const filterParams = {
+    q: sp.q,
     status: sp.status,
     licenseStatus: sp.licenseStatus,
+    paymentProvider: sp.paymentProvider,
+    from: sp.from,
+    to: sp.to,
+    sortBy,
+    sortDir,
+    pageSize: String(pageSize),
+  };
+
+  const data = await fetchAdminOrders({
     q: sp.q,
+    page,
+    pageSize,
+    status: sp.status,
+    licenseStatus: sp.licenseStatus,
+    paymentProvider: sp.paymentProvider,
+    from: sp.from,
+    to: sp.to,
+    sortBy,
+    sortDir,
   });
 
   return (
     <section className="admin-page" aria-labelledby="admin-orders-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">تجارت</p>
-          <h1 id="admin-orders-heading" className="admin-page__title">
-            سفارش‌ها
-          </h1>
-          <p className="admin-page__subtitle">
-            وضعیت واقعی سفارش‌ها از درگاه — و صف صدور لایسنس اسپات‌پلیر بعد از
-            پرداخت.
-          </p>
-        </div>
-        <form className="admin-search" method="get">
-          {sp.status ? (
-            <input type="hidden" name="status" value={sp.status} />
-          ) : null}
-          {sp.licenseStatus ? (
+      <AdminPageHeader
+        eyebrow="فروش و امور مالی"
+        title="عملیات سفارش‌ها"
+        description="فهرست عملیاتی با صفحه‌بندی، فیلتر و مرتب‌سازی سمت سرور. وضعیت سفارش از تأیید مالی درگاه و تطبیق اسپات‌پلیر جدا است."
+        actions={
+          <Link href="/admin/transactions" className="dxc-row-actions__btn">
+            مرکز تراکنش‌ها
+          </Link>
+        }
+      />
+
+      <AdminSurface className="dxc-orders-panel">
+        <AdminFilterBar>
+          <label>
+            <span>جستجو</span>
             <input
-              type="hidden"
-              name="licenseStatus"
-              value={sp.licenseStatus}
+              type="search"
+              name="q"
+              placeholder="ایمیل، کاربر، دوره، شناسه…"
+              defaultValue={sp.q ?? ""}
             />
-          ) : null}
-          <input
-            type="search"
-            name="q"
-            placeholder="ایمیل، کاربر، دوره…"
-            defaultValue={sp.q ?? ""}
+          </label>
+          <label>
+            <span>وضعیت سفارش</span>
+            <select name="status" defaultValue={sp.status ?? ""}>
+              <option value="">همه</option>
+              <option value="PAID">پرداخت‌شده</option>
+              <option value="PENDING">در انتظار</option>
+              <option value="AWAITING_GATEWAY">در انتظار پرداخت</option>
+              <option value="FAILED">ناموفق</option>
+              <option value="REFUNDED">بازپرداخت (ادمین)</option>
+              <option value="CANCELED">لغوشده</option>
+            </select>
+          </label>
+          <label>
+            <span>صدور لایسنس</span>
+            <select
+              name="licenseStatus"
+              defaultValue={sp.licenseStatus ?? ""}
+            >
+              <option value="">همه</option>
+              <option value="QUEUED">در صف</option>
+              <option value="IN_PROGRESS">در حال صدور</option>
+              <option value="SUCCEEDED">تاییدشده</option>
+              <option value="PENDING">در انتظار</option>
+              <option value="FAILED">ناموفق</option>
+            </select>
+          </label>
+          <label>
+            <span>درگاه</span>
+            <select
+              name="paymentProvider"
+              defaultValue={sp.paymentProvider ?? ""}
+            >
+              <option value="">همه</option>
+              <option value="ZARINPAL">زرین‌پال</option>
+              <option value="AQAYE_PARDAKHT">آقای پرداخت</option>
+            </select>
+          </label>
+          <label>
+            <span>از تاریخ</span>
+            <input type="date" name="from" defaultValue={sp.from ?? ""} />
+          </label>
+          <label>
+            <span>تا تاریخ</span>
+            <input type="date" name="to" defaultValue={sp.to ?? ""} />
+          </label>
+          <label>
+            <span>مرتب‌سازی</span>
+            <select name="sortBy" defaultValue={sortBy}>
+              <option value="createdAt">ایجاد</option>
+              <option value="paidAt">پرداخت</option>
+              <option value="amountToman">مبلغ</option>
+              <option value="status">وضعیت</option>
+            </select>
+          </label>
+          <label>
+            <span>جهت</span>
+            <select name="sortDir" defaultValue={sortDir}>
+              <option value="desc">نزولی</option>
+              <option value="asc">صعودی</option>
+            </select>
+          </label>
+          <input type="hidden" name="pageSize" value={String(pageSize)} />
+          <input type="hidden" name="page" value="1" />
+          <button type="submit" className="admin-range__submit">
+            اعمال فیلتر
+          </button>
+          {(sp.q ||
+            sp.status ||
+            sp.licenseStatus ||
+            sp.paymentProvider ||
+            sp.from ||
+            sp.to ||
+            sp.sortBy ||
+            sp.sortDir) && (
+            <Link href="/admin/orders" className="dxc-row-actions__btn">
+              پاک‌سازی
+            </Link>
+          )}
+        </AdminFilterBar>
+
+        {!data ? (
+          <AdminErrorState
+            title="دریافت سفارش‌ها ممکن نشد"
+            description="API `/admin/orders` پاسخ نداد. نشست OWNER یا سرویس API را بررسی کنید."
           />
-          <button type="submit">جستجو</button>
-        </form>
-      </header>
-
-      <nav className="admin-filters" aria-label="فیلتر وضعیت سفارش">
-        {STATUSES.map((f) => {
-          const status = "status" in f ? f.status : undefined;
-          const href = ordersHref({
-            status,
-            licenseStatus: sp.licenseStatus,
-            q: sp.q,
-          });
-          const current =
-            (!sp.status && !status) || sp.status === status;
-          return (
-            <Link
-              key={f.label}
-              href={href}
-              className={
-                "admin-filters__link" +
-                (current ? " admin-filters__link--current" : "")
-              }
-            >
-              {f.label}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <nav className="admin-filters" aria-label="فیلتر صدور لایسنس">
-        {LICENSE_FILTERS.map((f) => {
-          const licenseStatus =
-            "licenseStatus" in f ? f.licenseStatus : undefined;
-          const href = ordersHref({
-            status: sp.status,
-            licenseStatus,
-            q: sp.q,
-          });
-          const current =
-            (!sp.licenseStatus && !licenseStatus) ||
-            sp.licenseStatus === licenseStatus;
-          return (
-            <Link
-              key={f.label}
-              href={href}
-              className={
-                "admin-filters__link" +
-                (current ? " admin-filters__link--current" : "")
-              }
-            >
-              {f.label}
-            </Link>
-          );
-        })}
-      </nav>
-
-      {!data ? (
-        <Notice tone="error" title="خطا">
-          دریافت سفارش‌ها ممکن نشد.
-        </Notice>
-      ) : data.items.length === 0 ? (
-        <Notice tone="information" title="خالی">
-          سفارشی یافت نشد.
-          {sp.licenseStatus ? (
-            <>
-              {" "}
-              برای صف کامل صدور به{" "}
-              <Link href="/admin/spotplayer">اسپات‌پلیر</Link> هم سر بزنید.
-            </>
-          ) : null}
-        </Notice>
-      ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>شناسه</th>
-                <th>کاربر</th>
-                <th>دوره</th>
-                <th>مبلغ</th>
-                <th>وضعیت</th>
-                <th>صدور</th>
-                <th>درگاه</th>
-                <th>تاریخ</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((o) => (
-                <tr key={o.id}>
-                  <td>
-                    <Link
-                      href={`/admin/orders/${o.id}`}
-                      className="admin-table__primary"
-                    >
-                      {o.id.slice(0, 12)}…
-                    </Link>
-                  </td>
-                  <td>
-                    <div className="admin-table__primary">
-                      {o.user.displayName}
-                    </div>
-                    <div className="admin-table__muted">{o.user.email}</div>
-                  </td>
-                  <td>{o.course.title}</td>
-                  <td>{o.amountLabel}</td>
-                  <td>
-                    <Badge status={orderBadgeTone(o.status)}>
-                      {orderStatusLabel(o.status)}
-                    </Badge>
-                  </td>
-                  <td>
-                    {o.license ? (
-                      <Badge status={licenseBadgeTone(o.license.status)}>
-                        {o.license.status === "SUCCEEDED"
-                          ? "تاییدشده"
-                          : licenseStatusLabel(
-                              o.license.status as
-                                | "PENDING"
-                                | "QUEUED"
-                                | "IN_PROGRESS"
-                                | "SUCCEEDED"
-                                | "FAILED",
-                            )}
-                      </Badge>
-                    ) : (
-                      <span className="admin-table__muted">—</span>
-                    )}
-                  </td>
-                  <td>{providerLabel(o.paymentProvider)}</td>
-                  <td>
-                    <Link href={`/admin/orders/${o.id}`}>
-                      {formatDateFa(o.paidAt ?? o.createdAt)}
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="admin-page__hint">
-            {data.total.toLocaleString("fa-IR")} سفارش · صدور لایسنس جدا از
-            وضعیت درگاه است.
-          </p>
-        </div>
-      )}
+        ) : (
+          <>
+            <OrdersOperationsTable items={data.items} />
+            <AdminPagination
+              page={data.page}
+              totalPages={data.totalPages}
+              total={data.total}
+              buildHref={(p) => buildOrdersHref(filterParams, p)}
+            />
+          </>
+        )}
+      </AdminSurface>
     </section>
   );
 }

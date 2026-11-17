@@ -83,6 +83,15 @@ export type CoursePerformanceReport = {
 
 export type RevenueAnalyticsReport = {
   range: { from: string; to: string };
+  methodology?: {
+    timezone: string;
+    dateField: string;
+    includedStatuses: string[];
+    paidOrderValue: string;
+    markedAdminRefundValue: string;
+    netOrderValue: string;
+    gatewaySettledCash: string;
+  };
   summary: {
     orderValueToman: number;
     paidOrderValueToman: number;
@@ -529,42 +538,7 @@ export async function fetchAdminTopic(id: string) {
   );
 }
 
-export async function fetchAdminOrders(query?: {
-  status?: string;
-  licenseStatus?: string;
-  q?: string;
-}) {
-  const qs = new URLSearchParams();
-  if (query?.status) qs.set("status", query.status);
-  if (query?.licenseStatus) qs.set("licenseStatus", query.licenseStatus);
-  if (query?.q) qs.set("q", query.q);
-  const suffix = qs.toString() ? `?${qs}` : "";
-  return adminFetch<
-    AdminListResult<{
-      id: string;
-      status: string;
-      paymentProvider: string | null;
-      amountLabel: string;
-      couponCode: string | null;
-      paidAt: string | null;
-      createdAt: string;
-      user: {
-        id: string;
-        username: string;
-        displayName: string;
-        email: string;
-      };
-      course: { id: string; slug: string; title: string };
-      license: {
-        id: string;
-        status: string;
-        lastError: string | null;
-      } | null;
-    }>
-  >(`/admin/orders${suffix}`);
-}
-
-export type AdminOrderDetail = {
+export type AdminOrderListItem = {
   id: string;
   status: string;
   paymentProvider: string | null;
@@ -573,6 +547,159 @@ export type AdminOrderDetail = {
   couponCode: string | null;
   paidAt: string | null;
   adminRefundDecidedAt?: string | null;
+  financialRefundConfirmed?: boolean;
+  createdAt: string;
+  user: {
+    id: string;
+    username: string;
+    displayName: string;
+    email: string;
+  };
+  course: { id: string; slug: string; title: string };
+  latestPayment: {
+    id: string;
+    status: string;
+    verifiedAt: string | null;
+    gatewayRefId: string | null;
+  } | null;
+  license: {
+    id: string;
+    status: string;
+    lastError: string | null;
+    providerReconcileStatus?: string;
+    localRevokedAt?: string | null;
+  } | null;
+};
+
+export async function fetchAdminOrders(query?: {
+  status?: string;
+  licenseStatus?: string;
+  paymentProvider?: string;
+  from?: string;
+  to?: string;
+  sortBy?: string;
+  sortDir?: string;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  const qs = new URLSearchParams();
+  if (query?.status) qs.set("status", query.status);
+  if (query?.licenseStatus) qs.set("licenseStatus", query.licenseStatus);
+  if (query?.paymentProvider) qs.set("paymentProvider", query.paymentProvider);
+  if (query?.from) qs.set("from", query.from);
+  if (query?.to) qs.set("to", query.to);
+  if (query?.sortBy) qs.set("sortBy", query.sortBy);
+  if (query?.sortDir) qs.set("sortDir", query.sortDir);
+  if (query?.q) qs.set("q", query.q);
+  if (query?.page) qs.set("page", String(query.page));
+  if (query?.pageSize) qs.set("pageSize", String(query.pageSize));
+  const suffix = qs.toString() ? `?${qs}` : "";
+  return adminFetch<AdminListResult<AdminOrderListItem>>(
+    `/admin/orders${suffix}`,
+  );
+}
+
+export type AdminTransactionListItem = {
+  id: string;
+  orderId: string;
+  provider: string;
+  status: string;
+  amountToman: number;
+  amountLabel: string;
+  gatewayAuthority: string | null;
+  gatewayRefId: string | null;
+  failureReason: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  order: {
+    id: string;
+    status: string;
+    user: {
+      id: string;
+      displayName: string;
+      email: string;
+      username: string;
+    };
+    course: { id: string; title: string; slug: string };
+  };
+};
+
+export async function fetchAdminTransactions(query?: {
+  status?: string;
+  provider?: string;
+  from?: string;
+  to?: string;
+  sortBy?: string;
+  sortDir?: string;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  const qs = new URLSearchParams();
+  if (query?.status) qs.set("status", query.status);
+  if (query?.provider) qs.set("provider", query.provider);
+  if (query?.from) qs.set("from", query.from);
+  if (query?.to) qs.set("to", query.to);
+  if (query?.sortBy) qs.set("sortBy", query.sortBy);
+  if (query?.sortDir) qs.set("sortDir", query.sortDir);
+  if (query?.q) qs.set("q", query.q);
+  if (query?.page) qs.set("page", String(query.page));
+  if (query?.pageSize) qs.set("pageSize", String(query.pageSize));
+  const suffix = qs.toString() ? `?${qs}` : "";
+  return adminFetch<AdminListResult<AdminTransactionListItem>>(
+    `/admin/transactions${suffix}`,
+  );
+}
+
+export async function fetchAdminWithdrawals(query?: {
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  const qs = new URLSearchParams();
+  if (query?.status) qs.set("status", query.status);
+  if (query?.page) qs.set("page", String(query.page));
+  if (query?.pageSize) qs.set("pageSize", String(query.pageSize));
+  const suffix = qs.toString() ? `?${qs}` : "";
+  return adminFetch<
+    AdminListResult<{
+      id: string;
+      status: string;
+      amountToman: number;
+      createdAt: string;
+      reviewedAt: string | null;
+      settledAt: string | null;
+      ownerNote: string | null;
+      transferReference: string | null;
+      instructor: {
+        id: string;
+        publicName: string;
+        user: {
+          id: string;
+          displayName: string;
+          email: string;
+          phone: string | null;
+        };
+      };
+    }> & { settlementNote?: string }
+  >(`/admin/instructors/withdrawals${suffix}`);
+}
+
+export type AdminOrderDetail = {
+  id: string;
+  status: string;
+  paymentProvider: string | null;
+  amountToman: number;
+  amountLabel: string;
+  listPriceToman?: number;
+  listPriceLabel?: string;
+  discountToman?: number;
+  discountLabel?: string;
+  couponCode: string | null;
+  paidAt: string | null;
+  adminRefundDecidedAt?: string | null;
+  adminRefundDecidedByUserId?: string | null;
   financialRefundConfirmed?: boolean;
   financialRefundNote?: string;
   createdAt: string;
@@ -609,6 +736,20 @@ export type AdminOrderDetail = {
       providerReconcileStatus: string;
     } | null;
   };
+  refundAccessEvents?: Array<{
+    id: string;
+    action: string;
+    summary: string;
+    accessGeneration: number | null;
+    createdAt: string;
+  }>;
+  activity?: Array<{
+    id: string;
+    action: string;
+    summary: string;
+    createdAt: string;
+    actor: { displayName: string; username: string } | null;
+  }>;
   licenses: Array<{
     id: string;
     status: string;
@@ -633,6 +774,7 @@ export type AdminOrderDetail = {
     provider: string;
     status: string;
     amountLabel: string;
+    gatewayAuthority?: string | null;
     gatewayRefId: string | null;
     failureReason: string | null;
     createdAt: string;
@@ -840,6 +982,9 @@ export type AdminCoupon = {
   redemptionCount: number;
   maxRedemptions: number | null;
   active: boolean;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  updatedAt?: string;
 };
 
 export async function fetchAdminCoupons() {

@@ -58,6 +58,80 @@ export class InstructorAdminService {
     return { items: profiles };
   }
 
+  /** Org-wide withdrawal inbox for settlements workspace. Manual ops only. */
+  async listWithdrawals(query?: {
+    status?: string;
+    page?: number;
+    pageSize?: number;
+  }) {
+    const page = query?.page ?? 1;
+    const pageSize = Math.min(query?.pageSize ?? 30, 100);
+    const allowed = [
+      "PENDING",
+      "APPROVED",
+      "REJECTED",
+      "PROCESSING",
+      "PAID",
+      "FAILED",
+      "CANCELED",
+    ] as const;
+    const where =
+      query?.status &&
+      allowed.includes(query.status as (typeof allowed)[number])
+        ? { status: query.status as (typeof allowed)[number] }
+        : {};
+
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.instructorWithdrawal.count({ where }),
+      this.prisma.instructorWithdrawal.findMany({
+        where,
+        include: {
+          instructor: {
+            select: {
+              id: true,
+              publicName: true,
+              user: {
+                select: {
+                  id: true,
+                  displayName: true,
+                  email: true,
+                  phone: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+
+    return {
+      items: rows.map((w) => ({
+        id: w.id,
+        status: w.status,
+        amountToman: Number(w.amountToman),
+        createdAt: w.createdAt.toISOString(),
+        reviewedAt: w.reviewedAt?.toISOString() ?? null,
+        settledAt: w.settledAt?.toISOString() ?? null,
+        ownerNote: w.ownerNote,
+        transferReference: w.transferReference,
+        instructor: {
+          id: w.instructor.id,
+          publicName: w.instructor.publicName,
+          user: w.instructor.user,
+        },
+      })),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      settlementNote:
+        "Withdrawals are manual OWNER actions. No automated bank transfer is performed by DXCode.",
+    };
+  }
+
   async get(id: string): Promise<unknown> {
     const profile = await this.prisma.instructorProfile.findUnique({
       where: { id },

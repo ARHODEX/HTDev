@@ -73,11 +73,21 @@ export default async function AdminRevenueAnalyticsPage({
         </Notice>
       ) : (
         <>
-          <Notice tone="information" title="محدودیت بازپرداخت">
-            مبلغ بازپرداخت واقعی یا جزئی در پایگاه‌داده ثبت نمی‌شود. مبلغ
-            بازپرداخت در این گزارش فقط ارزش کامل سفارش‌هایی است که وضعیت فعلی‌شان
-            «بازپرداخت‌شده» علامت خورده؛ این رقم تأیید تراکنش بانکی نیست. بازه
-            تاریخ بر اساس زمان پرداخت سفارش است، نه زمان بازپرداخت.
+          <Notice tone="information" title="روش محاسبه (honest finance)">
+            {report.methodology ? (
+              <>
+                بازه UTC روی <code>{report.methodology.dateField}</code>. ارزش
+                PAID: {report.methodology.paidOrderValue}. بازپرداخت اداری:{" "}
+                {report.methodology.markedAdminRefundValue}. خالص حسابداری:{" "}
+                {report.methodology.netOrderValue}. نقد تسویه‌شده درگاه:{" "}
+                {report.methodology.gatewaySettledCash}.
+              </>
+            ) : (
+              <>
+                مبلغ بازپرداخت در این گزارش فقط ارزش سفارش‌های با وضعیت
+                «بازپرداخت‌شده» است؛ تأیید تراکنش بانکی نیست.
+              </>
+            )}
           </Notice>
 
           <section className="admin-kpis" aria-label="شاخص‌های درآمد">

@@ -34,6 +34,7 @@ export class AuditService {
     page?: number;
     pageSize?: number;
     entityType?: string;
+    entityId?: string;
     action?: string;
     q?: string;
   }) {
@@ -41,6 +42,7 @@ export class AuditService {
     const pageSize = Math.min(query.pageSize ?? 30, 100);
     const where: Prisma.ActivityLogWhereInput = {};
     if (query.entityType) where.entityType = query.entityType;
+    if (query.entityId) where.entityId = query.entityId;
     if (query.action) where.action = query.action;
     if (query.q) {
       where.OR = [

@@ -29,6 +29,17 @@ export function OrderActionsForm({
 
   async function updateStatus() {
     if (!nextStatus) return;
+    if (nextStatus === "REFUNDED") {
+      const ok = window.confirm(
+        "بازپرداخت اداری: وضعیت سفارش REFUNDED می‌شود، دسترسی داخلی طبق Wave A لغو می‌شود، و دفترکل جبران می‌شود. این عمل اثبات برگشت پول از درگاه نیست. ادامه می‌دهید؟",
+      );
+      if (!ok) return;
+    } else if (nextStatus === "PAID") {
+      const ok = window.confirm(
+        "تأیید دستی پرداخت فقط وقتی مجاز است که شواهد درگاه دارید. ادامه؟",
+      );
+      if (!ok) return;
+    }
     setBusy("status");
     setError(null);
     setNote(null);
@@ -40,7 +51,9 @@ export function OrderActionsForm({
       setNote(
         nextStatus === "PAID"
           ? "پرداخت تأیید شد و صف صدور لایسنس آغاز شد."
-          : `وضعیت به «${orderStatusLabel(nextStatus)}» به‌روز شد.`,
+          : nextStatus === "REFUNDED"
+            ? "بازپرداخت اداری ثبت شد. تأیید مالی درگاه هنوز موجود نیست؛ تطبیق اسپات‌پلیر را جداگانه بررسی کنید."
+            : `وضعیت به «${orderStatusLabel(nextStatus)}» به‌روز شد.`,
       );
       router.refresh();
     } catch (err) {
