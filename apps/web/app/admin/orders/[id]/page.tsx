@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Notice } from "@zharfa/ui";
 import { OrderActionsForm } from "../../../../components/admin/order-actions-form";
+import { SpotPlayerReconcileForm } from "../../../../components/admin/spotplayer-reconcile-form";
 import { fetchAdminOrder, formatDateFa } from "../../../../lib/admin";
 import { orderStatusLabel, providerLabel } from "../../../../lib/commerce-shared";
 import { licenseStatusLabel } from "../../../../lib/spotplayer-shared";
@@ -89,11 +90,22 @@ export default async function AdminOrderDetailPage({
               </dd>
             </div>
             <div>
-              <dt>وضعیت</dt>
+              <dt>وضعیت سفارش</dt>
               <dd>
                 <Badge status={orderBadgeTone(order.status)}>
                   {orderStatusLabel(order.status)}
                 </Badge>
+              </dd>
+            </div>
+            <div>
+              <dt>تأیید مالی درگاه</dt>
+              <dd>
+                {order.financialRefundConfirmed
+                  ? "تأییدشده"
+                  : "بدون اثبات درگاه"}
+                {order.financialRefundNote ? (
+                  <p className="dxc-table__muted">{order.financialRefundNote}</p>
+                ) : null}
               </dd>
             </div>
             <div>
@@ -152,6 +164,46 @@ export default async function AdminOrderDetailPage({
         </article>
       </div>
 
+      {order.access ? (
+        <article
+          className="admin-panel"
+          style={{ marginTop: "var(--zharfa-space-24)" }}
+        >
+          <h2>دسترسی داخلی دوره</h2>
+          <dl className="admin-dl">
+            <div>
+              <dt>وضعیت مؤثر</dt>
+              <dd>
+                <Badge status={order.access.entitled ? "success" : "failure"}>
+                  {order.access.entitled ? "مجاز" : "مسدود"}
+                </Badge>
+                <span className="dxc-table__muted"> · {order.access.reason}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>سفارش‌های PAID باقی‌مانده</dt>
+              <dd>
+                {order.access.remainingPaidOrderIds.length
+                  ? order.access.remainingPaidOrderIds.join(", ")
+                  : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt>ثبت‌نام</dt>
+              <dd>
+                {order.access.enrollment
+                  ? `${order.access.enrollment.accessSource} · gen ${order.access.enrollment.accessGeneration}${
+                      order.access.enrollment.revokedAt
+                        ? ` · لغو ${formatDateFa(order.access.enrollment.revokedAt)}`
+                        : ""
+                    }`
+                  : "—"}
+              </dd>
+            </div>
+          </dl>
+        </article>
+      ) : null}
+
       <article className="admin-panel" style={{ marginTop: "var(--zharfa-space-24)" }}>
         <h2>اقدامات</h2>
         <OrderActionsForm
@@ -163,7 +215,7 @@ export default async function AdminOrderDetailPage({
       </article>
 
       <article className="admin-panel" style={{ marginTop: "var(--zharfa-space-24)" }}>
-        <h2>صدور لایسنس</h2>
+        <h2>صدور / تطبیق لایسنس اسپات‌پلیر</h2>
         {order.licenses.length === 0 ? (
           <Notice tone="information" title="بدون رکورد صدور">
             هنوز لایسنسی برای این سفارش ثبت نشده. اگر پرداخت تأیید شده، از دکمه
@@ -186,6 +238,12 @@ export default async function AdminOrderDetailPage({
                       )}
                 </Badge>{" "}
                 · تلاش {lic.attemptCount.toLocaleString("fa-IR")}
+                {lic.providerReconcileStatus
+                  ? ` · تطبیق ارائه‌دهنده: ${lic.providerReconcileStatus}`
+                  : ""}
+                {lic.localRevokedAt
+                  ? ` · لغو محلی ${formatDateFa(lic.localRevokedAt)}`
+                  : ""}
                 {lic.lastError ? ` · ${lic.lastError}` : ""}
                 {lic.licenseKey ? (
                   <>
@@ -196,6 +254,13 @@ export default async function AdminOrderDetailPage({
                 {lic.provisionedAt
                   ? ` · صادرشده ${formatDateFa(lic.provisionedAt)}`
                   : ""}
+                {lic.providerReconcileStatus === "PROVIDER_REVOKE_REQUIRED" ||
+                lic.providerReconcileStatus === "PROVIDER_REVOKE_FAILED" ||
+                lic.providerReconcileStatus === "PROVIDER_REVOKE_PENDING" ? (
+                  <div style={{ marginTop: 12 }}>
+                    <SpotPlayerReconcileForm licenseId={lic.id} />
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

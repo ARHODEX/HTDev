@@ -619,6 +619,17 @@ export class UpdateOrderStatusDto {
   status!: string;
 }
 
+/** Manual SpotPlayer provider reconciliation — never claims automated gateway revoke. */
+export class SpotPlayerReconcileDto {
+  @IsBoolean()
+  confirmed!: boolean;
+
+  @IsString()
+  @MinLength(4)
+  @MaxLength(2000)
+  note!: string;
+}
+
 export class AdminCustomersQueryDto extends AdminListQueryDto {
   @IsOptional()
   @IsString()

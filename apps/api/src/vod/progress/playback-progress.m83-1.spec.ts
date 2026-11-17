@@ -3,9 +3,35 @@
  * Complements the parallel integration race (which may serialize on some DBs).
  */
 import { HttpException } from "@nestjs/common";
-import { Prisma, UserRole, VideoPlaybackProvider } from "@zharfa/database";
+import {
+  EnrollmentAccessSource,
+  Prisma,
+  UserRole,
+  VideoPlaybackProvider,
+} from "@zharfa/database";
 import { describe, expect, it, vi } from "vitest";
+import { entitlementForPrisma } from "../../entitlement/test-entitlement";
 import { PlaybackProgressService } from "./playback-progress.service";
+
+function entitlementPrismaExtras() {
+  return {
+    enrollment: {
+      findUnique: vi.fn(async () => ({
+        id: "e1",
+        accessSource: EnrollmentAccessSource.FREE_COURSE,
+        revokedAt: null,
+        accessGeneration: 1,
+      })),
+    },
+    order: {
+      findFirst: vi.fn(),
+      findMany: vi.fn(async () => []),
+    },
+    spotPlayerLicense: {
+      findUnique: vi.fn(async () => null),
+    },
+  };
+}
 
 describe("M-83-1 P2002 first-create handling (unit)", () => {
   it("maps unique conflict to 409 with current DTO (does not overwrite)", async () => {
@@ -56,12 +82,9 @@ describe("M-83-1 P2002 first-create handling (unit)", () => {
           videoAsset: "/media/x.mp4",
         })),
       },
-      enrollment: {
-        findUnique: vi.fn(async () => ({ id: "e1" })),
-      },
+      ...entitlementPrismaExtras(),
       instructorProfile: { findUnique: vi.fn() },
       courseInstructor: { findUnique: vi.fn() },
-      order: { findFirst: vi.fn() },
       videoAsset: { findUnique: vi.fn() },
     };
 
@@ -72,6 +95,7 @@ describe("M-83-1 P2002 first-create handling (unit)", () => {
     const service = new PlaybackProgressService(
       prisma as never,
       sessions as never,
+      entitlementForPrisma(prisma),
     );
 
     await expect(
@@ -132,18 +156,16 @@ describe("M-83-1 P2002 first-create handling (unit)", () => {
           videoAsset: "/media/x.mp4",
         })),
       },
-      enrollment: {
-        findUnique: vi.fn(async () => ({ id: "e1" })),
-      },
+      ...entitlementPrismaExtras(),
       instructorProfile: { findUnique: vi.fn() },
       courseInstructor: { findUnique: vi.fn() },
-      order: { findFirst: vi.fn() },
       videoAsset: { findUnique: vi.fn() },
     };
 
     const service = new PlaybackProgressService(
       prisma as never,
       { requireValidSession: vi.fn() } as never,
+      entitlementForPrisma(prisma),
     );
 
     await expect(

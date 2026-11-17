@@ -17,6 +17,7 @@ import {
   VideoPlaybackProvider,
 } from "@zharfa/database";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { entitlementForPrisma } from "../../entitlement/test-entitlement";
 import { VodEntitlementService } from "../entitlement/vod-entitlement.service";
 import { PlaybackSessionService } from "./playback-session.service";
 
@@ -51,7 +52,7 @@ describe("Nest+Redis renew continuity (integration)", () => {
 
     sessions = new PlaybackSessionService(
       prisma as never,
-      new VodEntitlementService(prisma as never),
+      new VodEntitlementService(prisma as never, entitlementForPrisma(prisma)),
     );
 
     await prisma.videoSecuritySetting.upsert({

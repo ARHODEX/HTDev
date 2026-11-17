@@ -413,16 +413,36 @@ model LearningPathStep {
   @@index([pathId, sortOrder])
 }
 
+/// Provenance for Enrollment. UNKNOWN = legacy rows; never treat UNKNOWN alone as
+/// an independent grant for paid courses after a refund.
+enum EnrollmentAccessSource {
+  UNKNOWN
+  PAID_ORDER
+  FREE_COURSE
+  MANUAL
+}
+
 model Enrollment {
-  id        String   @id @default(cuid())
-  userId    String
-  courseId  String
-  createdAt DateTime @default(now())
+  id               String                 @id @default(cuid())
+  userId           String
+  courseId         String
+  accessSource     EnrollmentAccessSource @default(UNKNOWN)
+  /// Optional order that most recently activated this enrollment (paid path).
+  sourceOrderId    String?
+  /// Monotonic generation; re-purchase after revoke increments. Stale revoke jobs must match.
+  accessGeneration Int                    @default(1)
+  revokedAt        DateTime?
+  revokeReason     String?
+  revokedByOrderId String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@unique([userId, courseId])
+  @@index([revokedAt])
+  @@index([userId, courseId, accessGeneration])
 }
 
 /// Order lifecycle. Valid transitions are enforced in application code
@@ -523,6 +543,9 @@ model Order {
   status          OrderStatus      @default(PENDING)
   paymentProvider PaymentProvider?
   paidAt          DateTime?
+  /// Admin marked PAID→REFUNDED (decision). Does NOT prove payment-gateway money return.
+  adminRefundDecidedAt     DateTime?
+  adminRefundDecidedByUserId String?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -532,6 +555,7 @@ model Order {
   transactions       PaymentTransaction[]
   redemption         CouponRedemption?
   spotPlayerLicenses SpotPlayerLicense[]
+  refundAccessEvents RefundAccessEvent[]
   ledgerEntries      InstructorLedgerEntry[]
 
   @@index([userId, createdAt])
@@ -790,6 +814,16 @@ model SpotPlayerCourseMapping {
   @@index([spotPlayerCourseId])
 }
 
+/// Provider-side SpotPlayer revoke is not implemented in-adapter. Track honest ops state.
+enum SpotPlayerProviderReconcileStatus {
+  NOT_REQUIRED
+  PROVIDER_REVOKE_REQUIRED
+  PROVIDER_REVOKE_PENDING
+  PROVIDER_REVOKE_FAILED
+  PROVIDER_REVOKE_CONFIRMED
+  PROVIDER_REVOKE_MANUAL_VERIFIED
+}
+
 /// SpotPlayer licenses are provisioned only after verified paid/free access — never stubbed as success.
 model SpotPlayerLicense {
   id                   String                  @id @default(cuid())
@@ -808,6 +842,13 @@ model SpotPlayerLicense {
   lastError            String?
   lastAttemptAt        DateTime?
   provisionedAt        DateTime?
+  /// Local DXCode revocation marker (does not prove provider revoke).
+  localRevokedAt       DateTime?
+  accessGeneration     Int                     @default(1)
+  providerReconcileStatus SpotPlayerProviderReconcileStatus @default(NOT_REQUIRED)
+  providerReconcileNote   String?
+  providerReconcileAt     DateTime?
+  providerReconcileByUserId String?
   /// Stable key for queue/idempotency (e.g. access:userId:courseId).
   idempotencyKey       String                  @unique
   /// Raw provider response (admin diagnostics); never invent keys here.
@@ -822,6 +863,27 @@ model SpotPlayerLicense {
   @@unique([userId, courseId])
   @@index([status, updatedAt])
   @@index([orderId])
+  @@index([providerReconcileStatus, updatedAt])
+}
+
+/// Auditable, idempotent refund→access side-effects (not a financial ledger).
+model RefundAccessEvent {
+  id               String   @id @default(cuid())
+  orderId          String
+  userId           String
+  courseId         String
+  /// e.g. refund.access.revoke.v1:{orderId}
+  idempotencyKey   String   @unique
+  action           String
+  accessGeneration Int?
+  summary          String
+  metadata         Json?
+  createdAt        DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([userId, courseId, createdAt])
+  @@index([orderId, createdAt])
 }
 
 /// OWNER-created instructor identity (1:1 User). Login remains phone OTP on User.

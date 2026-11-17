@@ -19,6 +19,7 @@ import {
   SpotPlayerAccessSource,
   SpotPlayerLicenseStatus,
 } from "@zharfa/database";
+import { CourseEntitlementService } from "../entitlement/course-entitlement.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 import {
@@ -61,6 +62,7 @@ export class SpotPlayerService implements OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly courseEntitlement: CourseEntitlementService,
     @Optional()
     @Inject(forwardRef(() => NotificationsService))
     private readonly notifications?: NotificationsService,
@@ -350,10 +352,11 @@ export class SpotPlayerService implements OnModuleDestroy {
       );
     }
 
-    await this.prisma.enrollment.upsert({
-      where: { userId_courseId: { userId, courseId: course.id } },
-      create: { userId, courseId: course.id },
-      update: {},
+    await this.prisma.$transaction(async (tx) => {
+      await this.courseEntitlement.activateFreeEnrollment(tx, {
+        userId,
+        courseId: course.id,
+      });
     });
 
     const enqueueSpot = shouldEnqueueSpotPlayerForFreeCourse({
@@ -776,6 +779,7 @@ export class SpotPlayerService implements OnModuleDestroy {
     const rows = await this.prisma.enrollment.findMany({
       where: {
         userId,
+        revokedAt: null,
         course: {
           offerKind: CourseOfferKind.FREE,
           publicationStatus: CoursePublicationStatus.PUBLISHED,

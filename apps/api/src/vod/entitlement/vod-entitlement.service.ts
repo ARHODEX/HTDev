@@ -9,10 +9,10 @@ import {
   CoursePublicationStatus,
   InstructorProfileStatus,
   LessonReviewStatus,
-  OrderStatus,
   UserRole,
   VideoAssetStatus,
 } from "@zharfa/database";
+import { CourseEntitlementService } from "../../entitlement/course-entitlement.service";
 import { PrismaService } from "../../prisma/prisma.service";
 
 export type EntitlementActor = {
@@ -53,7 +53,10 @@ const REVIEW_ASSET_OK: VideoAssetStatus[] = [
  */
 @Injectable()
 export class VodEntitlementService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly courseEntitlement: CourseEntitlementService,
+  ) {}
 
   async assertCanPlay(
     actor: EntitlementActor,
@@ -196,9 +199,7 @@ export class VodEntitlementService {
   }
 
   /**
-   * FREE → enrollment for this user+course.
-   * PAID → Order must be PAID AND userId=actor AND courseId=requested course.
-   * Another user's PAID order or another course's order never qualifies.
+   * Delegates to central CourseEntitlementService (Wave A).
    * previewOnly → admin-marked lesson preview; authenticated student, no full entitlement.
    */
   async assertStudentEntitled(
@@ -206,40 +207,6 @@ export class VodEntitlementService {
     course: { id: string; offerKind: CourseOfferKind },
     opts?: { previewOnly?: boolean },
   ): Promise<void> {
-    if (opts?.previewOnly) {
-      return;
-    }
-
-    if (course.offerKind === CourseOfferKind.FREE) {
-      const enrollment = await this.prisma.enrollment.findUnique({
-        where: { userId_courseId: { userId, courseId: course.id } },
-      });
-      if (!enrollment) {
-        throw new ForbiddenException(
-          "ابتدا ثبت‌نام رایگان دوره را انجام دهید.",
-        );
-      }
-      return;
-    }
-
-    // Exact binding: authenticated user + exact course + PAID only.
-    const paid = await this.prisma.order.findFirst({
-      where: {
-        userId,
-        courseId: course.id,
-        status: OrderStatus.PAID,
-      },
-      select: { id: true, userId: true, courseId: true, status: true },
-    });
-    if (
-      paid &&
-      paid.userId === userId &&
-      paid.courseId === course.id &&
-      paid.status === OrderStatus.PAID
-    ) {
-      return;
-    }
-
-    throw new ForbiddenException("دسترسی به پخش این دوره را ندارید.");
+    await this.courseEntitlement.assertStudentEntitled(userId, course, opts);
   }
 }

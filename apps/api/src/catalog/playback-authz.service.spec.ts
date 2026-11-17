@@ -6,6 +6,8 @@ import {
   OrderStatus,
   VideoPlaybackProvider,
 } from "@zharfa/database";
+import { EnrollmentAccessSource } from "@zharfa/database";
+import { entitlementForPrisma } from "../entitlement/test-entitlement";
 import { PlaybackAuthzService } from "./playback-authz.service";
 
 function makePrisma(overrides?: {
@@ -20,6 +22,9 @@ function makePrisma(overrides?: {
   const courseId = "course-free";
   const lessonId = "lesson-1";
   const offerKind = overrides?.offerKind ?? CourseOfferKind.FREE;
+  const paidOrder = overrides?.paid
+    ? { id: "ord1", userId: "u1", courseId, status: OrderStatus.PAID }
+    : null;
   return {
     courseId,
     lessonId,
@@ -56,20 +61,25 @@ function makePrisma(overrides?: {
       },
       enrollment: {
         findUnique: vi.fn(async () =>
-          overrides?.enrolled === false ? null : { id: "en1" },
+          overrides?.enrolled === false
+            ? null
+            : {
+                id: "en1",
+                accessSource:
+                  offerKind === CourseOfferKind.FREE
+                    ? EnrollmentAccessSource.FREE_COURSE
+                    : EnrollmentAccessSource.UNKNOWN,
+                revokedAt: null,
+                accessGeneration: 1,
+              },
         ),
       },
       order: {
-        findFirst: vi.fn(async () =>
-          overrides?.paid
-            ? {
-                id: "ord1",
-                userId: "u1",
-                courseId,
-                status: OrderStatus.PAID,
-              }
-            : null,
-        ),
+        findFirst: vi.fn(async () => paidOrder),
+        findMany: vi.fn(async () => (paidOrder ? [paidOrder] : [])),
+      },
+      spotPlayerLicense: {
+        findUnique: vi.fn(async () => null),
       },
       videoAsset: {
         findUnique: vi.fn(async () =>
@@ -90,10 +100,17 @@ function makePrisma(overrides?: {
   };
 }
 
+function makeSvc(f: ReturnType<typeof makePrisma>) {
+  return new PlaybackAuthzService(
+    f.prisma as never,
+    entitlementForPrisma(f.prisma),
+  );
+}
+
 describe("PlaybackAuthzService FREE / PAID", () => {
   it("FREE + enrollment + DX_VOD bound → opaque videoAssetId", async () => {
     const f = makePrisma({ enrolled: true });
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     const out = await svc.lessonPlayback("u1", "git-daily", f.lessonId);
     expect(out.playbackKind).toBe("DX_VOD");
     expect(out.videoAssetId).toBe("asset-1");
@@ -101,7 +118,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
 
   it("FREE without enrollment → denied", async () => {
     const f = makePrisma({ enrolled: false });
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.lessonPlayback("u1", "git-daily", f.lessonId),
     ).rejects.toThrow(/ثبت‌نام/);
@@ -109,11 +126,22 @@ describe("PlaybackAuthzService FREE / PAID", () => {
 
   it("FREE does not require a PAID order", async () => {
     const f = makePrisma({ enrolled: true, paid: false });
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.lessonPlayback("u1", "git-daily", f.lessonId),
     ).resolves.toMatchObject({ playbackKind: "DX_VOD" });
-    expect(f.prisma.order.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("PAID leftover UNKNOWN enrollment without PAID order → denied", async () => {
+    const f = makePrisma({
+      offerKind: CourseOfferKind.PAID,
+      enrolled: true,
+      paid: false,
+    });
+    const svc = makeSvc(f);
+    await expect(
+      svc.lessonPlayback("u1", "git-daily", f.lessonId),
+    ).rejects.toThrow(/دسترسی/);
   });
 
   it("PAID without order → denied", async () => {
@@ -122,7 +150,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
       enrolled: false,
       paid: false,
     });
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.lessonPlayback("u1", "git-daily", f.lessonId),
     ).rejects.toThrow(/دسترسی/);
@@ -134,7 +162,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
       enrolled: false,
       paid: true,
     });
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     const out = await svc.lessonPlayback("u1", "git-daily", f.lessonId);
     expect(out.playbackKind).toBe("DX_VOD");
     expect(out.videoAssetId).toBe("asset-1");
@@ -142,7 +170,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
 
   it("FREE unpublished lesson → not found", async () => {
     const f = makePrisma({ enrolled: true, lessonPublished: false });
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.lessonPlayback("u1", "git-daily", f.lessonId),
     ).rejects.toThrow(/جلسه/);
@@ -150,7 +178,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
 
   it("FREE DX_VOD without activeVideoAssetId → not found", async () => {
     const f = makePrisma({ enrolled: true, activeVideoAssetId: null });
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.lessonPlayback("u1", "git-daily", f.lessonId),
     ).rejects.toThrow(/رسانه/);
@@ -165,7 +193,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
         status: "READY_FOR_REVIEW",
       })),
     };
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.lessonPlayback("u1", "git-daily", f.lessonId),
     ).rejects.toThrow(/آماده نیست/);
@@ -188,7 +216,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
       videoAsset: "/media/lessons/f04909d7-cd7f-4166-b11e-da09771eaf68.mp4",
       previewAsset: "/previews/lesson-preview.mp4",
     })) as never;
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     const out = await svc.lessonPlayback("u1", "git-daily", f.lessonId);
     expect(out.playbackKind).toBe("SITE_PROGRESSIVE");
     expect(out.src).toBe(
@@ -213,7 +241,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
       videoAsset: "/media/lessons/f04909d7-cd7f-4166-b11e-da09771eaf68.mp4",
       previewAsset: null,
     })) as never;
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     const out = await svc.lessonPlayback("u1", "git-daily", f.lessonId);
     expect(out.playbackKind).toBe("SITE_PROGRESSIVE");
     expect(out.src).toContain("/media/lessons/");
@@ -226,7 +254,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
       activeVideoAssetId: null,
       videoAsset: "/media/lessons/f04909d7-cd7f-4166-b11e-da09771eaf68.mp4",
     });
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.lessonPlayback("u1", "git-daily", f.lessonId),
     ).rejects.toThrow(/ثبت‌نام/);
@@ -244,7 +272,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
       videoAsset: null,
       previewAsset: null,
     })) as never;
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     const out = await svc.lessonPlayback("u1", "git-daily", f.lessonId);
     expect(out.playbackKind).toBe("DX_VOD");
     expect(out.videoAssetId).toBe("asset-1");
@@ -257,7 +285,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
       activeVideoAssetId: null,
       videoAsset: "/media/lessons/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.mp4",
     });
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     const out = await svc.lessonPlayback("u1", "git-daily", f.lessonId);
     expect(out.playbackKind).toBe("SITE_PROGRESSIVE");
     expect(out.src).toBe(
@@ -282,7 +310,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
       videoAsset: null,
       previewAsset: "/previews/lesson-preview.mp4",
     })) as never;
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.lessonPlayback("u1", "git-daily", f.lessonId),
     ).rejects.toThrow(/رسانه/);
@@ -299,7 +327,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
       spotPlayerMapping: null,
       modules: [],
     })) as never;
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     const out = await svc.courseHeroPlayback("u1", "git-daily");
     expect(out.playbackKind).toBe("SITE_PROGRESSIVE");
     expect(out.src).toContain("/media/covers/");
@@ -311,7 +339,7 @@ describe("PlaybackAuthzService FREE / PAID", () => {
       enrolled: false,
       paid: false,
     });
-    const svc = new PlaybackAuthzService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.lessonPlayback("u1", "git-daily", f.lessonId),
     ).rejects.toThrow(/دسترسی/);

@@ -40,6 +40,7 @@ import {
   UpsertLessonDto,
   UpsertModuleDto,
   UpsertTopicDto,
+  SpotPlayerReconcileDto,
   UpdateOrderStatusDto,
   UpdatePathStepDto,
 } from "./dto/admin.dto";
@@ -301,6 +302,15 @@ export class AdminController {
     @Param("id") id: string,
   ) {
     return this.admin.retryOrderLicense(req.user!.id, id);
+  }
+
+  @Post("spotplayer-licenses/:id/reconcile")
+  reconcileSpotPlayerLicense(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Body() body: SpotPlayerReconcileDto,
+  ) {
+    return this.admin.reconcileSpotPlayerLicense(req.user!.id, id, body);
   }
 
   // Customers

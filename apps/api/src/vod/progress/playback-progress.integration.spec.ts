@@ -13,6 +13,7 @@ import {
   VideoPlaybackProvider,
 } from "@zharfa/database";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { entitlementForPrisma } from "../../entitlement/test-entitlement";
 import { VodEntitlementService } from "../entitlement/vod-entitlement.service";
 import { PlaybackSessionService } from "../session/playback-session.service";
 import { PlaybackProgressService } from "./playback-progress.service";
@@ -32,9 +33,10 @@ describe("playback progress DB integration", () => {
   let otherId = "";
 
   beforeAll(async () => {
-    const entitlement = new VodEntitlementService(prisma as never);
+    const courseEntitlement = entitlementForPrisma(prisma);
+    const entitlement = new VodEntitlementService(prisma as never, courseEntitlement);
     sessions = new PlaybackSessionService(prisma as never, entitlement);
-    progress = new PlaybackProgressService(prisma as never, sessions);
+    progress = new PlaybackProgressService(prisma as never, sessions, courseEntitlement);
 
     await prisma.videoSecuritySetting.upsert({
       where: { id: "default" },

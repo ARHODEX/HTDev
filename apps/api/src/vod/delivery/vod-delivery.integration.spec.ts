@@ -13,6 +13,7 @@ import {
   VideoPlaybackProvider,
 } from "@zharfa/database";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { entitlementForPrisma } from "../../entitlement/test-entitlement";
 import { VodEntitlementService } from "../entitlement/vod-entitlement.service";
 import { ContentKeyAuthzService } from "../key-authz/content-key-authz.service";
 import { PlaybackSessionService } from "../session/playback-session.service";
@@ -76,7 +77,7 @@ describe("vod delivery DB + storage integration", () => {
     process.env.VOD_CONTENT_KEY_SECRET = "p7-test-content-key-secret";
 
     storage = new LocalObjectStorage();
-    entitlement = new VodEntitlementService(prisma as never);
+    entitlement = new VodEntitlementService(prisma as never, entitlementForPrisma(prisma));
     sessions = new PlaybackSessionService(prisma as never, entitlement);
     keyAuthz = new ContentKeyAuthzService(prisma as never, sessions, entitlement);
     deliveryAuthz = new VodDeliveryAuthzService(

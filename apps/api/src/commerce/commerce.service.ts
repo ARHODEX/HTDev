@@ -19,6 +19,7 @@ import {
 } from "@zharfa/database";
 import { isPurchasableOffer } from "../catalog/course-state";
 import { decimalToNumber, formatTomanLabel, toDecimal } from "../catalog/pricing";
+import { CourseEntitlementService } from "../entitlement/course-entitlement.service";
 import { InstructorFinanceService } from "../instructor/instructor-finance.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -37,6 +38,7 @@ export class CommerceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateways: GatewayRegistryService,
+    private readonly courseEntitlement: CourseEntitlementService,
     @Optional()
     @Inject(forwardRef(() => SpotPlayerService))
     private readonly spotplayer?: SpotPlayerService,
@@ -500,18 +502,10 @@ export class CommerceService {
           },
         });
 
-        await db.enrollment.upsert({
-          where: {
-            userId_courseId: {
-              userId: input.userId,
-              courseId: input.courseId,
-            },
-          },
-          create: {
-            userId: input.userId,
-            courseId: input.courseId,
-          },
-          update: {},
+        await this.courseEntitlement.activatePaidEnrollment(db, {
+          userId: input.userId,
+          courseId: input.courseId,
+          orderId: input.orderId,
         });
 
         if (input.couponId) {

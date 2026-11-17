@@ -8,6 +8,7 @@ import {
   VideoPlaybackProvider,
 } from "@zharfa/database";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { entitlementForPrisma } from "../../entitlement/test-entitlement";
 import { VodEntitlementService } from "../entitlement/vod-entitlement.service";
 import { PlaybackSessionService } from "./playback-session.service";
 
@@ -28,7 +29,7 @@ describe("playback context (integration)", () => {
   let strangerId = "";
 
   beforeAll(async () => {
-    const entitlement = new VodEntitlementService(prisma as never);
+    const entitlement = new VodEntitlementService(prisma as never, entitlementForPrisma(prisma));
     sessions = new PlaybackSessionService(prisma as never, entitlement);
 
     const student = await prisma.user.create({

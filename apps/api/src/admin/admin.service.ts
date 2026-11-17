@@ -33,6 +33,7 @@ import {
   type MessagingProvider,
 } from "../identity/messaging/messaging.types";
 import { mergeSiteChrome } from "../cms/site-chrome";
+import { CourseEntitlementService } from "../entitlement/course-entitlement.service";
 import { InstructorFinanceService } from "../instructor/instructor-finance.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { SpotPlayerService } from "../spotplayer/spotplayer.service";
@@ -85,6 +86,7 @@ export class AdminService {
     private readonly audit: AuditService,
     private readonly spotplayer: SpotPlayerService,
     private readonly instructorFinance: InstructorFinanceService,
+    private readonly courseEntitlement: CourseEntitlementService,
     @Inject(MESSAGING_PROVIDER)
     private readonly messaging: MessagingProvider,
   ) {}
@@ -1540,6 +1542,11 @@ export class AdminService {
             licenseUrl: true,
             spotPlayerLicenseId: true,
             accessSource: true,
+            localRevokedAt: true,
+            accessGeneration: true,
+            providerReconcileStatus: true,
+            providerReconcileNote: true,
+            providerReconcileAt: true,
             createdAt: true,
             updatedAt: true,
           },
@@ -1566,6 +1573,12 @@ export class AdminService {
       (to) => to !== order.status && canAdminTransitionOrder(order.status, to),
     );
 
+    const access = await this.courseEntitlement.evaluateAccess(
+      order.userId,
+      order.courseId,
+      order.course.offerKind,
+    );
+
     return {
       id: order.id,
       status: order.status,
@@ -1574,11 +1587,35 @@ export class AdminService {
       amountLabel: formatTomanLabel(order.amountToman),
       couponCode: order.couponCode,
       paidAt: order.paidAt?.toISOString() ?? null,
+      adminRefundDecidedAt: order.adminRefundDecidedAt?.toISOString() ?? null,
+      adminRefundDecidedByUserId: order.adminRefundDecidedByUserId,
+      /** Explicit: REFUNDED here is an admin decision, not gateway money proof. */
+      financialRefundConfirmed: false,
+      financialRefundNote:
+        "No payment-gateway reverse API is wired. Order REFUNDED means admin decision + ledger compensation only.",
       createdAt: order.createdAt.toISOString(),
       updatedAt: order.updatedAt.toISOString(),
       user: order.user,
       course: order.course,
       allowedNextStatuses: allowedNext,
+      access: {
+        entitled: access.entitled,
+        reason: access.reason,
+        remainingPaidOrderIds: access.remainingPaidOrderIds,
+        enrollment: access.enrollment
+          ? {
+              ...access.enrollment,
+              revokedAt: access.enrollment.revokedAt?.toISOString() ?? null,
+            }
+          : null,
+        spotPlayer: access.spotPlayer
+          ? {
+              ...access.spotPlayer,
+              localRevokedAt:
+                access.spotPlayer.localRevokedAt?.toISOString() ?? null,
+            }
+          : null,
+      },
       licenses: order.spotPlayerLicenses.map((lic) => ({
         id: lic.id,
         status: lic.status,
@@ -1594,6 +1631,11 @@ export class AdminService {
         spotPlayerLicenseId:
           lic.status === "SUCCEEDED" ? lic.spotPlayerLicenseId : null,
         accessSource: lic.accessSource,
+        localRevokedAt: lic.localRevokedAt?.toISOString() ?? null,
+        accessGeneration: lic.accessGeneration,
+        providerReconcileStatus: lic.providerReconcileStatus,
+        providerReconcileNote: lic.providerReconcileNote,
+        providerReconcileAt: lic.providerReconcileAt?.toISOString() ?? null,
         createdAt: lic.createdAt.toISOString(),
         updatedAt: lic.updatedAt.toISOString(),
       })),
@@ -1631,28 +1673,29 @@ export class AdminService {
     const becomingPaid =
       nextStatus === OrderStatus.PAID && order.status !== OrderStatus.PAID;
 
+    const becomingRefunded =
+      nextStatus === OrderStatus.REFUNDED && order.status === OrderStatus.PAID;
+
     await this.prisma.$transaction(async (db) => {
       await db.order.update({
         where: { id },
         data: {
           status: nextStatus,
           paidAt: becomingPaid ? new Date() : order.paidAt,
+          ...(becomingRefunded
+            ? {
+                adminRefundDecidedAt: new Date(),
+                adminRefundDecidedByUserId: actorId,
+              }
+            : {}),
         },
       });
 
       if (becomingPaid) {
-        await db.enrollment.upsert({
-          where: {
-            userId_courseId: {
-              userId: order.userId,
-              courseId: order.courseId,
-            },
-          },
-          create: {
-            userId: order.userId,
-            courseId: order.courseId,
-          },
-          update: {},
+        await this.courseEntitlement.activatePaidEnrollment(db, {
+          userId: order.userId,
+          courseId: order.courseId,
+          orderId: id,
         });
       }
     });
@@ -1678,15 +1721,24 @@ export class AdminService {
       }
     }
 
-    if (
-      nextStatus === OrderStatus.REFUNDED &&
-      order.status === OrderStatus.PAID
-    ) {
+    let refundAccessMeta: Record<string, unknown> | undefined;
+    if (becomingRefunded) {
       try {
         await this.instructorFinance.reverseForRefund(id);
       } catch (err) {
         this.logger.warn(
           `reverseForRefund after admin refund failed (${id}): ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      }
+      try {
+        refundAccessMeta = await this.courseEntitlement.applyRefundAccessRevocation(
+          { orderId: id, actorId },
+        );
+      } catch (err) {
+        this.logger.warn(
+          `applyRefundAccessRevocation failed (${id}): ${
             err instanceof Error ? err.message : String(err)
           }`,
         );
@@ -1703,13 +1755,41 @@ export class AdminService {
         from: order.status,
         to: nextStatus,
         refundLedgerNote:
-          nextStatus === OrderStatus.REFUNDED
-            ? "Compensating ledger via reverseForRefund; no payment-gateway reverse API"
+          becomingRefunded
+            ? "Compensating ledger via reverseForRefund; no payment-gateway reverse API — admin decision only"
             : undefined,
-      },
+        refundAccess: refundAccessMeta ?? null,
+      } as Prisma.InputJsonValue,
     });
 
     return this.getOrder(id);
+  }
+
+  async reconcileSpotPlayerLicense(
+    actorId: string,
+    licenseId: string,
+    body: { confirmed: boolean; note: string },
+  ) {
+    const updated = await this.courseEntitlement.markSpotPlayerManualReconcile({
+      licenseId,
+      actorId,
+      note: body.note,
+      confirmed: body.confirmed,
+    });
+    await this.audit.record({
+      actorId,
+      action: "spotplayer.reconcile.manual",
+      entityType: "SpotPlayerLicense",
+      entityId: licenseId,
+      summary: body.confirmed
+        ? "Manual SpotPlayer provider revoke verified by OWNER"
+        : "SpotPlayer provider reconcile marked failed / incomplete",
+      metadata: {
+        confirmed: body.confirmed,
+        status: updated.providerReconcileStatus,
+      },
+    });
+    return updated;
   }
 
   async retryOrderLicense(actorId: string, id: string) {

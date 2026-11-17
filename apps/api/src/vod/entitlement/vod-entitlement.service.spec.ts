@@ -2,11 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CourseOfferKind,
   CoursePublicationStatus,
+  EnrollmentAccessSource,
   LessonReviewStatus,
   OrderStatus,
   UserRole,
   VideoAssetStatus,
 } from "@zharfa/database";
+import { entitlementForPrisma } from "../../entitlement/test-entitlement";
 import { VodEntitlementService } from "./vod-entitlement.service";
 
 function baseFixture(overrides?: {
@@ -24,6 +26,15 @@ function baseFixture(overrides?: {
   const lessonId = "lesson1";
   const assetId = "asset1";
   const userId = "u1";
+  const offerKind = overrides?.offerKind ?? CourseOfferKind.FREE;
+  const paidOrder = overrides?.paid
+    ? {
+        id: "ord1",
+        userId: overrides.paidOrderUserId ?? userId,
+        courseId: overrides.paidOrderCourseId ?? courseId,
+        status: OrderStatus.PAID,
+      }
+    : null;
   return {
     courseId,
     lessonId,
@@ -33,7 +44,7 @@ function baseFixture(overrides?: {
       course: {
         findUnique: vi.fn(async () => ({
           id: courseId,
-          offerKind: overrides?.offerKind ?? CourseOfferKind.FREE,
+          offerKind,
           publicationStatus:
             overrides?.publicationStatus ?? CoursePublicationStatus.PUBLISHED,
           spotPlayerMapping: null,
@@ -62,20 +73,25 @@ function baseFixture(overrides?: {
       },
       enrollment: {
         findUnique: vi.fn(async () =>
-          overrides?.enrolled === false ? null : { id: "en1" },
+          overrides?.enrolled === false
+            ? null
+            : {
+                id: "en1",
+                accessSource:
+                  offerKind === CourseOfferKind.FREE
+                    ? EnrollmentAccessSource.FREE_COURSE
+                    : EnrollmentAccessSource.UNKNOWN,
+                revokedAt: null,
+                accessGeneration: 1,
+              },
         ),
       },
       order: {
-        findFirst: vi.fn(async ({ where }: { where: { userId: string; courseId: string; status: OrderStatus } }) => {
-          if (where.status !== OrderStatus.PAID) return null;
-          if (!overrides?.paid) return null;
-          return {
-            id: "ord1",
-            userId: overrides.paidOrderUserId ?? where.userId,
-            courseId: overrides.paidOrderCourseId ?? where.courseId,
-            status: OrderStatus.PAID,
-          };
-        }),
+        findFirst: vi.fn(async () => paidOrder),
+        findMany: vi.fn(async () => (paidOrder ? [paidOrder] : [])),
+      },
+      spotPlayerLicense: {
+        findUnique: vi.fn(async () => null),
       },
       instructorProfile: { findUnique: vi.fn() },
       courseInstructor: { findUnique: vi.fn() },
@@ -83,10 +99,17 @@ function baseFixture(overrides?: {
   };
 }
 
+function makeSvc(f: ReturnType<typeof baseFixture>) {
+  return new VodEntitlementService(
+    f.prisma as never,
+    entitlementForPrisma(f.prisma),
+  );
+}
+
 describe("VodEntitlementService (remediation)", () => {
   it("allows FREE student with APPROVED asset", async () => {
     const f = baseFixture({ enrolled: true, assetStatus: VideoAssetStatus.APPROVED });
-    const svc = new VodEntitlementService(f.prisma as never);
+    const svc = makeSvc(f);
     const out = await svc.assertCanPlay(
       { userId: f.userId, role: UserRole.STUDENT },
       {
@@ -103,7 +126,7 @@ describe("VodEntitlementService (remediation)", () => {
       enrolled: true,
       assetStatus: VideoAssetStatus.READY_FOR_REVIEW,
     });
-    const svc = new VodEntitlementService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.assertCanPlay(
         { userId: f.userId, role: UserRole.STUDENT },
@@ -121,7 +144,7 @@ describe("VodEntitlementService (remediation)", () => {
       assetStatus: VideoAssetStatus.READY_FOR_REVIEW,
       enrolled: false,
     });
-    const svc = new VodEntitlementService(f.prisma as never);
+    const svc = makeSvc(f);
     const out = await svc.assertCanPlay(
       { userId: "owner1", role: UserRole.OWNER },
       {
@@ -135,7 +158,7 @@ describe("VodEntitlementService (remediation)", () => {
 
   it("denies FREE without enrollment", async () => {
     const f = baseFixture({ enrolled: false });
-    const svc = new VodEntitlementService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.assertCanPlay(
         { userId: f.userId, role: UserRole.STUDENT },
@@ -156,7 +179,7 @@ describe("VodEntitlementService (remediation)", () => {
       reviewStatus: LessonReviewStatus.PUBLISHED,
       isPreview: true,
     })) as never;
-    const svc = new VodEntitlementService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.assertCanPlay(
         { userId: f.userId, role: UserRole.STUDENT },
@@ -175,7 +198,7 @@ describe("VodEntitlementService (remediation)", () => {
       paid: true,
       enrolled: false,
     });
-    const svc = new VodEntitlementService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.assertCanPlay(
         { userId: f.userId, role: UserRole.STUDENT },
@@ -194,7 +217,7 @@ describe("VodEntitlementService (remediation)", () => {
       paid: false,
       enrolled: true,
     });
-    const svc = new VodEntitlementService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.assertCanPlay(
         { userId: f.userId, role: UserRole.STUDENT },
@@ -212,7 +235,7 @@ describe("VodEntitlementService (remediation)", () => {
       lessonStatus: LessonReviewStatus.DRAFT,
       enrolled: true,
     });
-    const svc = new VodEntitlementService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.assertCanPlay(
         { userId: f.userId, role: UserRole.STUDENT },
@@ -227,7 +250,7 @@ describe("VodEntitlementService (remediation)", () => {
 
   it("rejects asset/lesson mismatch", async () => {
     const f = baseFixture({ assetLessonId: "other-lesson", enrolled: true });
-    const svc = new VodEntitlementService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.assertCanPlay(
         { userId: f.userId, role: UserRole.STUDENT },
@@ -244,7 +267,7 @@ describe("VodEntitlementService (remediation)", () => {
     const f = baseFixture({
       assetStatus: VideoAssetStatus.PROCESSING_FAILED,
     });
-    const svc = new VodEntitlementService(f.prisma as never);
+    const svc = makeSvc(f);
     await expect(
       svc.assertCanPlay(
         { userId: "owner1", role: UserRole.OWNER },

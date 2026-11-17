@@ -572,6 +572,9 @@ export type AdminOrderDetail = {
   amountLabel: string;
   couponCode: string | null;
   paidAt: string | null;
+  adminRefundDecidedAt?: string | null;
+  financialRefundConfirmed?: boolean;
+  financialRefundNote?: string;
   createdAt: string;
   updatedAt: string;
   allowedNextStatuses: string[];
@@ -588,6 +591,24 @@ export type AdminOrderDetail = {
     title: string;
     offerKind: string;
   };
+  access?: {
+    entitled: boolean;
+    reason: string;
+    remainingPaidOrderIds: string[];
+    enrollment: {
+      id: string;
+      accessSource: string;
+      accessGeneration: number;
+      revokedAt: string | null;
+    } | null;
+    spotPlayer: {
+      id: string;
+      status: string;
+      localRevokedAt: string | null;
+      accessGeneration: number;
+      providerReconcileStatus: string;
+    } | null;
+  };
   licenses: Array<{
     id: string;
     status: string;
@@ -599,6 +620,11 @@ export type AdminOrderDetail = {
     licenseUrl: string | null;
     spotPlayerLicenseId: string | null;
     accessSource: string;
+    localRevokedAt?: string | null;
+    accessGeneration?: number;
+    providerReconcileStatus?: string;
+    providerReconcileNote?: string | null;
+    providerReconcileAt?: string | null;
     createdAt: string;
     updatedAt: string;
   }>;

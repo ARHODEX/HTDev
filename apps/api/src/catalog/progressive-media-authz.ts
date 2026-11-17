@@ -8,9 +8,9 @@ import {
   CourseOfferKind,
   CoursePublicationStatus,
   LessonReviewStatus,
-  OrderStatus,
   UserRole,
 } from "@zharfa/database";
+import { CourseEntitlementService } from "../entitlement/course-entitlement.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { isAllowedLocalMediaAssetUrl } from "./media-path-policy";
 
@@ -27,7 +27,10 @@ export type ProgressiveMediaAccess =
  */
 @Injectable()
 export class ProgressiveMediaAuthzService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly entitlement: CourseEntitlementService,
+  ) {}
 
   async authorize(
     actor: { userId: string; role: UserRole } | null,
@@ -120,34 +123,6 @@ export class ProgressiveMediaAuthzService {
     course: { id: string; offerKind: CourseOfferKind },
     opts?: { previewOnly?: boolean },
   ) {
-    if (opts?.previewOnly) return;
-
-    if (course.offerKind === CourseOfferKind.FREE) {
-      const enrollment = await this.prisma.enrollment.findUnique({
-        where: { userId_courseId: { userId, courseId: course.id } },
-      });
-      if (!enrollment) {
-        throw new ForbiddenException(
-          "ابتدا ثبت‌نام رایگان دوره را انجام دهید.",
-        );
-      }
-      return;
-    }
-
-    const paid = await this.prisma.order.findFirst({
-      where: {
-        userId,
-        courseId: course.id,
-        status: OrderStatus.PAID,
-      },
-    });
-    if (paid) return;
-
-    const enrollment = await this.prisma.enrollment.findUnique({
-      where: { userId_courseId: { userId, courseId: course.id } },
-    });
-    if (enrollment) return;
-
-    throw new ForbiddenException("دسترسی به پخش این دوره را ندارید.");
+    await this.entitlement.assertStudentEntitled(userId, course, opts);
   }
 }

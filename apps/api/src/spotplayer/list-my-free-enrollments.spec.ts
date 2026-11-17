@@ -3,6 +3,7 @@ import {
   CourseOfferKind,
   CoursePublicationStatus,
 } from "@zharfa/database";
+import { entitlementForPrisma } from "../entitlement/test-entitlement";
 import { SpotPlayerService } from "./spotplayer.service";
 
 describe("SpotPlayerService.listMyFreeEnrollments", () => {
@@ -35,7 +36,10 @@ describe("SpotPlayerService.listMyFreeEnrollments", () => {
         })),
       },
     };
-    const svc = new SpotPlayerService(prisma as never);
+    const svc = new SpotPlayerService(
+      prisma as never,
+      entitlementForPrisma(prisma),
+    );
     const rows = await svc.listMyFreeEnrollments("u1");
     expect(rows).toEqual([
       {
@@ -55,6 +59,7 @@ describe("SpotPlayerService.listMyFreeEnrollments", () => {
       expect.objectContaining({
         where: {
           userId: "u1",
+          revokedAt: null,
           course: {
             offerKind: CourseOfferKind.FREE,
             publicationStatus: CoursePublicationStatus.PUBLISHED,
@@ -94,7 +99,10 @@ describe("SpotPlayerService.listMyFreeEnrollments", () => {
         })),
       },
     };
-    const svc = new SpotPlayerService(prisma as never);
+    const svc = new SpotPlayerService(
+      prisma as never,
+      entitlementForPrisma(prisma),
+    );
     const access = await svc.listMyAccess("u1");
     expect(access.items).toEqual([]);
     expect(access.freeEnrollments).toHaveLength(1);

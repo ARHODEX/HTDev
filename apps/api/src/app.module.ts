@@ -18,10 +18,12 @@ import { VodModule } from "./vod/vod.module";
 import { VodOpsModule } from "./vod/ops/vod-ops.module";
 import { ContentAutomationModule } from "./content-automation/content-automation.module";
 import { SystemConfigModule } from "./system-config/system-config.module";
+import { EntitlementModule } from "./entitlement/entitlement.module";
 
 @Module({
   imports: [
     PrismaModule,
+    EntitlementModule,
     ObjectStorageModule,
     IdentityModule,
     CatalogModule,

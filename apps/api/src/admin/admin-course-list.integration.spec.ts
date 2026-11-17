@@ -26,6 +26,20 @@ describeIsolated("Wave 2 admin course list + CRUD (isolated DB)", () => {
     audit,
     {} as never,
     {} as never,
+    {
+      evaluateAccess: async () => ({
+        entitled: false,
+        reason: "test",
+        remainingPaidOrderIds: [],
+        enrollment: null,
+        spotPlayer: null,
+      }),
+      activatePaidEnrollment: async () => undefined,
+      applyRefundAccessRevocation: async () => ({
+        performed: false,
+        sessionsRevoked: 0,
+      }),
+    } as never,
     { sendSms: async () => undefined } as never,
   );
   let actorId = "";
