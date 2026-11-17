@@ -213,6 +213,20 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M5 20c.7-3.4 3.1-5.2 7-5.2s6.3 1.8 7 5.2" />
     </NavIcon>
   ),
+  "/admin/journal/automation": (
+    <NavIcon>
+      <path d="M5 7h14" />
+      <path d="M5 12h10" />
+      <path d="M5 17h7" />
+      <path d="M16 14.5 19.5 12 16 9.5" />
+    </NavIcon>
+  ),
+  "/admin/vod-ops": (
+    <NavIcon>
+      <rect x="4" y="6" width="16" height="12" rx="2" />
+      <path d="M10 9.5v5l4.5-2.5z" />
+    </NavIcon>
+  ),
 };
 
 export function AdminNavIcon({ href }: { href: string }) {

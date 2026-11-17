@@ -1,4 +1,4 @@
-import { proxyAdminJson } from "../../../../../../lib/admin-proxy";
+import { proxyAdminJson } from "../../../../../lib/admin-proxy";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);

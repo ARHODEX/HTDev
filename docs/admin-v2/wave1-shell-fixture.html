@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>DXCode Control — Wave 1 Shell Fixture (chrome only)</title>
+<link rel="stylesheet" href="../../../apps/web/app/admin/admin-control.css"/>
+<style>
+  body{margin:0;font-family:Tahoma,IRANSans,sans-serif;background:#060a12;color:#e8eef8}
+  .note{padding:10px 16px;background:#1a2940;border-bottom:1px solid rgba(148,163,184,.2);font-size:12px;color:#9aabc4}
+  .admin-shell__icon{width:16px;height:16px;display:inline-block;background:#3b82f6;border-radius:3px}
+</style>
+</head>
+<body class="dx-control">
+<p class="note">Fixture بصری شل Wave 1 — بدون دادهٔ عملیاتی. برای دادهٔ واقعی وارد /admin با OWNER شوید.</p>
+<div class="admin-shell">
+  <aside class="admin-shell__aside">
+    <div class="disinab-admin__aside-plate">
+      <div class="admin-shell__brand">
+        <div class="admin-shell__brand-top">
+          <a class="admin-shell__brand-link" href="#">
+            <span class="admin-shell__brand-mark"></span>
+            <span class="admin-shell__brand-copy">
+              <span class="admin-shell__brand-kicker">DXCODE</span>
+              <span class="admin-shell__brand-name">DXCode Control</span>
+              <span class="admin-shell__brand-tag">مرکز فرمان مالک</span>
+            </span>
+          </a>
+        </div>
+      </div>
+      <nav class="admin-shell__nav">
+        <section class="admin-menu__group">
+          <p class="admin-menu__label">مرکز فرماندهی</p>
+          <ul>
+            <li><a class="admin-shell__link admin-shell__link--current" href="#"><span class="admin-shell__link-main"><span class="admin-shell__icon"></span><span class="admin-shell__link-label">داشبورد اصلی</span></span></a></li>
+            <li><a class="admin-shell__link" href="#"><span class="admin-shell__link-main"><span class="admin-shell__icon"></span><span class="admin-shell__link-label">فعالیت لحظه‌ای</span></span></a></li>
+          </ul>
+        </section>
+        <section class="admin-menu__group">
+          <p class="admin-menu__label">فروش و امور مالی</p>
+          <ul>
+            <li><a class="admin-shell__link admin-shell__link--attention" href="#"><span class="admin-shell__link-main"><span class="admin-shell__icon"></span><span class="admin-shell__link-label">سفارش‌ها</span></span><span class="admin-shell__count">۳</span></a></li>
+          </ul>
+        </section>
+      </nav>
+    </div>
+  </aside>
+  <div class="admin-shell__main">
+    <header class="admin-shell__top">
+      <div class="admin-shell__top-title">
+        <button class="admin-collapse-btn" type="button">جمع‌کردن منو</button>
+        <div class="admin-shell__top-copy">
+          <p class="admin-shell__top-kicker">DXCODE</p>
+          <p class="admin-shell__top-heading">DXCode Control</p>
+        </div>
+      </div>
+    </header>
+    <div class="dxc-signal-rail">
+      <p class="dxc-signal-rail__title">سیگنال عملیات</p>
+      <ul class="dxc-signal-rail__list">
+        <li><span class="dxc-signal-rail__item"><span class="dxc-status dxc-status--ok"><span class="dxc-status__dot"></span></span><span>تیکت‌های باز</span><span class="dxc-signal-rail__count">۰</span></span></li>
+        <li><span class="dxc-signal-rail__item"><span class="dxc-status dxc-status--attention"><span class="dxc-status__dot"></span></span><span>صدور اسپات‌پلیر</span><span class="dxc-signal-rail__count">۲</span></span></li>
+        <li><span class="dxc-signal-rail__item"><span class="dxc-status dxc-status--unavailable"><span class="dxc-status__dot"></span></span><span>عملیات VOD</span><span class="dxc-signal-rail__meta">در دسترس نیست</span></span></li>
+      </ul>
+    </div>
+    <div class="admin-shell__content">
+      <nav class="dxc-breadcrumb"><ol><li><span>مرکز فرمان</span></li></ol></nav>
+      <header class="dxc-page-header">
+        <div>
+          <p class="dxc-eyebrow">Command Center</p>
+          <h1 class="dxc-page-title">مرکز فرمان</h1>
+          <p class="dxc-page-desc">نمونهٔ چیدمان پریمیوم — KPIها در اپ واقعی از API خوانده می‌شوند.</p>
+        </div>
+      </header>
+      <div class="dxc-kpi-grid">
+        <article class="dxc-kpi dxc-kpi--cobalt"><p class="dxc-kpi__label">درآمد پرداخت‌شده</p><p class="dxc-kpi__value">—</p><p class="dxc-kpi__hint">از API واقعی</p></article>
+        <article class="dxc-kpi dxc-kpi--cyan"><p class="dxc-kpi__label">سفارش‌های پرداخت‌شده</p><p class="dxc-kpi__value">—</p></article>
+        <article class="dxc-kpi dxc-kpi--success"><p class="dxc-kpi__label">کاربران جدید</p><p class="dxc-kpi__value">—</p></article>
+        <article class="dxc-kpi"><p class="dxc-kpi__label">تیکت‌های باز</p><p class="dxc-kpi__value">—</p></article>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

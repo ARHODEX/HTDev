@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { ThemeToggle } from "../theme-toggle";
 import { LogoutButton } from "../logout-button";
 import { useMenuDrawer } from "../use-menu-drawer";
@@ -13,19 +20,37 @@ import { ADMIN_MENU, isAdminNavCurrent } from "./admin-nav";
 import { AdminNavIcon } from "./admin-nav-icons";
 import { AdminNavPending } from "./admin-nav-pending";
 import { CachePurgeButton } from "./cache-purge-button";
+import { AdminBreadcrumb } from "./control/primitives";
+import { buildAdminBreadcrumb } from "./control/breadcrumb";
+import { AdminSignalRail } from "./control/signal-rail";
+import type { AdminSignalItem } from "./control/types";
+
+const COLLAPSE_KEY = "dxc-admin-sidebar-collapsed";
 
 export function AdminShell({
   displayName,
   badges = {},
+  signals = [],
   children,
 }: {
   displayName: string;
   badges?: Record<string, number>;
+  signals?: AdminSignalItem[];
   children: ReactNode;
 }) {
   const pathname = usePathname() || "/admin";
   const panelRef = useRef<HTMLElement>(null);
   const { open, narrow, close, toggle } = useMenuDrawer("(max-width: 900px)");
+  const [collapsed, setCollapsed] = useState(false);
+  const crumbs = useMemo(() => buildAdminBreadcrumb(pathname), [pathname]);
+
+  useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1");
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -37,12 +62,29 @@ export function AdminShell({
     panel.scrollTop = 0;
   }, [open]);
 
-  return (
-    <div
-      className={
-        "admin-shell disinab-admin" + (open ? " is-menu-open" : "")
+  function toggleCollapse() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
+      } catch {
+        /* ignore */
       }
-    >
+      return next;
+    });
+  }
+
+  const shellClass = [
+    "admin-shell",
+    "disinab-admin",
+    open ? "is-menu-open" : "",
+    collapsed && !narrow ? "is-collapsed" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div className={shellClass}>
       {open ? (
         <button
           type="button"
@@ -78,7 +120,7 @@ export function AdminShell({
                 </span>
                 <span className="admin-shell__brand-copy">
                   <DxCodeWordmark className="admin-shell__brand-kicker" />
-                  <span className="admin-shell__brand-name">پنل مدیریت</span>
+                  <span className="admin-shell__brand-name">DXCode Control</span>
                   <span className="admin-shell__brand-tag">مرکز فرمان مالک</span>
                 </span>
               </Link>
@@ -103,7 +145,7 @@ export function AdminShell({
                         : item.label;
                     return (
                       <li
-                        key={item.href}
+                        key={`${group.label}-${item.href}-${itemIndex}`}
                         style={
                           {
                             "--link-i": groupIndex * 4 + itemIndex,
@@ -119,6 +161,7 @@ export function AdminShell({
                           }
                           aria-label={label}
                           aria-current={current ? "page" : undefined}
+                          title={collapsed ? item.label : undefined}
                           onClick={narrow ? close : undefined}
                         >
                           <span className="admin-shell__link-main">
@@ -186,11 +229,19 @@ export function AdminShell({
             >
               منو
             </button>
+            {!narrow ? (
+              <button
+                type="button"
+                className="admin-collapse-btn"
+                aria-pressed={collapsed}
+                onClick={toggleCollapse}
+              >
+                {collapsed ? "گسترش منو" : "جمع‌کردن منو"}
+              </button>
+            ) : null}
             <div className="admin-shell__top-copy">
               <DxCodeWordmark as="p" className="admin-shell__top-kicker" />
-              <p className="admin-shell__top-heading">
-                مدیریت <DxCodeWordmark className="dx-wordmark--inline" />
-              </p>
+              <p className="admin-shell__top-heading">DXCode Control</p>
             </div>
           </div>
           <div className="admin-shell__top-actions">
@@ -199,7 +250,9 @@ export function AdminShell({
             <LogoutButton />
           </div>
         </header>
+        <AdminSignalRail items={signals} />
         <div className="admin-shell__content disinab-admin__content">
+          <AdminBreadcrumb items={crumbs} />
           {children}
         </div>
       </div>
