@@ -18,7 +18,7 @@ function isHiddenAdmin(pathname: string) {
   );
 }
 
-async function isOwner(token: string) {
+async function fetchMeRole(token: string): Promise<string | null> {
   const api =
     process.env.API_INTERNAL_URL ??
     process.env.NEXT_PUBLIC_API_URL ??
@@ -31,12 +31,20 @@ async function isOwner(token: string) {
       },
       cache: "no-store",
     });
-    if (!res.ok) return false;
+    if (!res.ok) return null;
     const data = (await res.json()) as { user?: { role?: string } };
-    return data.user?.role === "OWNER";
+    return data.user?.role ?? null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+async function isOwner(token: string) {
+  return (await fetchMeRole(token)) === "OWNER";
+}
+
+async function isInstructorRole(token: string) {
+  return (await fetchMeRole(token)) === "INSTRUCTOR";
 }
 
 const SUSPICIOUS_PATH =
@@ -131,19 +139,22 @@ export async function middleware(request: NextRequest) {
     pathname !== "/maintenance" &&
     !(hiddenAdmin && owner) &&
     !pathname.startsWith("/api/") &&
-    pathname !== "/login" &&
-    !pathname.startsWith("/recover")
+    pathname !== "/login"
   ) {
     const redirect = NextResponse.redirect(new URL("/maintenance", request.url));
     applySecurityHeaders(redirect.headers, { pathname, isDev, enableHsts });
     return redirect;
   }
 
+  const instructorSurface =
+    pathname === "/instructor" || pathname.startsWith("/instructor/");
+
   if (
     !hiddenAdmin &&
     (pathname.startsWith("/dashboard") ||
       pathname.startsWith("/payments") ||
-      pathname.includes("/purchase")) &&
+      pathname.includes("/purchase") ||
+      instructorSurface) &&
     !token
   ) {
     const login = new URL("/login", request.url);
@@ -153,11 +164,20 @@ export async function middleware(request: NextRequest) {
     return redirect;
   }
 
+  if (instructorSurface && token) {
+    const instructorOk = await isInstructorRole(token);
+    if (!instructorOk) {
+      const rewrite = NextResponse.rewrite(
+        new URL("/internal-missing", request.url),
+      );
+      applySecurityHeaders(rewrite.headers, { pathname, isDev, enableHsts });
+      return rewrite;
+    }
+  }
+
   if (
     token &&
-    (pathname === "/login" ||
-      pathname === "/register" ||
-      pathname.startsWith("/recover"))
+    (pathname === "/login" || pathname === "/register")
   ) {
     const redirect = NextResponse.redirect(new URL("/dashboard", request.url));
     applySecurityHeaders(redirect.headers, { pathname, isDev, enableHsts });

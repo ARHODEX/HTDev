@@ -12,6 +12,7 @@ Deeper detail:
 - **No fake payment success.** ZarinPal and AqayePardakht adapters mark an order `PAID` only after a verified gateway **verify** call (not browser return alone). Missing credentials → `IMPLEMENTED_BUT_CREDENTIALS_REQUIRED`; checkout disables paid purchase. `PAYMENT_MOCK_HOOKS` is test-only and still requires explicit verify.
 - **No fake SpotPlayer success.** License rows stay `PENDING`/`QUEUED`/`FAILED` until the real SpotPlayer API returns `_id` + `key`. Never invent license keys in seeds, health checks, or UI. Responses only show a masked key.
 - **Secrets stay out of git.** Use `.env` (gitignored) from `.env.example`. Rotate any credential that appears in chat or logs.
+- **Admin configuration center.** `/admin/settings` stores optional operational secrets in `SystemConfigEntry` with AES-256-GCM using `SYSTEM_CONFIG_ENCRYPTION_KEY` (independent of `SESSION_SECRET` / VOD keys). Missing encryption key fails closed on secret writes. Env-authoritative secrets cannot be overridden via the database. API responses never return plaintext secrets. See `docs/admin/SYSTEM_SETTINGS.md` and `docs/architecture/DX_SYSTEM_CONFIGURATION_INVENTORY.md`.
 - **Least privilege.** Owner vs student roles are enforced in the API (`OwnerGuard`); student routes must not expose admin analytics or unpublished course mutation.
 - **RTL / public surface.** Public pages avoid leaking PII; student dashboard and admin require authenticated session. Private routes are `noindex` + disallowed in `robots.txt`.
 

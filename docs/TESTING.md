@@ -43,6 +43,6 @@ There is **no** Playwright/Cypress E2E suite in-repo yet. End-to-end against rea
 
 1. `pnpm docker:up && pnpm db:migrate && pnpm db:seed`
 2. Start web/api/worker; hit health URLs.
-3. Login as `admin` / `SEED_ADMIN_PASSWORD` → `/admin`.
-4. Login as `sara` / `SEED_STUDENT_PASSWORD` → `/dashboard`, browse courses, open tickets.
+3. Request an OTP for `09120000000`; in development, read the code from API logs and sign in as the OWNER → `/admin`.
+4. Request an OTP for `09121111111`; sign in as the student → `/dashboard`, browse courses, open tickets.
 5. Confirm paid checkout stays disabled (or returns credentials-required) when gateway env vars are empty.

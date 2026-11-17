@@ -7,13 +7,14 @@ import type {
   LearningPathStep,
   Lesson,
 } from "@zharfa/database";
-import { CourseOfferKind } from "@zharfa/database";
+import { CourseOfferKind, VideoPlaybackProvider } from "@zharfa/database";
 import {
   defaultStatusLabel,
   toCardAvailability,
   type CourseCardAvailability,
 } from "./course-state";
 import { decimalToNumber, priceLabelForOffer } from "./pricing";
+import { publicLessonMediaFlags } from "./public-media-sanitize";
 
 type CourseWithCategory = Course & { category: Category | null };
 
@@ -56,8 +57,11 @@ export type PublicLessonDto = {
   sortOrder: number;
   durationMinutes: number | null;
   isPreview: boolean;
-  previewAsset: string | null;
-  videoAsset: string | null;
+  /** Capability only — never a storage path or URL. */
+  hasSiteVideo: boolean;
+  hasPreviewMedia: boolean;
+  /** Capability only — DX_VOD bound; never asset id / path. */
+  hasDxVodPlayback: boolean;
 };
 
 export type PublicModuleDto = {
@@ -85,11 +89,11 @@ export type PublicTopicRefDto = {
 export type PublicCourseDetailDto = PublicCourseCardDto & {
   description: string | null;
   instructorName: string | null;
-  /** Public intro/preview video for the course hero (optional). */
-  previewAsset: string | null;
+  /** Hero has an intro video — fetch via authorized playback, never raw path here. */
+  hasHeroPreview: boolean;
   /**
    * When true, full lessons play in SpotPlayer after purchase.
-   * Site-hosted videoAsset is only exposed for isPreview lessons.
+   * Site-hosted playback requires an authorized endpoint (no public URLs in this DTO).
    */
   spotPlayerProtected: boolean;
   publishedAt: string | null;
@@ -226,7 +230,7 @@ export function toPublicCourseDetail(
       course.showInstructor && course.instructorName?.trim()
         ? course.instructorName.trim()
         : null,
-    previewAsset: course.previewAsset,
+    hasHeroPreview: Boolean(course.previewAsset?.trim()),
     spotPlayerProtected,
     modules: course.modules.map((mod) => ({
       id: mod.id,
@@ -234,8 +238,15 @@ export function toPublicCourseDetail(
       summary: mod.summary,
       sortOrder: mod.sortOrder,
       lessons: mod.lessons.map((lesson) => {
-        const allowSiteVideo =
-          !spotPlayerProtected || lesson.isPreview;
+        const flags = publicLessonMediaFlags({
+          isPreview: lesson.isPreview,
+          videoAsset: lesson.videoAsset,
+          previewAsset: lesson.previewAsset,
+          spotPlayerProtected,
+          dxVodBound:
+            lesson.playbackProvider === VideoPlaybackProvider.DX_VOD &&
+            Boolean(lesson.activeVideoAssetId),
+        });
         return {
           id: lesson.id,
           title: lesson.title,
@@ -243,8 +254,9 @@ export function toPublicCourseDetail(
           sortOrder: lesson.sortOrder,
           durationMinutes: lesson.durationMinutes,
           isPreview: lesson.isPreview,
-          previewAsset: lesson.isPreview ? lesson.previewAsset : null,
-          videoAsset: allowSiteVideo ? lesson.videoAsset : null,
+          hasSiteVideo: flags.hasSiteVideo,
+          hasPreviewMedia: flags.hasPreviewMedia,
+          hasDxVodPlayback: flags.hasDxVodPlayback,
         };
       }),
     })),

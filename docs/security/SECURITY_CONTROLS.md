@@ -16,10 +16,9 @@ Describes controls that exist in the repository today. Paths are relative to the
 
 | Control | Implementation | Notes |
 |---------|----------------|-------|
-| Password hashing | Argon2id (`apps/api/src/identity/password.service.ts`) | |
 | Opaque sessions | `SessionService` — random token, SHA-256 stored | Cookie name `zharfa_session` |
 | Cookie flags | Nest `identity.controller.ts` + Next BFF `apps/web/lib/session-cookie.ts` | HttpOnly, SameSite=Lax, Secure iff `NODE_ENV=production` |
-| OTP recovery | Peppered hash, expiry, attempt cap (`otp.service.ts`) | |
+| Phone OTP authentication | Peppered hash, expiry, attempt cap, resend cooldown (`otp.service.ts`) | SMS.ir Verify in production |
 | Auth gate (web) | `apps/web/middleware.ts` redirects unauthenticated `/dashboard`, `/admin`, `/payments`, `*/purchase` | |
 | Role gate (API) | `AuthGuard` + commerce/admin `OwnerGuard` | OWNER vs STUDENT |
 
@@ -28,7 +27,7 @@ Describes controls that exist in the repository today. Paths are relative to the
 | Control | Implementation | Notes |
 |---------|----------------|-------|
 | SameSite=Lax cookies | Session cookie options | Primary mitigation for cross-site POSTs |
-| Origin/Referer check | `apps/web/lib/csrf.ts` on auth BFF POST routes | login/register/logout/recover; production requires Origin or Referer |
+| Origin/Referer check | `apps/web/lib/csrf.ts` on auth BFF POST routes | OTP request/verify and logout; production requires Origin or Referer |
 
 No synchronizer CSRF token is issued. State-changing student/admin BFF routes rely on SameSite + same-origin fetch from first-party UI.
 
@@ -71,7 +70,7 @@ Env knobs: `AUTH_RATE_LIMIT`, `AUTH_RATE_WINDOW_MS`, `NOTIFY_RATE_LIMIT`, `NOTIF
 |---------|----------------|
 | `robots.txt` | `apps/web/app/robots.ts` — allow public catalog; disallow admin/dashboard/auth/payments/api/design-system |
 | Sitemap | `apps/web/app/sitemap.ts` — public home/courses/paths only |
-| `noindex` metadata | layouts under `admin`, `dashboard`, `login`, `register`, `recover`, `payments`, `design-system` |
+| `noindex` metadata | layouts under `admin`, `dashboard`, `login`, `register`, `payments`, `design-system` |
 | `X-Robots-Tag` | middleware for private path prefixes |
 
 ## Validation

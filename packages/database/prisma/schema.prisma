@@ -13,6 +13,86 @@ datasource db {
 enum UserRole {
   STUDENT
   OWNER
+  INSTRUCTOR
+}
+
+enum InstructorProfileStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+/// Lesson content review workflow (instructor submissions). Existing rows migrate as PUBLISHED.
+enum LessonReviewStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  PUBLISHED
+}
+
+/// How a lesson's media is delivered. Legacy rows backfilled; no automatic SpotPlayer cutover.
+enum VideoPlaybackProvider {
+  /// External SpotPlayer license delivery (paid mapped courses).
+  SPOTPLAYER
+  /// Legacy progressive files under MEDIA_UPLOAD_DIR (public /media until cutover).
+  SITE_PROGRESSIVE
+  /// Self-hosted encrypted HLS pipeline (DX VOD).
+  DX_VOD
+}
+
+enum VideoAssetStatus {
+  UPLOADING
+  UPLOADED
+  PROCESSING
+  PROCESSING_FAILED
+  READY_FOR_REVIEW
+  APPROVED
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+enum VideoRenditionKind {
+  MASTER
+  SOURCE_COPY
+  HLS_VARIANT
+  THUMBNAIL
+  PREVIEW_CLIP
+}
+
+enum VideoProcessingJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELED
+}
+
+enum InstructorLedgerEntryType {
+  EARNING
+  PLATFORM_COMMISSION
+  REFUND
+  ADJUSTMENT
+  WITHDRAWAL_RESERVE
+  WITHDRAWAL_RELEASE
+  WITHDRAWAL_PAID
+}
+
+enum InstructorWithdrawalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PROCESSING
+  PAID
+  FAILED
+  CANCELED
+}
+
+/// When a paid course has no primary instructor at settle time.
+enum UnassignedOrderFinanceRule {
+  PLATFORM_ONLY
 }
 
 /// Lifecycle of a course listing (orthogonal to commercial offer).
@@ -42,8 +122,6 @@ enum OtpChannel {
 }
 
 enum OtpPurpose {
-  PASSWORD_RECOVERY
-  EMAIL_VERIFICATION
   PHONE_VERIFICATION
 }
 
@@ -67,7 +145,6 @@ model User {
   /// Stack Overflow /users/{id} or /users/{id}/{slug} path when set.
   stackOverflowHandle String?
   role               UserRole  @default(STUDENT)
-  passwordHash       String
   emailVerifiedAt    DateTime?
   phoneVerifiedAt    DateTime?
   createdAt          DateTime  @default(now())
@@ -84,6 +161,12 @@ model User {
   spotPlayerLicenses  SpotPlayerLicense[]
   notifications       Notification[]
   activityLogs        ActivityLog[]
+  instructorProfile   InstructorProfile?
+  reviewedLessons     Lesson[]             @relation("LessonReviewedBy")
+  uploadedVideoAssets VideoAsset[]         @relation("VideoAssetUploader")
+  playbackSessions    PlaybackSession[]
+  lessonPlaybackProgress LessonPlaybackProgress[]
+  systemConfigUpdates SystemConfigEntry[] @relation("SystemConfigUpdatedBy")
 }
 
 /// Opaque session tokens are stored hashed; raw token only lives in the cookie.
@@ -185,6 +268,10 @@ model Course {
   waitlistEntries       CourseWaitlistEntry[]
   purchaseNotes         CoursePurchaseNote[]
   topicLinks            CourseTopic[]
+  instructorAssignments CourseInstructor[]
+  ledgerEntries         InstructorLedgerEntry[]
+  videoAssets           VideoAsset[]
+  lessonPlaybackProgress LessonPlaybackProgress[]
 
   @@index([publicationStatus, offerKind])
   @@index([categoryId])
@@ -251,16 +338,36 @@ model Lesson {
   isPreview       Boolean  @default(false)
   /// Public sample file. Exposed only while isPreview is true. Paid lessons stay in SpotPlayer.
   previewAsset    String?
-  /// Lesson video. Every syllabus lesson can be watched on the course page.
+  /// Lesson video. Legacy progressive path (SITE_PROGRESSIVE). Never expose in public catalog JSON.
   videoAsset      String?
+  /// Delivery provider. Existing rows backfilled; OWNER migrates manually to DX_VOD.
+  playbackProvider      VideoPlaybackProvider @default(SITE_PROGRESSIVE)
+  /// Optional pointer to DX VOD asset when playbackProvider = DX_VOD.
+  activeVideoAssetId    String?               @unique
+  /// Content review. Migration defaults existing lessons to PUBLISHED (no public regression).
+  reviewStatus          LessonReviewStatus @default(PUBLISHED)
+  submittedByProfileId  String?
+  reviewedByUserId      String?
+  reviewNote            String?
+  submittedAt           DateTime?
+  reviewedAt            DateTime?
+  publishedAt           DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  course Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  module CurriculumModule? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  course              Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module              CurriculumModule?  @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  submittedByProfile  InstructorProfile? @relation(fields: [submittedByProfileId], references: [id], onDelete: SetNull)
+  reviewedBy          User?              @relation("LessonReviewedBy", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  activeVideoAsset    VideoAsset?        @relation("LessonActiveVideoAsset", fields: [activeVideoAssetId], references: [id], onDelete: SetNull)
+  videoAssets         VideoAsset[]       @relation("LessonVideoAssets")
+  playbackProgress    LessonPlaybackProgress[]
 
   @@index([courseId, sortOrder])
   @@index([moduleId, sortOrder])
+  @@index([reviewStatus, updatedAt])
+  @@index([submittedByProfileId])
+  @@index([playbackProvider])
 }
 
 /// Learning roadmap / path (مسیر یادگیری).
@@ -425,6 +532,7 @@ model Order {
   transactions       PaymentTransaction[]
   redemption         CouponRedemption?
   spotPlayerLicenses SpotPlayerLicense[]
+  ledgerEntries      InstructorLedgerEntry[]
 
   @@index([userId, createdAt])
   @@index([status])
@@ -486,6 +594,7 @@ enum TicketStatus {
 enum TicketAuthorRole {
   STUDENT
   ADMIN
+  INSTRUCTOR
   SYSTEM
 }
 
@@ -566,6 +675,18 @@ enum NotificationEventType {
   TICKET_STATUS_CHANGED
   SECURITY_RECOVERY_REQUESTED
   SECURITY_PASSWORD_CHANGED
+  INSTRUCTOR_ASSIGNED
+  INSTRUCTOR_COMMISSION_CHANGED
+  INSTRUCTOR_EARNING
+  INSTRUCTOR_REFUND_ADJUSTMENT
+  INSTRUCTOR_WITHDRAWAL_SUBMITTED
+  INSTRUCTOR_WITHDRAWAL_APPROVED
+  INSTRUCTOR_WITHDRAWAL_REJECTED
+  INSTRUCTOR_WITHDRAWAL_PAID
+  INSTRUCTOR_SESSION_SUBMITTED
+  INSTRUCTOR_SESSION_APPROVED
+  INSTRUCTOR_SESSION_REJECTED
+  INSTRUCTOR_SESSION_PUBLISHED
 }
 
 enum NotificationChannel {
@@ -703,9 +824,166 @@ model SpotPlayerLicense {
   @@index([orderId])
 }
 
+/// OWNER-created instructor identity (1:1 User). Login remains phone OTP on User.
+model InstructorProfile {
+  id                   String                  @id @default(cuid())
+  userId               String                  @unique
+  /// Public-facing name (may differ from User.displayName).
+  publicName           String
+  bio                  String?
+  avatarAsset          String?
+  /// When true, publicName may appear on assigned courses if course.showInstructor.
+  publicProfileVisible Boolean                 @default(false)
+  status               InstructorProfileStatus @default(ACTIVE)
+  /// Instructor share of sale in basis points (9300 = 93%). OWNER-only; snapshots on each earning.
+  commissionBps        Int                     @default(9300)
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+
+  user            User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses         CourseInstructor[]
+  wallet          InstructorWallet?
+  ledgerEntries   InstructorLedgerEntry[]
+  bankAccounts    InstructorBankAccount[]
+  withdrawals     InstructorWithdrawal[]
+  submittedLessons Lesson[]
+  uploadedVideoAssets VideoAsset[]
+
+  @@index([status, createdAt])
+}
+
+/// Primary (and future co-) instructor assignment. At most one isPrimary per course (enforced in app + partial unique via migration).
+model CourseInstructor {
+  id                  String   @id @default(cuid())
+  courseId            String
+  instructorProfileId String
+  isPrimary           Boolean  @default(true)
+  assignedAt          DateTime @default(now())
+  assignedByUserId    String?
+
+  course     Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  instructor InstructorProfile @relation(fields: [instructorProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, instructorProfileId])
+  @@index([instructorProfileId])
+  @@index([courseId, isPrimary])
+}
+
+model InstructorWallet {
+  id                   String   @id @default(cuid())
+  instructorProfileId  String   @unique
+  /// Cached balances in Toman (ledger is source of truth).
+  lifetimeEarnedToman  Decimal  @default(0) @db.Decimal(14, 2)
+  availableToman       Decimal  @default(0) @db.Decimal(14, 2)
+  pendingToman         Decimal  @default(0) @db.Decimal(14, 2)
+  reservedToman        Decimal  @default(0) @db.Decimal(14, 2)
+  withdrawnToman       Decimal  @default(0) @db.Decimal(14, 2)
+  lifetimePlatformToman Decimal @default(0) @db.Decimal(14, 2)
+  version              Int      @default(0)
+  updatedAt            DateTime @updatedAt
+  createdAt            DateTime @default(now())
+
+  instructor InstructorProfile @relation(fields: [instructorProfileId], references: [id], onDelete: Cascade)
+}
+
+/// Immutable financial events. Never update amount fields after insert.
+model InstructorLedgerEntry {
+  id                   String                    @id @default(cuid())
+  instructorProfileId  String?
+  /// For PLATFORM_COMMISSION / unassigned sales platform take.
+  isPlatformEntry      Boolean                   @default(false)
+  entryType            InstructorLedgerEntryType
+  /// Signed Toman delta for the wallet this row belongs to (platform rows use isPlatformEntry).
+  amountToman          Decimal                   @db.Decimal(14, 2)
+  /// Gross order amount at settle (snapshot).
+  orderAmountToman     Decimal?                  @db.Decimal(12, 2)
+  currency             String                    @default("IRT")
+  instructorCommissionBps Int?
+  platformCommissionBps   Int?
+  instructorShareToman Decimal?                  @db.Decimal(14, 2)
+  platformShareToman   Decimal?                  @db.Decimal(14, 2)
+  courseId             String?
+  orderId              String?
+  paymentTransactionId String?
+  withdrawalId         String?
+  /// Idempotency: e.g. earning:orderId, refund:orderId, reserve:withdrawalId
+  idempotencyKey       String                    @unique
+  note                 String?
+  createdAt            DateTime                  @default(now())
+
+  instructor InstructorProfile?     @relation(fields: [instructorProfileId], references: [id], onDelete: SetNull)
+  course     Course?                @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  order      Order?                 @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  withdrawal InstructorWithdrawal?  @relation(fields: [withdrawalId], references: [id], onDelete: SetNull)
+
+  @@index([instructorProfileId, createdAt])
+  @@index([orderId, entryType])
+  @@index([entryType, createdAt])
+  @@index([withdrawalId])
+}
+
+model InstructorBankAccount {
+  id                  String   @id @default(cuid())
+  instructorProfileId String
+  bankName            String
+  accountHolderName   String
+  /// AES-GCM ciphertext of full card number (reuse credential-crypto pattern).
+  cardNumberEncrypted String?
+  cardLast4           String?
+  /// AES-GCM ciphertext of IBAN/Sheba when provided.
+  ibanEncrypted       String?
+  ibanLast4           String?
+  verified            Boolean  @default(false)
+  isDefault           Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  instructor  InstructorProfile      @relation(fields: [instructorProfileId], references: [id], onDelete: Cascade)
+  withdrawals InstructorWithdrawal[]
+
+  @@index([instructorProfileId])
+}
+
+model InstructorWithdrawal {
+  id                  String                      @id @default(cuid())
+  instructorProfileId String
+  bankAccountId       String
+  amountToman         Decimal                     @db.Decimal(14, 2)
+  status              InstructorWithdrawalStatus  @default(PENDING)
+  instructorNote      String?
+  ownerNote           String?
+  transferReference   String?
+  settledAt           DateTime?
+  reviewedByUserId    String?
+  reviewedAt          DateTime?
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
+
+  instructor  InstructorProfile       @relation(fields: [instructorProfileId], references: [id], onDelete: Cascade)
+  bankAccount InstructorBankAccount   @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  ledgerEntries InstructorLedgerEntry[]
+
+  @@index([instructorProfileId, status])
+  @@index([status, createdAt])
+}
+
+/// Singleton finance defaults (id = "default").
+model PlatformFinanceSetting {
+  id                        String                     @id @default("default")
+  /// Default instructor share when creating a new profile (bps).
+  defaultInstructorCommissionBps Int                   @default(9300)
+  minWithdrawalToman        Decimal                    @default(100000) @db.Decimal(14, 2)
+  /// Days before earning moves pending → available (0 = immediate available).
+  settlementDays            Int                        @default(0)
+  unassignedOrderRule       UnassignedOrderFinanceRule @default(PLATFORM_ONLY)
+  updatedAt                 DateTime                   @updatedAt
+  createdAt                 DateTime                   @default(now())
+}
+
 /// Admin / system audit trail. No secrets in metadata.
 enum ActivityActorKind {
   OWNER
+  INSTRUCTOR
   SYSTEM
 }
 
@@ -1001,4 +1279,451 @@ model SecurityEvent {
 
   @@index([type, createdAt])
   @@index([createdAt])
+}
+
+/// First-party product analytics session (privacy-conscious; no raw IP).
+model AnalyticsSession {
+  id             String    @id @default(cuid())
+  anonymousId    String
+  userId         String?
+  firstPath      String?
+  lastPath       String?
+  referrer       String?
+  utmSource      String?
+  utmMedium      String?
+  utmCampaign    String?
+  deviceCategory String?
+  /// Last observed client IP for owner activity logs (not shown publicly).
+  ipAddress      String?
+  userAgent      String?
+  startedAt      DateTime  @default(now())
+  lastSeenAt     DateTime  @default(now())
+  endedAt        DateTime?
+
+  events AnalyticsEvent[]
+
+  @@index([lastSeenAt])
+  @@index([anonymousId, lastSeenAt])
+  @@index([userId, lastSeenAt])
+}
+
+/// First-party product analytics event. Financial truth still comes from Order/Payment.
+model AnalyticsEvent {
+  id             String   @id @default(cuid())
+  eventName      String
+  eventVersion   Int      @default(1)
+  occurredAt     DateTime
+  receivedAt     DateTime @default(now())
+  anonymousId    String
+  userId         String?
+  sessionId      String
+  pagePath       String?
+  referrer       String?
+  deviceCategory String?
+  source         String?
+  medium         String?
+  campaign       String?
+  contentType    String?
+  contentId      String?
+  metadata       Json?
+  /// Optional client/server dedupe key (unique when present).
+  dedupeKey      String?  @unique
+
+  session AnalyticsSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([eventName, occurredAt])
+  @@index([sessionId, occurredAt])
+  @@index([userId, occurredAt])
+  @@index([pagePath, occurredAt])
+  @@index([occurredAt])
+}
+
+// ── Self-hosted VOD (Phase 2 schema; processing/player in later phases) ──
+
+/// Private media asset. masterObjectKey is relative to VIDEO_MASTER_ROOT — never a public URL.
+model VideoAsset {
+  id                   String           @id @default(cuid())
+  courseId             String
+  lessonId             String?
+  uploadedByUserId     String?
+  uploadedByProfileId  String?
+  status               VideoAssetStatus @default(UPLOADING)
+  /// Original client filename (sanitized for display only).
+  originalFilename     String?
+  contentType          String?
+  byteSize             BigInt?
+  durationSeconds      Decimal?         @db.Decimal(10, 2)
+  width                Int?
+  height               Int?
+  checksumSha256       String?
+  /// Storage backend id: "local" now; "minio" reserved — adapter selects implementation.
+  storageBackend       String           @default("local")
+  /// Opaque object key under private master root (not web-accessible).
+  masterObjectKey      String?
+  errorMessage         String?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  course              Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson              Lesson?                @relation("LessonVideoAssets", fields: [lessonId], references: [id], onDelete: SetNull)
+  uploadedByUser      User?                  @relation("VideoAssetUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  uploadedByProfile   InstructorProfile?     @relation(fields: [uploadedByProfileId], references: [id], onDelete: SetNull)
+  activeForLesson     Lesson?                @relation("LessonActiveVideoAsset")
+  versions            VideoAssetVersion[]
+  processingJobs      VideoProcessingJob[]
+  contentKeys         VideoContentKey[]
+  playbackSessions    PlaybackSession[]
+
+  @@index([courseId, status])
+  @@index([lessonId, status])
+  @@index([status, updatedAt])
+  @@index([uploadedByProfileId])
+}
+
+model VideoAssetVersion {
+  id            String   @id @default(cuid())
+  videoAssetId  String
+  version       Int
+  note          String?
+  createdAt     DateTime @default(now())
+
+  videoAsset VideoAsset      @relation(fields: [videoAssetId], references: [id], onDelete: Cascade)
+  renditions VideoRendition[]
+
+  @@unique([videoAssetId, version])
+  @@index([videoAssetId])
+}
+
+model VideoRendition {
+  id               String             @id @default(cuid())
+  versionId        String
+  kind             VideoRenditionKind
+  /// Relative key under VIDEO_PACKAGE_ROOT (HLS playlist/segment or derivative).
+  objectKey        String
+  storageBackend   String             @default("local")
+  height           Int?
+  bandwidthBps     Int?
+  contentType      String?
+  byteSize         BigInt?
+  createdAt        DateTime           @default(now())
+
+  version VideoAssetVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([versionId, kind])
+}
+
+/// Wrapped content-key material for HLS AES-128. Plaintext never stored.
+model VideoContentKey {
+  id                 String   @id @default(cuid())
+  videoAssetId       String
+  versionId          String?
+  /// AES-GCM wrapped key blob (iv:tag:ciphertext hex) — same pattern as SpotPlayer secrets.
+  wrappedKey         String
+  keyId              String   @unique
+  algorithm          String   @default("HLS-AES-128")
+  revokedAt          DateTime?
+  createdAt          DateTime @default(now())
+
+  videoAsset VideoAsset @relation(fields: [videoAssetId], references: [id], onDelete: Cascade)
+
+  @@index([videoAssetId])
+  @@index([revokedAt])
+}
+
+model VideoProcessingJob {
+  id            String                    @id @default(cuid())
+  videoAssetId  String
+  status        VideoProcessingJobStatus  @default(QUEUED)
+  jobName       String                    @default("video-transcode")
+  attempts      Int                       @default(0)
+  maxAttempts   Int                       @default(3)
+  idempotencyKey String                   @unique
+  lastError     String?
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  videoAsset VideoAsset @relation(fields: [videoAssetId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([videoAssetId, status])
+}
+
+/// Per-user lesson playback progress (Phase 8.3). Convenience only — never entitlement proof.
+model LessonPlaybackProgress {
+  id              String    @id @default(cuid())
+  userId          String
+  courseId        String
+  lessonId        String
+  /// Last server-validated playback position (seconds).
+  positionSeconds Decimal   @db.Decimal(12, 3)
+  /// Authoritative duration snapshot used for validation/completion (seconds).
+  durationSeconds Decimal?  @db.Decimal(12, 3)
+  completed       Boolean   @default(false)
+  completedAt     DateTime?
+  /// Optimistic concurrency — increments on each accepted write.
+  revision        Int       @default(1)
+  /// Last DX_VOD asset bound on write (null for SITE_PROGRESSIVE).
+  videoAssetId    String?
+  updatedAt       DateTime  @updatedAt
+  createdAt       DateTime  @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId, courseId])
+  @@index([courseId, completed])
+  @@index([lessonId])
+}
+
+/// Playback session (Phase 6). Opaque sessionToken returned once; only tokenHash stored.
+model PlaybackSession {
+  id              String    @id @default(cuid())
+  userId          String
+  videoAssetId    String?
+  /// Optional bind to packaged asset version (encrypted HLS).
+  assetVersionId  String?
+  lessonId        String?
+  courseId        String?
+  status          String    @default("ACTIVE")
+  /// SHA-256 hex of session secret — never store plaintext token.
+  tokenHash       String    @unique
+  deviceLabel     String?
+  userAgent       String?
+  /// SHA-256 of client IP (privacy-conscious); never store raw IP.
+  ipHash          String?
+  expiresAt       DateTime
+  revokedAt       DateTime?
+  lastSeenAt      DateTime  @default(now())
+  createdAt       DateTime  @default(now())
+
+  /// H1 two-phase renew: pending replacement (old tokenHash remains valid until commit).
+  pendingRotationId   String?   @unique
+  pendingTokenHash    String?   @unique
+  pendingExpiresAt    DateTime?
+  pendingPreparedAt   DateTime?
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videoAsset VideoAsset? @relation(fields: [videoAssetId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status, expiresAt])
+  @@index([videoAssetId])
+  @@index([expiresAt])
+  @@index([courseId, status])
+}
+
+/// OWNER-configurable VOD security defaults (singleton id = default).
+model VideoSecuritySetting {
+  id                         String   @id @default("default")
+  maxConcurrentSessions      Int      @default(2)
+  playbackTokenTtlSeconds    Int      @default(120)
+  watermarkEnabled           Boolean  @default(true)
+  /// secure_link | auth_request — delivery mode decision documented in VOD docs.
+  segmentDeliveryMode        String   @default("auth_request")
+  updatedAt                  DateTime @updatedAt
+  createdAt                  DateTime @default(now())
+}
+
+// ── Phase 9: VOD operational visibility (OWNER-only; never on playback hot path) ──
+
+enum VodOpsSeverity {
+  INFO
+  WARNING
+  ERROR
+  CRITICAL
+}
+
+enum VodOpsOutcome {
+  SUCCESS
+  FAILURE
+  DENIED
+  ERROR
+}
+
+/// Sampled / discrete operational events for VOD (not product analytics).
+/// High-volume segment hits use Redis counters — not one row per segment.
+model VodOpsEvent {
+  id             String         @id @default(cuid())
+  category       String
+  eventName      String
+  severity       VodOpsSeverity @default(INFO)
+  outcome        VodOpsOutcome
+  courseId       String?
+  lessonId       String?
+  videoAssetId   String?
+  /// Opaque PlaybackSession.id — never a raw token.
+  sessionId      String?
+  correlationId  String?
+  source         String         @default("api")
+  httpStatus     Int?
+  latencyMs      Int?
+  errorCategory  String?
+  /// Safe operator-facing message (no secrets / paths / tokens).
+  message        String?
+  /// Redacted diagnostic metadata only.
+  metaJson       Json?
+  dedupeKey      String?        @unique
+  createdAt      DateTime       @default(now())
+
+  @@index([category, createdAt])
+  @@index([eventName, createdAt])
+  @@index([courseId, createdAt])
+  @@index([severity, createdAt])
+  @@index([correlationId])
+  @@index([createdAt])
+  @@index([outcome, createdAt])
+}
+
+/// OWNER-visible operational alerts with dedupe + recovery.
+model VodOpsAlert {
+  id                 String         @id @default(cuid())
+  alertKey           String
+  /// Stable fingerprint for open-alert dedupe.
+  fingerprint        String
+  title              String
+  severity           VodOpsSeverity
+  /// OPEN | RESOLVED
+  status             String         @default("OPEN")
+  triggerCondition   String
+  explanation        String
+  recommendedAction  String
+  windowMinutes      Int
+  firstSeenAt        DateTime       @default(now())
+  lastSeenAt         DateTime       @default(now())
+  resolvedAt         DateTime?
+  hitCount           Int            @default(1)
+  metaJson           Json?
+
+  @@index([status, severity, lastSeenAt])
+  @@index([fingerprint, status])
+  @@index([alertKey, status])
+  @@index([lastSeenAt])
+}
+
+/// Weekly journal content automation — keyword bank clusters.
+enum ContentCluster {
+  PYTHON
+  FLUTTER
+  SECURITY
+}
+
+enum ContentKeywordStatus {
+  ACTIVE
+  PAUSED
+  RETIRED
+}
+
+enum ContentRunStatus {
+  PENDING
+  RUNNING
+  PUBLISHED
+  FAILED
+  SKIPPED
+}
+
+/// Curated SEO keyword + outline for automated journal drafts.
+model ContentKeyword {
+  id              String               @id @default(cuid())
+  /// Stable seed / ops key (not the public article slug).
+  key             String               @unique
+  keyword         String
+  cluster         ContentCluster
+  locale          String               @default("fa")
+  priority        Int                  @default(100)
+  searchIntent    String               @default("informational")
+  /// Preferred public article slug when publishing.
+  suggestedSlug   String
+  seoTitleHint    String?
+  h1Hint          String?
+  /// JSON: { "h2": string[], "notes"?: string }
+  outlineJson     Json
+  /// Allowlisted source URL keys from ContentSource.key
+  sourceKeys      String[]             @default([])
+  status          ContentKeywordStatus @default(ACTIVE)
+  lastUsedAt      DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  runs            ContentAutomationRun[]
+
+  @@index([status, priority, lastUsedAt])
+  @@index([cluster, status])
+}
+
+/// Allowlisted research sources (official docs / OWASP / etc.).
+model ContentSource {
+  id          String          @id @default(cuid())
+  key         String          @unique
+  name        String
+  url         String
+  cluster     ContentCluster?
+  enabled     Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([enabled, cluster])
+}
+
+/// One generation attempt for a keyword (weekly batch creates up to N runs).
+model ContentAutomationRun {
+  id               String           @id @default(cuid())
+  keywordId        String
+  status           ContentRunStatus @default(PENDING)
+  articleId        String?
+  articleSlug      String?
+  model            String?
+  error            String?
+  /// Snapshot of outline + fetched source titles used for this run.
+  outlineSnapshot  Json?
+  qaReport         Json?
+  published        Boolean          @default(false)
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  createdAt        DateTime         @default(now())
+
+  keyword ContentKeyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([keywordId, createdAt])
+}
+
+/// Centralized Admin-managed configuration values (مرکز تنظیمات).
+/// Secrets use AES-256-GCM with SYSTEM_CONFIG_ENCRYPTION_KEY — never plaintext.
+/// Env-authoritative keys are not stored here as overrides of deployment secrets.
+enum SystemConfigValueType {
+  STRING
+  NUMBER
+  BOOLEAN
+  JSON
+  SECRET
+}
+
+model SystemConfigEntry {
+  id             String               @id @default(cuid())
+  /// Stable registry key, e.g. sms.sms_ir.api_key
+  key            String               @unique
+  category       String
+  valueType      SystemConfigValueType
+  isSecret       Boolean              @default(false)
+  /// Non-secret value (stringified JSON for JSON type).
+  valuePlain     String?
+  /// AES-256-GCM ciphertext (iv:tag:data hex). Null when secret cleared or never set.
+  valueEncrypted String?
+  /// Last 4 chars for masked Admin display only.
+  valueLast4     String?
+  enabled        Boolean              @default(true)
+  lastTestedAt   DateTime?
+  lastTestOk     Boolean?
+  lastTestError  String?
+  updatedById    String?
+  version        Int                  @default(1)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  updatedBy User? @relation("SystemConfigUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([category])
+  @@index([updatedAt])
 }

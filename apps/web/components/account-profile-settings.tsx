@@ -36,12 +36,6 @@ export function AccountProfileSettings({
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
 
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [passwordBusy, setPasswordBusy] = useState(false);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setProfileBusy(true);
@@ -90,62 +84,12 @@ export function AccountProfileSettings({
     }
   }
 
-  async function changePassword(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPasswordError(null);
-
-    if (newPassword !== confirmPassword) {
-      setPasswordError("تکرار رمز جدید با رمز واردشده یکسان نیست.");
-      return;
-    }
-    if (newPassword === currentPassword) {
-      setPasswordError("رمز جدید باید با رمز فعلی متفاوت باشد.");
-      return;
-    }
-
-    setPasswordBusy(true);
-    try {
-      const response = await fetch("/api/auth/password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
-      const data = (await response.json().catch(() => ({}))) as {
-        message?: string | string[];
-        ok?: boolean;
-      };
-
-      if (!response.ok || !data.ok) {
-        setPasswordError(
-          responseMessage(data) ??
-            (response.status === 401
-              ? "رمز فعلی نادرست است یا نشست شما پایان یافته است."
-              : "تغییر رمز انجام نشد. دوباره تلاش کنید."),
-        );
-        return;
-      }
-
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      router.replace("/login?notice=password");
-      router.refresh();
-    } catch {
-      setPasswordError("ارتباط برقرار نشد. دوباره تلاش کنید.");
-    } finally {
-      setPasswordBusy(false);
-    }
-  }
-
   return (
     <section className="profile-settings" aria-labelledby="profile-settings-title">
       <header className="profile-settings__header">
         <p className="profile-settings__eyebrow">{roleLabel} · تنظیمات حساب</p>
         <h1 id="profile-settings-title">پروفایل و امنیت حساب</h1>
-        <p>
-          اطلاعات ورود و راه‌های ارتباطی حساب خود را مدیریت کنید. تغییر رمز، همهٔ
-          نشست‌های فعال شما را می‌بندد.
-        </p>
+        <p>اطلاعات پروفایل و راه‌های ارتباطی حساب خود را مدیریت کنید.</p>
       </header>
 
       <form className="profile-settings__panel" onSubmit={saveProfile}>
@@ -170,7 +114,7 @@ export function AccountProfileSettings({
               id="account-email"
               label="ایمیل"
               type="email"
-              value={profile.email}
+              value={profile.email || "ثبت نشده"}
               dir="ltr"
               disabled
               hint={
@@ -255,59 +199,6 @@ export function AccountProfileSettings({
         </div>
       </form>
 
-      <form className="profile-settings__panel" onSubmit={changePassword}>
-        <div className="profile-settings__panel-heading">
-          <div>
-            <h2>امنیت و رمز عبور</h2>
-            <p>برای تغییر رمز، رمز فعلی را وارد کنید. حداقل طول رمز ۸ نویسه است.</p>
-          </div>
-        </div>
-        <div className="profile-settings__fields profile-settings__fields--password">
-          <Field
-            id="account-current-password"
-            label="رمز فعلی"
-            type="password"
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={(event) => setCurrentPassword(event.target.value)}
-            minLength={8}
-            maxLength={128}
-            required
-          />
-          <Field
-            id="account-new-password"
-            label="رمز جدید"
-            type="password"
-            autoComplete="new-password"
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            minLength={8}
-            maxLength={128}
-            required
-          />
-          <Field
-            id="account-confirm-password"
-            label="تکرار رمز جدید"
-            type="password"
-            autoComplete="new-password"
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            minLength={8}
-            maxLength={128}
-            required
-          />
-        </div>
-        {passwordError ? (
-          <p className="profile-settings__error" role="alert">
-            {passwordError}
-          </p>
-        ) : null}
-        <div className="profile-settings__actions">
-          <Button type="submit" loading={passwordBusy}>
-            تغییر رمز و خروج از نشست‌ها
-          </Button>
-        </div>
-      </form>
     </section>
   );
 }

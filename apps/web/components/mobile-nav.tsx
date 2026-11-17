@@ -209,8 +209,8 @@ export function MobileNav({
                   </div>
 
                   <footer className="disinab-nav-drawer__foot">
-                    <DisinabStatus host="zharfa.ir" live />
                     {showThemeToggle ? <ThemeToggle /> : null}
+                    <DisinabStatus host="Powered by DXCode" live /> 
                   </footer>
                 </div>
               </nav>

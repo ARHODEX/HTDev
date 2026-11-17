@@ -139,8 +139,8 @@ export function DisinabStatus({
 }) {
   return (
     <p className="disinab__status" data-live={live ? "1" : "0"}>
-      <span aria-hidden="true" />
       <code dir="ltr">{host}</code>
+      <span aria-hidden="true" />
     </p>
   );
 }

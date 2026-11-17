@@ -50,8 +50,10 @@ export type PublicCourseLesson = {
   sortOrder: number;
   durationMinutes: number | null;
   isPreview: boolean;
-  previewAsset: string | null;
-  videoAsset: string | null;
+  hasSiteVideo: boolean;
+  hasPreviewMedia: boolean;
+  /** Capability only — DX_VOD bound; never asset id / path. */
+  hasDxVodPlayback?: boolean;
 };
 
 export type PublicCourseModule = {
@@ -78,7 +80,9 @@ export type PublicTopicRef = {
 export type PublicCourseDetail = PublicCourseCard & {
   description: string | null;
   instructorName: string | null;
-  previewAsset: string | null;
+  hasHeroPreview?: boolean;
+  /** @deprecated stripped from API — use hasHeroPreview + authorized playback */
+  previewAsset?: string | null;
   spotPlayerProtected: boolean;
   publishedAt: string | null;
   modules: PublicCourseModule[];

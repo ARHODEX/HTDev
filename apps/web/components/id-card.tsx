@@ -338,7 +338,7 @@ export function IdCard({
               </div>
               <div>
                 <dt>ایمیل</dt>
-                <dd dir="ltr">{user.email}</dd>
+                <dd dir="ltr">{user.email || "ثبت نشده"}</dd>
               </div>
             </dl>
 

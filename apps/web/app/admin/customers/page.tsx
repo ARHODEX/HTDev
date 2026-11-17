@@ -1,5 +1,11 @@
+import Link from "next/link";
 import { Badge, Notice } from "@zharfa/ui";
-import { fetchAdminCustomers, formatDateFa } from "../../../lib/admin";
+import { CustomersExportButton } from "../../../components/admin/customers-export-button";
+import {
+  fetchAdminCustomers,
+  formatDateFa,
+  formatTomanFa,
+} from "../../../lib/admin";
 
 export default async function AdminCustomersPage({
   searchParams,
@@ -18,24 +24,31 @@ export default async function AdminCustomersPage({
             مشتریان
           </h1>
           <p className="admin-page__subtitle">
-            دانشجویان و مالک — نقش از پایگاه‌داده (OwnerGuard).
+            فهرست کاربران با سفارش، ثبت‌نام و جمع پرداختی واقعی.
           </p>
         </div>
-        <form className="admin-search" method="get">
-          <input
-            type="search"
-            name="q"
-            placeholder="نام، ایمیل، موبایل…"
-            defaultValue={sp.q ?? ""}
-          />
-          <button type="submit">جستجو</button>
-        </form>
+        <div className="admin-page__header-actions">
+          {data ? <CustomersExportButton items={data.items} /> : null}
+          <form className="admin-search" method="get">
+            <input
+              type="search"
+              name="q"
+              placeholder="نام، ایمیل، موبایل…"
+              defaultValue={sp.q ?? ""}
+            />
+            <button type="submit">جستجو</button>
+          </form>
+        </div>
       </header>
 
       {!data ? (
-        <Notice tone="error" title="خطا">دریافت کاربران ممکن نشد.</Notice>
+        <Notice tone="error" title="خطا">
+          دریافت کاربران ممکن نشد.
+        </Notice>
       ) : data.items.length === 0 ? (
-        <Notice tone="information" title="خالی">کاربری یافت نشد.</Notice>
+        <Notice tone="information" title="خالی">
+          کاربری یافت نشد.
+        </Notice>
       ) : (
         <div className="admin-table-wrap">
           <table className="admin-table">
@@ -45,6 +58,8 @@ export default async function AdminCustomersPage({
                 <th>نقش</th>
                 <th>ایمیل</th>
                 <th>سفارش</th>
+                <th>پرداختی</th>
+                <th>ثبت‌نام دوره</th>
                 <th>تیکت</th>
                 <th>ثبت‌نام</th>
               </tr>
@@ -53,16 +68,22 @@ export default async function AdminCustomersPage({
               {data.items.map((u) => (
                 <tr key={u.id}>
                   <td>
-                    <div className="admin-table__primary">{u.displayName}</div>
-                    <div className="admin-table__muted">@{u.username}</div>
+                    <Link href={`/admin/customers/${u.id}`}>
+                      <div className="admin-table__primary">{u.displayName}</div>
+                      <div className="admin-table__muted">@{u.username}</div>
+                    </Link>
                   </td>
                   <td>
-                    <Badge status={u.role === "OWNER" ? "success" : "information"}>
+                    <Badge
+                      status={u.role === "OWNER" ? "success" : "information"}
+                    >
                       {u.role}
                     </Badge>
                   </td>
                   <td>{u.email}</td>
                   <td>{u.orderCount.toLocaleString("fa-IR")}</td>
+                  <td>{formatTomanFa(u.totalSpendToman)}</td>
+                  <td>{u.enrollmentCount.toLocaleString("fa-IR")}</td>
                   <td>{u.ticketCount.toLocaleString("fa-IR")}</td>
                   <td>{formatDateFa(u.createdAt)}</td>
                 </tr>

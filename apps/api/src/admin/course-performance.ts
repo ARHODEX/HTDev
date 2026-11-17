@@ -20,6 +20,13 @@ type EnrollmentRow = {
 
 export type CoursePerformanceReport = {
   range: { from: string; to: string };
+  summary: {
+    courseCount: number;
+    paidOrders: number;
+    uniqueBuyers: number;
+    revenueToman: number;
+    enrollments: number;
+  };
   items: Array<{
     courseId: string;
     slug: string;
@@ -29,6 +36,17 @@ export type CoursePerformanceReport = {
     uniqueBuyers: number;
     revenueToman: number;
     enrollments: number;
+  }>;
+  recentPurchases: Array<{
+    orderId: string;
+    courseId: string;
+    courseTitle: string;
+    courseSlug: string;
+    userId: string;
+    userLabel: string;
+    username: string | null;
+    amountToman: number;
+    paidAt: string;
   }>;
 };
 
@@ -45,6 +63,7 @@ export function buildCoursePerformanceReport(input: {
   courses: CourseRow[];
   paidOrders: PaidOrderRow[];
   enrollments: EnrollmentRow[];
+  recentPurchases?: CoursePerformanceReport["recentPurchases"];
 }): CoursePerformanceReport {
   const rows = new Map(
     input.courses.map((course) => [
@@ -62,11 +81,14 @@ export function buildCoursePerformanceReport(input: {
     ]),
   );
 
+  const allBuyers = new Set<string>();
+
   for (const order of input.paidOrders) {
     const row = rows.get(order.courseId);
     if (!row) continue;
     row.paidOrders += 1;
     row.buyers.add(order.userId);
+    allBuyers.add(order.userId);
     row.revenueToman += amountNumber(order.amountToman);
   }
 
@@ -74,22 +96,32 @@ export function buildCoursePerformanceReport(input: {
     rows.get(enrollment.courseId)?.enrollments.add(enrollment.userId);
   }
 
+  const items = [...rows.values()]
+    .map(({ buyers, enrollments, ...course }) => ({
+      ...course,
+      uniqueBuyers: buyers.size,
+      enrollments: enrollments.size,
+    }))
+    .sort(
+      (a, b) =>
+        b.revenueToman - a.revenueToman ||
+        b.paidOrders - a.paidOrders ||
+        a.title.localeCompare(b.title),
+    );
+
   return {
     range: {
       from: utcDayKey(input.range.from),
       to: utcDayKey(input.range.to),
     },
-    items: [...rows.values()]
-      .map(({ buyers, enrollments, ...course }) => ({
-        ...course,
-        uniqueBuyers: buyers.size,
-        enrollments: enrollments.size,
-      }))
-      .sort(
-        (a, b) =>
-          b.revenueToman - a.revenueToman ||
-          b.paidOrders - a.paidOrders ||
-          a.title.localeCompare(b.title),
-      ),
+    summary: {
+      courseCount: items.length,
+      paidOrders: items.reduce((sum, row) => sum + row.paidOrders, 0),
+      uniqueBuyers: allBuyers.size,
+      revenueToman: items.reduce((sum, row) => sum + row.revenueToman, 0),
+      enrollments: items.reduce((sum, row) => sum + row.enrollments, 0),
+    },
+    items,
+    recentPurchases: input.recentPurchases ?? [],
   };
 }

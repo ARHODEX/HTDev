@@ -1,9 +1,6 @@
 /**
  * Seed: OWNER admin + STUDENT accounts + Persian demo catalog.
- * Passwords come from env (never hardcode production secrets).
- *
- *   SEED_ADMIN_PASSWORD   (default: ChangeMeAdmin!23)
- *   SEED_STUDENT_PASSWORD (default: ChangeMeStudent!23)
+ * Users sign in with a one-time code sent to their phone.
  */
 import {
   ActivityActorKind,
@@ -26,7 +23,6 @@ import {
   TicketStatus,
   UserRole,
 } from "@prisma/client";
-import * as argon2 from "argon2";
 import {
   EXTRA_ARTICLES,
   EXTRA_CATEGORIES,
@@ -37,34 +33,24 @@ import {
   type SeedCourse,
   type SeedPath,
 } from "./sample-catalog";
+import {
+  CONTENT_KEYWORDS,
+  CONTENT_SOURCES,
+} from "./content-automation-seed-data";
 
 const prisma = new PrismaClient();
-
-const ARGON2_OPTS: argon2.Options = {
-  type: argon2.argon2id,
-  memoryCost: 19456,
-  timeCost: 2,
-  parallelism: 1,
-};
-
-async function hashPassword(password: string): Promise<string> {
-  return argon2.hash(password, ARGON2_OPTS);
-}
 
 async function upsertUser(input: {
   username: string;
   email: string;
-  phone: string | null;
+  phone: string;
   displayName: string;
   role: UserRole;
-  password: string;
   emailVerified?: boolean;
   phoneVerified?: boolean;
 }) {
   const usernameNormalized = input.username.trim().toLowerCase();
   const email = input.email.trim().toLowerCase();
-  const passwordHash = await hashPassword(input.password);
-
   return prisma.user.upsert({
     where: { usernameNormalized },
     create: {
@@ -74,7 +60,6 @@ async function upsertUser(input: {
       phone: input.phone,
       displayName: input.displayName,
       role: input.role,
-      passwordHash,
       emailVerifiedAt: input.emailVerified ? new Date() : null,
       phoneVerifiedAt: input.phoneVerified ? new Date() : null,
     },
@@ -83,7 +68,6 @@ async function upsertUser(input: {
       phone: input.phone,
       displayName: input.displayName,
       role: input.role,
-      passwordHash,
       emailVerifiedAt: input.emailVerified ? new Date() : null,
       phoneVerifiedAt: input.phoneVerified ? new Date() : null,
     },
@@ -666,18 +650,12 @@ async function seedCatalog() {
 }
 
 async function main() {
-  const adminPassword =
-    process.env.SEED_ADMIN_PASSWORD ?? "ChangeMeAdmin!23";
-  const studentPassword =
-    process.env.SEED_STUDENT_PASSWORD ?? "ChangeMeStudent!23";
-
   const admin = await upsertUser({
     username: "admin",
     email: "admin@zharfa.local",
     phone: "09120000000",
     displayName: "مدیر DXCode",
     role: UserRole.OWNER,
-    password: adminPassword,
     emailVerified: true,
     phoneVerified: true,
   });
@@ -704,7 +682,7 @@ async function main() {
     {
       username: "amir",
       email: "amir@example.com",
-      phone: null,
+      phone: "09128888888",
       displayName: "امیر حسینی",
     },
     ...EXTRA_STUDENTS,
@@ -716,7 +694,6 @@ async function main() {
       await upsertUser({
         ...s,
         role: UserRole.STUDENT,
-        password: studentPassword,
         emailVerified: true,
         phoneVerified: Boolean(s.phone),
       }),
@@ -729,6 +706,7 @@ async function main() {
   const analytics = await seedAnalyticsFixtures(admin, createdStudents);
   const cms = await seedCms(admin);
   const journal = await seedJournal(admin);
+  const contentAutomation = await seedContentAutomation();
 
   // eslint-disable-next-line no-console
   console.log(
@@ -746,7 +724,8 @@ async function main() {
         analytics,
         cms,
         journal,
-        note: "Passwords from SEED_ADMIN_PASSWORD / SEED_STUDENT_PASSWORD (see README). Runtime payment adapters never invent PAID. Analytics seed inserts explicit historical PAID fixtures for admin charts only. No SUCCEEDED SpotPlayer licenses.",
+        contentAutomation,
+        note: "Demo accounts sign in with an OTP sent to the seeded phone number. Runtime payment adapters never invent PAID. Analytics seed inserts explicit historical PAID fixtures for admin charts only. No SUCCEEDED SpotPlayer licenses.",
       },
       null,
       2,
@@ -1270,6 +1249,65 @@ def boundary(entity):
   });
 
   return { articles: notes.length };
+}
+
+async function seedContentAutomation() {
+  for (const source of CONTENT_SOURCES) {
+    await prisma.contentSource.upsert({
+      where: { key: source.key },
+      create: {
+        id: `seed_csrc_${source.key}`,
+        key: source.key,
+        name: source.name,
+        url: source.url,
+        cluster: source.cluster ?? null,
+        enabled: true,
+      },
+      update: {
+        name: source.name,
+        url: source.url,
+        cluster: source.cluster ?? null,
+        enabled: true,
+      },
+    });
+  }
+
+  for (const kw of CONTENT_KEYWORDS) {
+    await prisma.contentKeyword.upsert({
+      where: { key: kw.key },
+      create: {
+        id: `seed_ckw_${kw.key}`,
+        key: kw.key,
+        keyword: kw.keyword,
+        cluster: kw.cluster,
+        priority: kw.priority,
+        searchIntent: kw.searchIntent,
+        suggestedSlug: kw.suggestedSlug,
+        seoTitleHint: kw.seoTitleHint,
+        h1Hint: kw.h1Hint,
+        outlineJson: kw.outline,
+        sourceKeys: kw.sourceKeys,
+        status: "ACTIVE",
+      },
+      update: {
+        keyword: kw.keyword,
+        cluster: kw.cluster,
+        priority: kw.priority,
+        searchIntent: kw.searchIntent,
+        suggestedSlug: kw.suggestedSlug,
+        seoTitleHint: kw.seoTitleHint,
+        h1Hint: kw.h1Hint,
+        outlineJson: kw.outline,
+        sourceKeys: kw.sourceKeys,
+        status: "ACTIVE",
+      },
+    });
+  }
+
+  return {
+    sources: CONTENT_SOURCES.length,
+    keywords: CONTENT_KEYWORDS.length,
+  };
 }
 
 async function seedSupport(

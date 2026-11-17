@@ -8,13 +8,21 @@ import { SpotPlayerModule } from "./spotplayer/spotplayer.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { TicketsModule } from "./tickets/tickets.module";
 import { AdminModule } from "./admin/admin.module";
+import { InstructorModule } from "./instructor/instructor.module";
 import { IntegrationsModule } from "./integrations/integrations.module";
 import { SeoModule } from "./seo/seo.module";
 import { SecurityModule } from "./security/security.module";
+import { AnalyticsModule } from "./analytics/analytics.module";
+import { ObjectStorageModule } from "./vod/storage/object-storage.module";
+import { VodModule } from "./vod/vod.module";
+import { VodOpsModule } from "./vod/ops/vod-ops.module";
+import { ContentAutomationModule } from "./content-automation/content-automation.module";
+import { SystemConfigModule } from "./system-config/system-config.module";
 
 @Module({
   imports: [
     PrismaModule,
+    ObjectStorageModule,
     IdentityModule,
     CatalogModule,
     CommerceModule,
@@ -22,9 +30,15 @@ import { SecurityModule } from "./security/security.module";
     NotificationsModule,
     TicketsModule,
     AdminModule,
+    InstructorModule,
     IntegrationsModule,
     SeoModule,
     SecurityModule,
+    AnalyticsModule,
+    VodModule,
+    VodOpsModule,
+    ContentAutomationModule,
+    SystemConfigModule,
   ],
   controllers: [HealthController],
 })

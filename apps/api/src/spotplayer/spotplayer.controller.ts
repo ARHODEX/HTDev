@@ -40,6 +40,20 @@ export class SpotPlayerController {
     return this.spotplayer.grantFreeAccess(req.user!.id, body.courseSlug);
   }
 
+  /** Enrollment check for FREE on-site entitlement (ZIP / future DX_VOD). */
+  @Get("access/free-entitlement")
+  @UseGuards(AuthGuard)
+  async freeEntitlement(
+    @Req() req: AuthedRequest,
+    @Query("courseSlug") courseSlug: string,
+  ) {
+    const enrolled = await this.spotplayer.hasFreeEnrollment(
+      req.user!.id,
+      courseSlug ?? "",
+    );
+    return { enrolled, courseSlug: courseSlug ?? "" };
+  }
+
   /** Public-ish platform facts (authenticated) for UI copy. */
   @Get("platforms")
   async platforms() {

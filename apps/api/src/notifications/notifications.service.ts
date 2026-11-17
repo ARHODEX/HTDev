@@ -158,13 +158,12 @@ export class NotificationsService {
     eventType: NotificationEventType,
   ): NotificationChannel[] {
     const channels: NotificationChannel[] = [NotificationChannel.IN_APP];
-    if (user.email) channels.push(NotificationChannel.EMAIL);
-    // SMS for security + ticket reply only (cost/noise control)
+    if (user.email && !user.email.endsWith("@mobile.invalid")) {
+      channels.push(NotificationChannel.EMAIL);
+    }
     if (
       user.phone &&
-      (eventType === NotificationEventType.SECURITY_RECOVERY_REQUESTED ||
-        eventType === NotificationEventType.SECURITY_PASSWORD_CHANGED ||
-        eventType === NotificationEventType.TICKET_REPLY)
+      eventType === NotificationEventType.TICKET_REPLY
     ) {
       channels.push(NotificationChannel.SMS);
     }
@@ -182,7 +181,9 @@ export class NotificationsService {
   }) {
     const destination =
       input.channel === NotificationChannel.EMAIL
-        ? input.user.email
+        ? input.user.email.endsWith("@mobile.invalid")
+          ? null
+          : input.user.email
         : input.channel === NotificationChannel.SMS
           ? input.user.phone
           : null;

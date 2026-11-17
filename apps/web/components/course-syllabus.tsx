@@ -1,29 +1,60 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { PublicCourseModule } from "../lib/catalog";
+import {
+  fetchCourseProgressSummary,
+  type CourseProgressSummary,
+} from "../lib/vod/progress-client";
+import { AuthorizedLessonWatch } from "./authorized-lesson-watch";
 import { DisinabPlate } from "./disinab";
-import { LessonWatch } from "./lesson-preview-player";
 
 export function CourseSyllabus({
+  courseSlug,
+  courseId,
   modules,
   isFree,
   spotPlayerProtected,
   authed = false,
+  enrolled = false,
   loginHref,
 }: {
+  courseSlug: string;
+  /** Opaque course id for progress summary (not required for guests). */
+  courseId?: string;
   modules: PublicCourseModule[];
   isFree: boolean;
   spotPlayerProtected: boolean;
-  /** Watch button only for signed-in visitors. */
+  /** Signed-in visitor (login affordances). */
   authed?: boolean;
+  /**
+   * Entitled student (FREE enrollment or PAID ownership).
+   * Watch UI requires this — login alone is not enough for on-site / DX_VOD.
+   */
+  enrolled?: boolean;
   /** Login URL for free-course “ورود برای مشاهده”. */
   loginHref?: string;
 }) {
   const [openIds, setOpenIds] = useState<Set<string>>(
     () => new Set(modules[0] ? [modules[0].id] : []),
   );
+  const [summary, setSummary] = useState<CourseProgressSummary | null>(null);
+
+  useEffect(() => {
+    if (!enrolled || !courseId) {
+      setSummary(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const data = await fetchCourseProgressSummary(courseId);
+      if (!cancelled) setSummary(data);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [enrolled, courseId]);
 
   function toggle(id: string) {
     setOpenIds((prev) => {
@@ -34,13 +65,21 @@ export function CourseSyllabus({
     });
   }
 
+  const completedSet = new Set(
+    summary?.lessons.filter((l) => l.completed).map((l) => l.lessonId) ?? [],
+  );
+
   const blurb = isFree
-    ? authed
+    ? enrolled
       ? "هر جلسه ویدیو دارد. با مشاهده همین‌جا پخش می‌شود؛ دانلود یکجا هم از کادر قیمت در دسترس است."
-      : "سرفصل اینجاست. برای مشاهدهٔ ویدیوها وارد حساب شوید."
+      : authed
+        ? "سرفصل اینجاست. برای پخش ویدیوها ابتدا از کادر قیمت ثبت‌نام رایگان کنید."
+        : "سرفصل اینجاست. برای مشاهدهٔ ویدیوها وارد حساب شوید."
     : spotPlayerProtected
       ? "سرفصل دوره اینجاست. ویدیوهای اصلی بعد از خرید در اسپات‌پلیر پخش می‌شوند؛ اگر جلسه‌ای پیش‌نمایش داشته باشد، همان را همین‌جا می‌بینید."
-      : "هر جلسه ویدیو دارد. با مشاهده همین‌جا پخش می‌شود.";
+      : enrolled
+        ? "هر جلسه ویدیو دارد. با مشاهده همین‌جا پخش می‌شود."
+        : "سرفصل دوره اینجاست. پس از ثبت‌نام، پخش همین‌جا فعال می‌شود.";
 
   return (
     <DisinabPlate
@@ -50,6 +89,14 @@ export function CourseSyllabus({
       <header className="syllabus__head">
         <h2 id="curriculum">سرفصل</h2>
         <p className="disinab__line">{blurb}</p>
+        {summary && summary.totalLessons > 0 ? (
+          <p className="syllabus__progress" aria-live="polite">
+            پیشرفت دوره:{" "}
+            {summary.percentComplete.toLocaleString("fa-IR")}٪ (
+            {summary.completedLessons.toLocaleString("fa-IR")} از{" "}
+            {summary.totalLessons.toLocaleString("fa-IR")} جلسه)
+          </p>
+        ) : null}
       </header>
       {modules.length === 0 ? (
         <p className="syllabus__empty">سرفصل هنوز منتشر نشده است.</p>
@@ -103,6 +150,9 @@ export function CourseSyllabus({
                         <div className="syllabus__main">
                           <div className="syllabus__heading">
                             <strong>{lesson.title}</strong>
+                            {completedSet.has(lesson.id) ? (
+                              <em className="syllabus__done">تکمیل</em>
+                            ) : null}
                           </div>
                           <div className="syllabus__watch">
                             {lesson.durationMinutes != null ? (
@@ -111,21 +161,55 @@ export function CourseSyllabus({
                                 دقیقه
                               </time>
                             ) : null}
-                            {authed && lesson.videoAsset ? (
-                              <LessonWatch
-                                src={lesson.videoAsset}
-                                title={lesson.title}
-                              />
-                            ) : isFree && !authed && loginHref ? (
-                              <Link
-                                className="syllabus__login"
-                                href={loginHref}
-                              >
-                                ورود برای مشاهده
-                              </Link>
-                            ) : spotPlayerProtected && !lesson.isPreview ? (
-                              <span className="syllabus__spot">اسپات‌پلیر</span>
-                            ) : null}
+                            {(() => {
+                              const hasPlayable =
+                                lesson.hasSiteVideo ||
+                                lesson.hasPreviewMedia ||
+                                lesson.hasDxVodPlayback;
+                              // Full lessons: enrolled only. Admin previews: authed is enough.
+                              const canWatch =
+                                hasPlayable &&
+                                (enrolled ||
+                                  (authed && lesson.isPreview === true));
+                              if (canWatch) {
+                                return (
+                                  <AuthorizedLessonWatch
+                                    courseSlug={courseSlug}
+                                    lessonId={lesson.id}
+                                    title={lesson.title}
+                                    completed={completedSet.has(lesson.id)}
+                                  />
+                                );
+                              }
+                              if (isFree && !authed && loginHref) {
+                                return (
+                                  <Link
+                                    className="syllabus__login"
+                                    href={loginHref}
+                                  >
+                                    ورود برای مشاهده
+                                  </Link>
+                                );
+                              }
+                              if (isFree && authed && !enrolled) {
+                                return (
+                                  <a
+                                    className="syllabus__login"
+                                    href="#course-buy"
+                                  >
+                                    ثبت‌نام برای مشاهده
+                                  </a>
+                                );
+                              }
+                              if (spotPlayerProtected && !lesson.isPreview) {
+                                return (
+                                  <span className="syllabus__spot">
+                                    اسپات‌پلیر
+                                  </span>
+                                );
+                              }
+                              return null;
+                            })()}
                           </div>
                         </div>
                       </div>

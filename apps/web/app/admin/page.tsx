@@ -67,6 +67,16 @@ export default async function AdminDashboardPage({
         </form>
       </header>
 
+      <Notice tone="information" title="شاخص‌های هنوز اندازه‌گیری‌نشده">
+        DAU/WAU/MAU مبتنی بر analytics، نرخ تکمیل درس، مدت تماشای ویدیو، و متریک‌های
+        GA4/GSC فعلاً{" "}
+        <strong>در دسترس نیستند</strong> (مدل پیشرفت درس و اتصال کامل گوگل
+        ناقص است). ترافیک first-party در{" "}
+        <Link href="/admin/analytics/traffic">ترافیک سایت</Link> و نشست آنلاین در{" "}
+        <Link href="/admin/analytics/realtime">فعالیت لحظه‌ای</Link>؛ امنیت در{" "}
+        <Link href="/admin/security">مرکز امنیت</Link>.
+      </Notice>
+
       {!data ? (
         <Notice tone="error" title="بارگذاری ناموفق">
           دریافت آمار ممکن نشد. نشست ادمین یا API را بررسی کنید.

@@ -15,6 +15,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
@@ -603,6 +604,66 @@ export class AdminCustomersQueryDto extends AdminListQueryDto {
   @IsOptional()
   @IsString()
   role?: string;
+}
+
+export class UpdateCustomerDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  displayName?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-zA-Z][a-zA-Z0-9_-]{2,31}$/, {
+    message:
+      "نام کاربری باید با حرف لاتین شروع شود و فقط حرف، عدد، _ و - داشته باشد.",
+  })
+  username?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(5)
+  @MaxLength(254)
+  @Matches(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, { message: "ایمیل معتبر نیست." })
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  phone?: string | null;
+
+  @IsOptional()
+  @IsIn(["STUDENT", "OWNER"])
+  role?: "STUDENT" | "OWNER";
+
+  @IsOptional()
+  @IsBoolean()
+  emailVerified?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  phoneVerified?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  telegramHandle?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  githubHandle?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  linkedinHandle?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  stackOverflowHandle?: string | null;
 }
 
 export class UpdatePathStepDto {

@@ -231,11 +231,11 @@ export default async function CourseDetailPage({
       {enrolled ? (
         <div className="course-enrolled">
           <p className="course-enrolled__title">شما دانشجوی این دوره هستید.</p>
-          <p className="disinab__line">
-            {isFree
-              ? "ویدیوها را همین‌جا مشاهده کنید یا یکجا دانلود بگیرید."
-              : "کلید لایسنس در حساب شماست و خرید دوباره لازم نیست."}
-          </p>
+          {!isFree ? (
+            <p className="disinab__line">
+              کلید لایسنس در حساب شماست و خرید دوباره لازم نیست.
+            </p>
+          ) : null}
         </div>
       ) : null}
       <DisinabFacts items={buyFacts} />
@@ -325,26 +325,16 @@ export default async function CourseDetailPage({
                     ))}
                   </ul>
                 ) : null}
-                {course.previewAsset || course.coverAsset ? (
+                {course.coverAsset ? (
                   <figure className="course-plate">
-                    {course.previewAsset ? (
-                      <video
-                        controls
-                        playsInline
-                        preload="metadata"
-                        src={course.previewAsset}
-                        poster={course.coverAsset ?? undefined}
-                        aria-label={`ویدیوی معرفی «${course.title}»`}
-                      />
-                    ) : (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={course.coverAsset!}
-                        alt=""
-                        decoding="async"
-                        fetchPriority="high"
-                      />
-                    )}
+                    {/* Hero video paths are not in public catalog; cover only until authorized hero playback UI. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={course.coverAsset}
+                      alt=""
+                      decoding="async"
+                      fetchPriority="high"
+                    />
                   </figure>
                 ) : null}
                 {course.description ? (
@@ -356,10 +346,13 @@ export default async function CourseDetailPage({
               </DisinabPlate>
 
               <CourseSyllabus
+                courseSlug={course.slug}
+                courseId={course.id}
                 modules={course.modules}
                 isFree={isFree}
                 spotPlayerProtected={Boolean(course.spotPlayerProtected)}
                 authed={Boolean(user)}
+                enrolled={enrolled}
                 loginHref={`/login?next=/courses/${encodeURIComponent(slug)}`}
               />
             </div>

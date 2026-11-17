@@ -5,13 +5,24 @@ import {
   Param,
   Post,
   Query,
+  Req,
   UseGuards,
 } from "@nestjs/common";
+import { UserRole } from "@zharfa/database";
+import type { Request } from "express";
+import {
+  AuthGuard,
+  extractSessionToken,
+  type AuthedRequest,
+} from "../identity/auth.guard";
 import {
   RateLimitBucket,
   RateLimitStubGuard,
 } from "../identity/rate-limit.stub";
+import { SessionService } from "../identity/session.service";
 import { CatalogService } from "./catalog.service";
+import { PlaybackAuthzService } from "./playback-authz.service";
+import { ProgressiveMediaAuthzService } from "./progressive-media-authz";
 import { ListCoursesQueryDto } from "./dto/list-courses.dto";
 import {
   ListTopicsQueryDto,
@@ -21,7 +32,34 @@ import { JoinWaitlistDto } from "./dto/waitlist.dto";
 
 @Controller("catalog")
 export class CatalogController {
-  constructor(private readonly catalog: CatalogService) {}
+  constructor(
+    private readonly catalog: CatalogService,
+    private readonly playback: PlaybackAuthzService,
+    private readonly progressiveMedia: ProgressiveMediaAuthzService,
+    private readonly sessions: SessionService,
+  ) {}
+
+  /**
+   * Authoritative progressive media gate for the web `/media` delivery route.
+   * Covers may be public; lessons require a valid session + entitlement (or OWNER).
+   */
+  @Get("media/access")
+  async mediaAccess(
+    @Req() req: Request,
+    @Query("path") mediaPath?: string,
+  ) {
+    const path = mediaPath?.trim() ?? "";
+    const token = extractSessionToken(req);
+    let actor: { userId: string; role: UserRole } | null = null;
+    if (token) {
+      const session = await this.sessions.findValidSession(token);
+      if (session?.user) {
+        actor = { userId: session.user.id, role: session.user.role };
+      }
+    }
+    const result = await this.progressiveMedia.authorize(actor, path);
+    return { ok: true as const, ...result };
+  }
 
   @Get("categories")
   listCategories() {
@@ -75,6 +113,28 @@ export class CatalogController {
   @Get("courses/:slug/tracks")
   courseTracks(@Param("slug") slug: string) {
     return this.catalog.listTracksForCourse(slug);
+  }
+
+  @Get("courses/:slug/lessons/:lessonId/playback")
+  @UseGuards(AuthGuard)
+  lessonPlayback(
+    @Req() req: AuthedRequest,
+    @Param("slug") slug: string,
+    @Param("lessonId") lessonId: string,
+  ) {
+    return this.playback.lessonPlayback(req.user!.id, slug, lessonId);
+  }
+
+  @Get("courses/:slug/hero-playback")
+  @UseGuards(AuthGuard)
+  heroPlayback(@Req() req: AuthedRequest, @Param("slug") slug: string) {
+    return this.playback.courseHeroPlayback(req.user!.id, slug);
+  }
+
+  @Get("courses/:slug/free-zip-manifest")
+  @UseGuards(AuthGuard)
+  freeZipManifest(@Req() req: AuthedRequest, @Param("slug") slug: string) {
+    return this.playback.freeZipManifest(req.user!.id, slug);
   }
 
   @Get("courses/:slug")

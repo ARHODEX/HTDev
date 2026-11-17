@@ -77,24 +77,23 @@ pnpm --filter @zharfa/worker start
 
 ## Demo accounts (seed)
 
-Passwords are **env-configurable** (see `.env.example`). Defaults are for local demo only — change before any shared environment.
+| Role | Username | Phone |
+|------|----------|-------|
+| OWNER (admin) | `admin` | `09120000000` |
+| STUDENT | `sara` | `09121111111` |
+| STUDENT | `reza` | `09122222222` |
+| STUDENT | `niloofar` | `09123333333` |
+| STUDENT | `amir` | `09128888888` |
 
-| Role | Username | Email | Phone | Env var | Default (local only) |
-|------|----------|-------|-------|---------|----------------------|
-| OWNER (admin) | `admin` | `admin@zharfa.local` | `09120000000` | `SEED_ADMIN_PASSWORD` | `ChangeMeAdmin!23` |
-| STUDENT | `sara` | `sara@example.com` | `09121111111` | `SEED_STUDENT_PASSWORD` | `ChangeMeStudent!23` |
-| STUDENT | `reza` | `reza@example.com` | `09122222222` | same | same |
-| STUDENT | `niloofar` | `niloofar@example.com` | `09123333333` | same | same |
-| STUDENT | `amir` | `amir@example.com` | — | same | same |
-
-Login accepts **username, email, or phone** + password.
+Sign in or create an account using the phone number and a one-time SMS code.
+For local development, the OTP is printed in API logs. Production requires
+`SMS_IR_API_KEY`, `SMS_IR_OTP_TEMPLATE_ID`, and a matching
+`SMS_IR_OTP_PARAMETER_NAME` configured in the SMS.ir Verify template.
 
 - Admin panel: sign in as `admin` → http://localhost:3000/admin
 - Revenue analytics: `/admin/analytics/revenue` (verified paid orders grouped by payment date; refund amounts are explicitly marked as order values, not gateway-confirmed refunds)
 - Course performance report: `/admin/analytics/courses` (paid orders and enrollments from database records; visitor and lesson engagement are not currently measured)
 - Student flows: sign in as `sara` (or peers) → http://localhost:3000/dashboard
-- Recovery OTP is logged by the **console** email/SMS provider in API logs (no real SMS/email until credentials exist)
-
 Seed also creates categories, courses, curriculum, learning paths, coupons, gateway/SpotPlayer settings rows, sample PENDING/FAILED orders, historical PAID analytics fixtures (seed-only), tickets, notifications, CMS FAQ, and activity log samples. Adapters **never** invent runtime `PAID` or SUCCEEDED SpotPlayer licenses.
 
 ## Integration credential status (honest)
@@ -104,7 +103,7 @@ Seed also creates categories, courses, curriculum, learning paths, coupons, gate
 | ZarinPal | `ZARINPAL_MERCHANT_ID`, `ZARINPAL_SANDBOX` | `IMPLEMENTED_BUT_CREDENTIALS_REQUIRED` when empty | No fake PAID; paid purchase UI disabled without merchant id |
 | AqayePardakht | `AQAYE_PARDAKHT_PIN`, `AQAYE_PARDAKHT_SANDBOX` | Sandbox-ready with official pin `sandbox` when PIN empty + sandbox on; live needs real PIN | Same verify/idempotency rules; startpay `/startpay/sandbox/{transid}` in sandbox |
 | SpotPlayer | `SPOTPLAYER_API_KEY`, `SPOTPLAYER_LICENSE_ENDPOINT` | `IMPLEMENTED_BUT_CREDENTIALS_REQUIRED` when empty | Payment PAID ≠ license SUCCEEDED; no invented keys |
-| Email / SMS | (console adapters only) | Console provider | OTP + notifications print to API logs; not a real MTA/SMS gateway |
+| SMS.ir OTP | `SMS_IR_API_KEY`, `SMS_IR_OTP_TEMPLATE_ID`, `SMS_IR_OTP_PARAMETER_NAME` | Configured in production | Verification codes use the SMS.ir Verify API; development logs OTP codes |
 | Payment/SpotPlayer mocks | `PAYMENT_MOCK_HOOKS`, `SPOTPLAYER_MOCK_*` | Unit/test only | **Never** enable in production; mocks still require explicit verify/create calls |
 
 Do **not** claim `VERIFIED_REAL_INTEGRATION` without live merchant/SpotPlayer/SMS credentials.
@@ -113,13 +112,13 @@ Do **not** claim `VERIFIED_REAL_INTEGRATION` without live merchant/SpotPlayer/SM
 
 | Surface | Path |
 |---------|------|
-| Login / register / recover | `/login` · `/register` · `/recover` |
+| Login / register | `/login` · `/register` (phone + one-time SMS code) |
 | Student dashboard | `/dashboard` |
 | Admin shell (OWNER) | `/admin` (+ courses, orders, tickets, payments, SpotPlayer, CMS, …) |
 | Courses / paths / journal | `/courses`, `/courses/[slug]`, `/paths`, `/journal` |
 | Purchase + payment pages | `/courses/[slug]/purchase`, `/payments/{pending,success,failure}` |
 | Student account | `/dashboard` (نمای کلی) · `/dashboard/tracks` (تخصص‌ها) · `/dashboard/tickets` (پشتیبانی) |
-| API identity | `POST /identity/register\|login\|logout`, `GET /identity/me`, recover routes |
+| API identity | `POST /identity/otp/request\|otp/verify\|logout`, `GET /identity/me` |
 | API catalog | `GET /catalog/*` |
 | API commerce | checkout, coupons, orders, gateway callbacks |
 | API SpotPlayer / tickets / notifications / admin | `/spotplayer/*`, `/tickets/*`, `/notifications/*`, `/admin/*` |
@@ -132,7 +131,7 @@ Web sets an **HttpOnly** `zharfa_session` cookie via Next.js BFF routes under `/
 - Payments: ZarinPal + AqayePardakht only — **no fabricated payment success**
 - Protected video: SpotPlayer — **no fake license success**
 - Not a multi-instructor marketplace; no custom video hosting
-- SMS/email: interface + **console/dev provider** until real credentials exist
+- SMS verification uses the SMS.ir Verify API in production; development OTPs are logged
 
 ## Production (VPS + Docker)
 
@@ -140,23 +139,24 @@ Recommended path for a single VPS:
 
 ```bash
 cp .env.production.example .env.production
-# Fill HTTPS origins + strong SESSION_SECRET / OTP_PEPPER / INTERNAL_SECURITY_TOKEN / POSTGRES_PASSWORD
+# Fill HTTPS origins + strong secrets + SMS.ir credentials / POSTGRES_PASSWORD
 pnpm prod:up
 pnpm prod:migrate
 # Point DNS + TLS reverse proxy (Caddy/Nginx) at 127.0.0.1:3000 (web) and :4000 (api)
 ```
 
-Boot refuses production start if mock payment/SpotPlayer hooks are on or secrets are weak/default.
+Boot refuses production start if mock payment/SpotPlayer hooks are on, secrets are weak/default, or SMS.ir credentials are missing.
 Full Persian walkthrough: [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md).
 
 ## Docs
 
+- [`docs/PRODUCT.md`](./docs/PRODUCT.md) — **سند محصول A تا Z** (سفر کاربر، نقش‌ها، کاتالوگ، پرداخت، VOD، ادمین)
 - [`docs/IMPLEMENTATION_STATUS.md`](./docs/IMPLEMENTATION_STATUS.md) — living feature ledger (VERIFIED / BLOCKED)
 - [`docs/TESTING.md`](./docs/TESTING.md) — how to run checks; what this environment verified
 - [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md) — local + production (Docker Compose) deploy guide
 - [`CHANGELOG.md`](./CHANGELOG.md) — phase summary
 - [`SECURITY.md`](./SECURITY.md) — security posture
-- [`docs/security/`](./docs/security/) · [`docs/performance/`](./docs/performance/)
+- [`docs/security/`](./docs/security/) · [`docs/performance/`](./docs/performance/) · [`docs/admin-v2/`](./docs/admin-v2/)
 
 ## Scripts
 

@@ -22,6 +22,7 @@ import {
   AdminListQueryDto,
   AdminOrdersQueryDto,
   AnalyticsQueryDto,
+  UpdateCustomerDto,
   UpdateFooterCmsDto,
   UpdateHomeCmsDto,
   UpdatePathsCmsDto,
@@ -305,6 +306,20 @@ export class AdminController {
   @Get("customers")
   customers(@Query() query: AdminCustomersQueryDto) {
     return this.admin.listCustomers(query);
+  }
+
+  @Get("customers/:id")
+  customer(@Param("id") id: string) {
+    return this.admin.getCustomer(id);
+  }
+
+  @Patch("customers/:id")
+  updateCustomer(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Body() body: UpdateCustomerDto,
+  ) {
+    return this.admin.updateCustomer(req.user!.id, id, body);
   }
 
   // Coupons

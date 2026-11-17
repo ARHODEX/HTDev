@@ -1,8 +1,11 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
+import { cookies } from "next/headers";
+import { apiBaseUrl, SESSION_COOKIE_NAME } from "../../../lib/auth-constants";
 import { resolveUploadedMediaPath } from "../../../lib/media-storage";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 function streamFile(
   filePath: string,
@@ -62,11 +65,81 @@ function parseRange(value: string, size: number): [number, number] | null {
   return [start, Math.min(end, size - 1)];
 }
 
-export async function GET(
+function mediaPathFromSegments(asset: string[]): string | null {
+  if (asset.length !== 2) return null;
+  const [category, filename] = asset;
+  if (category !== "covers" && category !== "lessons") return null;
+  return `/media/${category}/${filename}`;
+}
+
+/**
+ * Ask Nest for progressive media authorization.
+ * Covers are public; lessons require session + entitlement (or OWNER).
+ */
+async function authorizeDelivery(
+  mediaPath: string,
+  category: "covers" | "lessons",
+): Promise<Response | null> {
+  if (category === "covers") {
+    return null; // intentionally public catalog/cover assets
+  }
+
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE_NAME)?.value;
+  if (!token) {
+    return new Response(JSON.stringify({ message: "ورود لازم است." }), {
+      status: 401,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
+
+  const url = new URL(`${apiBaseUrl()}/catalog/media/access`);
+  url.searchParams.set("path", mediaPath);
+  const res = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "x-session-token": token,
+    },
+    cache: "no-store",
+  });
+
+  if (res.ok) return null;
+
+  const status = res.status === 401 || res.status === 403 || res.status === 404
+    ? res.status
+    : 403;
+  const payload = (await res.json().catch(() => null)) as {
+    message?: string;
+  } | null;
+  return new Response(
+    JSON.stringify({
+      message: payload?.message?.trim() || "دسترسی به این رسانه را ندارید.",
+    }),
+    {
+      status,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "private, no-store",
+      },
+    },
+  );
+}
+
+async function serveMedia(
   request: Request,
-  { params }: { params: Promise<{ asset: string[] }> },
-) {
-  const { asset } = await params;
+  asset: string[],
+  method: "GET" | "HEAD",
+): Promise<Response> {
+  const mediaPath = mediaPathFromSegments(asset);
+  if (!mediaPath) return new Response(null, { status: 404 });
+
+  const category = asset[0] as "covers" | "lessons";
+  const denied = await authorizeDelivery(mediaPath, category);
+  if (denied) return denied;
+
   const media = resolveUploadedMediaPath(asset);
   if (!media) return new Response(null, { status: 404 });
 
@@ -79,15 +152,22 @@ export async function GET(
   }
   if (!file.isFile()) return new Response(null, { status: 404 });
 
+  const isPublicCover = category === "covers";
   const headers = new Headers({
     "Accept-Ranges": "bytes",
-    "Cache-Control": "public, max-age=31536000, immutable",
+    "Cache-Control": isPublicCover
+      ? "public, max-age=31536000, immutable"
+      : "private, no-store",
     "Content-Type": media.contentType,
     "X-Content-Type-Options": "nosniff",
   });
+
   const rangeHeader = request.headers.get("range");
   if (!rangeHeader) {
     headers.set("Content-Length", String(file.size));
+    if (method === "HEAD") {
+      return new Response(null, { status: 200, headers });
+    }
     return new Response(streamFile(media.filePath), { headers });
   }
 
@@ -100,8 +180,27 @@ export async function GET(
   const [start, end] = range;
   headers.set("Content-Length", String(end - start + 1));
   headers.set("Content-Range", `bytes ${start}-${end}/${file.size}`);
+  if (method === "HEAD") {
+    return new Response(null, { status: 206, headers });
+  }
   return new Response(streamFile(media.filePath, { start, end }), {
     status: 206,
     headers,
   });
+}
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ asset: string[] }> },
+) {
+  const { asset } = await params;
+  return serveMedia(request, asset, "GET");
+}
+
+export async function HEAD(
+  request: Request,
+  { params }: { params: Promise<{ asset: string[] }> },
+) {
+  const { asset } = await params;
+  return serveMedia(request, asset, "HEAD");
 }

@@ -20,6 +20,10 @@ import {
   assertValidParent,
   buildParentMaps,
 } from "../catalog/topic-hierarchy";
+import {
+  minutesFromDurationSeconds,
+  probeLocalMediaDurationSeconds,
+} from "../catalog/media-duration";
 import { decimalToNumber, formatTomanLabel } from "../catalog/pricing";
 import {
   canTransitionOrder,
@@ -29,12 +33,16 @@ import {
   type MessagingProvider,
 } from "../identity/messaging/messaging.types";
 import { mergeSiteChrome } from "../cms/site-chrome";
+import { InstructorFinanceService } from "../instructor/instructor-finance.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { SpotPlayerService } from "../spotplayer/spotplayer.service";
 import { AuditService } from "./audit.service";
+import { publicEmail } from "../identity/public-user";
+import { normalizePhone } from "../identity/normalization";
 import type {
   CreatePathStepDto,
   TopicRelationDto,
+  UpdateCustomerDto,
   UpsertArticleDto,
   UpsertCategoryDto,
   UpsertCouponDto,
@@ -49,6 +57,12 @@ import type {
   UpdatePathsCmsDto,
   UpdatePathStepDto,
 } from "./dto/admin.dto";
+
+function normalizeHandle(raw: string | null | undefined): string | null {
+  if (raw == null) return null;
+  const trimmed = raw.trim().replace(/^@+/, "");
+  return trimmed ? trimmed.slice(0, 120) : null;
+}
 
 /** Admin may also force-confirm offline payment → PAID. */
 function canAdminTransitionOrder(from: OrderStatus, to: OrderStatus): boolean {
@@ -70,6 +84,7 @@ export class AdminService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly spotplayer: SpotPlayerService,
+    private readonly instructorFinance: InstructorFinanceService,
     @Inject(MESSAGING_PROVIDER)
     private readonly messaging: MessagingProvider,
   ) {}
@@ -305,6 +320,10 @@ export class AdminService {
       isPreview: lesson.isPreview,
       previewAsset: lesson.previewAsset,
       videoAsset: lesson.videoAsset,
+      playbackProvider: lesson.playbackProvider,
+      /** True when still on legacy progressive /media (not yet DX_VOD). */
+      progressiveUnmigrated: lesson.playbackProvider === "SITE_PROGRESSIVE",
+      activeVideoAssetId: lesson.activeVideoAssetId,
       moduleId: lesson.moduleId,
     });
 
@@ -437,14 +456,22 @@ export class AdminService {
     }
     const isPreview = dto.isPreview ?? false;
     const previewAsset = dto.previewAsset?.trim() || null;
+    const videoAsset = this.cleanVideoAsset(dto.videoAsset);
+    // Authoritative duration for SITE_PROGRESSIVE: probe the uploaded file.
+    // Manual minutes remain only when there is no local playable media.
+    let durationMinutes = dto.durationMinutes ?? null;
+    const probed = await probeLocalMediaDurationSeconds(videoAsset);
+    if (probed != null) {
+      durationMinutes = minutesFromDurationSeconds(probed);
+    }
     const data = {
       title: dto.title.trim(),
       summary: dto.summary ?? null,
       sortOrder: dto.sortOrder ?? 0,
-      durationMinutes: dto.durationMinutes ?? null,
+      durationMinutes,
       isPreview,
       previewAsset: isPreview ? previewAsset : null,
-      videoAsset: this.cleanVideoAsset(dto.videoAsset),
+      videoAsset,
       moduleId: dto.moduleId || null,
     };
     const lesson = await this.writeUnique(async () =>
@@ -1596,10 +1623,34 @@ export class AdminService {
 
     if (becomingPaid) {
       try {
+        await this.instructorFinance.creditFromPaidOrder(id);
+      } catch (err) {
+        this.logger.warn(
+          `creditFromPaidOrder after admin confirm failed (${id}): ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      }
+      try {
         await this.spotplayer.queueAfterPaidOrder(id);
       } catch (err) {
         this.logger.warn(
           `queueAfterPaidOrder after admin confirm failed (${id}): ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      }
+    }
+
+    if (
+      nextStatus === OrderStatus.REFUNDED &&
+      order.status === OrderStatus.PAID
+    ) {
+      try {
+        await this.instructorFinance.reverseForRefund(id);
+      } catch (err) {
+        this.logger.warn(
+          `reverseForRefund after admin refund failed (${id}): ${
             err instanceof Error ? err.message : String(err)
           }`,
         );
@@ -1612,7 +1663,14 @@ export class AdminService {
       entityType: "Order",
       entityId: id,
       summary: `تغییر وضعیت سفارش به ${nextStatus}`,
-      metadata: { from: order.status, to: nextStatus },
+      metadata: {
+        from: order.status,
+        to: nextStatus,
+        refundLedgerNote:
+          nextStatus === OrderStatus.REFUNDED
+            ? "Compensating ledger via reverseForRefund; no payment-gateway reverse API"
+            : undefined,
+      },
     });
 
     return this.getOrder(id);
@@ -1709,26 +1767,384 @@ export class AdminService {
       }),
     ]);
 
+    const paidSpend = await this.prisma.order.groupBy({
+      by: ["userId"],
+      where: {
+        userId: { in: rows.map((u) => u.id) },
+        status: OrderStatus.PAID,
+      },
+      _sum: { amountToman: true },
+      _count: { _all: true },
+    });
+    const spendByUser = new Map(
+      paidSpend.map((row) => [
+        row.userId,
+        {
+          paidOrderCount: row._count._all,
+          totalSpendToman: decimalToNumber(row._sum.amountToman ?? 0),
+        },
+      ]),
+    );
+
     return {
-      items: rows.map((u) => ({
-        id: u.id,
-        username: u.username,
-        email: u.email,
-        phone: u.phone,
-        displayName: u.displayName,
-        role: u.role,
-        emailVerified: Boolean(u.emailVerifiedAt),
-        phoneVerified: Boolean(u.phoneVerifiedAt),
-        createdAt: u.createdAt.toISOString(),
-        orderCount: u._count.orders,
-        ticketCount: u._count.tickets,
-        enrollmentCount: u._count.enrollments,
-      })),
+      items: rows.map((u) => {
+        const spend = spendByUser.get(u.id) ?? {
+          paidOrderCount: 0,
+          totalSpendToman: 0,
+        };
+        return {
+          id: u.id,
+          username: u.username,
+          email: publicEmail(u.email),
+          phone: u.phone,
+          displayName: u.displayName,
+          role: u.role,
+          emailVerified: Boolean(u.emailVerifiedAt),
+          phoneVerified: Boolean(u.phoneVerifiedAt),
+          createdAt: u.createdAt.toISOString(),
+          orderCount: u._count.orders,
+          ticketCount: u._count.tickets,
+          enrollmentCount: u._count.enrollments,
+          paidOrderCount: spend.paidOrderCount,
+          totalSpendToman: spend.totalSpendToman,
+        };
+      }),
       page,
       pageSize,
       total,
       totalPages: Math.max(1, Math.ceil(total / pageSize)),
     };
+  }
+
+  async getCustomer(id: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        phone: true,
+        displayName: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+        emailVerifiedAt: true,
+        phoneVerifiedAt: true,
+        telegramHandle: true,
+        githubHandle: true,
+        linkedinHandle: true,
+        stackOverflowHandle: true,
+        sessions: {
+          where: { revokedAt: null, expiresAt: { gt: new Date() } },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { createdAt: true, ipAddress: true, userAgent: true },
+        },
+      },
+    });
+    if (!user) throw new NotFoundException("کاربر یافت نشد.");
+
+    const [
+      orders,
+      enrollments,
+      tickets,
+      paidAgg,
+      failedCount,
+      orderCount,
+      enrollmentCount,
+      ticketCount,
+      statusGroups,
+      analyticsSessions,
+      activity,
+    ] = await Promise.all([
+      this.prisma.order.findMany({
+        where: { userId: id },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        include: {
+          course: { select: { id: true, slug: true, title: true } },
+        },
+      }),
+      this.prisma.enrollment.findMany({
+        where: { userId: id },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        include: {
+          course: { select: { id: true, slug: true, title: true } },
+        },
+      }),
+      this.prisma.ticket.findMany({
+        where: { userId: id },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+        select: {
+          id: true,
+          subject: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      }),
+      this.prisma.order.aggregate({
+        where: { userId: id, status: OrderStatus.PAID },
+        _sum: { amountToman: true },
+        _count: { _all: true },
+      }),
+      this.prisma.order.count({
+        where: { userId: id, status: OrderStatus.FAILED },
+      }),
+      this.prisma.order.count({ where: { userId: id } }),
+      this.prisma.enrollment.count({ where: { userId: id } }),
+      this.prisma.ticket.count({ where: { userId: id } }),
+      this.prisma.order.groupBy({
+        by: ["status"],
+        where: { userId: id },
+        _count: { _all: true },
+      }),
+      this.prisma.analyticsSession.findMany({
+        where: { userId: id },
+        orderBy: { lastSeenAt: "desc" },
+        take: 12,
+        select: {
+          id: true,
+          firstPath: true,
+          lastPath: true,
+          ipAddress: true,
+          deviceCategory: true,
+          utmSource: true,
+          startedAt: true,
+          lastSeenAt: true,
+        },
+      }),
+      this.prisma.analyticsEvent.findMany({
+        where: {
+          userId: id,
+          eventName: { in: ["page_view", "landing_page_view"] },
+        },
+        orderBy: { occurredAt: "desc" },
+        take: 40,
+        select: {
+          id: true,
+          eventName: true,
+          occurredAt: true,
+          pagePath: true,
+          referrer: true,
+          deviceCategory: true,
+          session: { select: { ipAddress: true } },
+        },
+      }),
+    ]);
+
+    const lastAnalytics = analyticsSessions[0]?.lastSeenAt ?? null;
+    const lastAuthSession = user.sessions[0]?.createdAt ?? null;
+    const lastActive =
+      lastAnalytics && lastAuthSession
+        ? lastAnalytics > lastAuthSession
+          ? lastAnalytics
+          : lastAuthSession
+        : (lastAnalytics ?? lastAuthSession);
+
+    const orderStatusCounts: Record<string, number> = {};
+    for (const row of statusGroups) {
+      orderStatusCounts[row.status] = row._count._all;
+    }
+
+    return {
+      id: user.id,
+      username: user.username,
+      email: publicEmail(user.email),
+      phone: user.phone,
+      displayName: user.displayName,
+      role: user.role,
+      emailVerified: Boolean(user.emailVerifiedAt),
+      phoneVerified: Boolean(user.phoneVerifiedAt),
+      telegramHandle: user.telegramHandle,
+      githubHandle: user.githubHandle,
+      linkedinHandle: user.linkedinHandle,
+      stackOverflowHandle: user.stackOverflowHandle,
+      createdAt: user.createdAt.toISOString(),
+      updatedAt: user.updatedAt.toISOString(),
+      lastActiveSessionAt: lastActive?.toISOString() ?? null,
+      lastKnownIp:
+        analyticsSessions[0]?.ipAddress ?? user.sessions[0]?.ipAddress ?? null,
+      summary: {
+        orderCount,
+        paidOrderCount: paidAgg._count._all,
+        failedOrderCount: failedCount,
+        totalSpendToman: decimalToNumber(paidAgg._sum.amountToman ?? 0),
+        enrollmentCount,
+        ticketCount,
+        orderStatusCounts,
+      },
+      acquisitionSources: Array.from(
+        new Set(
+          analyticsSessions
+            .map((s) => s.utmSource)
+            .filter((v): v is string => Boolean(v && v.trim())),
+        ),
+      ),
+      unavailable: [
+        "زمان تماشای درس و درصد تکمیل دوره — مدل پیشرفت درس وجود ندارد.",
+        ...(analyticsSessions.every((s) => !s.utmSource)
+          ? [
+              "منبع جذب فقط وقتی analytics با UTM ثبت شده باشد دیده می‌شود.",
+            ]
+          : []),
+      ],
+      orders: orders.map((o) => ({
+        id: o.id,
+        status: o.status,
+        amountToman: decimalToNumber(o.amountToman),
+        course: o.course,
+        paidAt: o.paidAt?.toISOString() ?? null,
+        createdAt: o.createdAt.toISOString(),
+      })),
+      enrollments: enrollments.map((e) => ({
+        id: e.id,
+        course: e.course,
+        createdAt: e.createdAt.toISOString(),
+        progress: null as null,
+      })),
+      tickets: tickets.map((t) => ({
+        id: t.id,
+        subject: t.subject,
+        status: t.status,
+        createdAt: t.createdAt.toISOString(),
+        updatedAt: t.updatedAt.toISOString(),
+      })),
+      sessions: analyticsSessions.map((s) => ({
+        id: s.id,
+        firstPath: s.firstPath,
+        lastPath: s.lastPath,
+        ipAddress: s.ipAddress,
+        deviceCategory: s.deviceCategory,
+        source: s.utmSource,
+        startedAt: s.startedAt.toISOString(),
+        lastSeenAt: s.lastSeenAt.toISOString(),
+      })),
+      activity: activity.map((row) => ({
+        id: row.id,
+        eventName: row.eventName,
+        occurredAt: row.occurredAt.toISOString(),
+        pagePath: row.pagePath,
+        referrer: row.referrer,
+        deviceCategory: row.deviceCategory,
+        ipAddress: row.session.ipAddress,
+      })),
+    };
+  }
+
+  async updateCustomer(
+    actorId: string,
+    id: string,
+    dto: UpdateCustomerDto,
+  ) {
+    const existing = await this.prisma.user.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException("کاربر یافت نشد.");
+
+    const data: Prisma.UserUpdateInput = {};
+
+    if (dto.displayName !== undefined) {
+      const name = dto.displayName.trim();
+      if (name.length < 2) {
+        throw new BadRequestException("نام نمایشی معتبر نیست.");
+      }
+      data.displayName = name;
+    }
+
+    if (dto.username !== undefined) {
+      const username = dto.username.trim();
+      data.username = username;
+      data.usernameNormalized = username.toLowerCase();
+    }
+
+    if (dto.email !== undefined) {
+      data.email = dto.email.trim().toLowerCase();
+    }
+
+    if (dto.phone !== undefined) {
+      if (dto.phone === null || dto.phone.trim() === "") {
+        data.phone = null;
+      } else {
+        const phone = normalizePhone(dto.phone);
+        if (!phone) {
+          throw new BadRequestException("شماره موبایل معتبر نیست.");
+        }
+        data.phone = phone;
+      }
+    }
+
+    if (dto.role !== undefined && dto.role !== existing.role) {
+      if (dto.role === UserRole.STUDENT && existing.role === UserRole.OWNER) {
+        const owners = await this.prisma.user.count({
+          where: { role: UserRole.OWNER },
+        });
+        if (owners <= 1) {
+          throw new BadRequestException(
+            "نمی‌توان تنها مالک سیستم را به دانشجو تبدیل کرد.",
+          );
+        }
+      }
+      data.role = dto.role;
+    }
+
+    if (dto.emailVerified !== undefined) {
+      data.emailVerifiedAt = dto.emailVerified
+        ? (existing.emailVerifiedAt ?? new Date())
+        : null;
+    }
+    if (dto.phoneVerified !== undefined) {
+      data.phoneVerifiedAt = dto.phoneVerified
+        ? (existing.phoneVerifiedAt ?? new Date())
+        : null;
+    }
+
+    if (dto.telegramHandle !== undefined) {
+      data.telegramHandle = normalizeHandle(dto.telegramHandle);
+    }
+    if (dto.githubHandle !== undefined) {
+      data.githubHandle = normalizeHandle(dto.githubHandle);
+    }
+    if (dto.linkedinHandle !== undefined) {
+      data.linkedinHandle = normalizeHandle(dto.linkedinHandle);
+    }
+    if (dto.stackOverflowHandle !== undefined) {
+      data.stackOverflowHandle = normalizeHandle(dto.stackOverflowHandle);
+    }
+
+    if (Object.keys(data).length === 0) {
+      throw new BadRequestException("هیچ فیلدی برای به‌روزرسانی ارسال نشده.");
+    }
+
+    try {
+      const updated = await this.prisma.user.update({
+        where: { id },
+        data,
+        select: { id: true, username: true, displayName: true, role: true },
+      });
+      await this.audit.record({
+        actorId,
+        action: "customer.update",
+        entityType: "User",
+        entityId: id,
+        summary: `به‌روزرسانی مشتری «${updated.displayName}»`,
+        metadata: {
+          fields: Object.keys(data),
+          role: updated.role,
+        },
+      });
+      return this.getCustomer(id);
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2002"
+      ) {
+        throw new ConflictException(
+          "نام کاربری، ایمیل یا موبایل تکراری است.",
+        );
+      }
+      throw err;
+    }
   }
 
   // ── Coupons ──────────────────────────────────────────────────────────

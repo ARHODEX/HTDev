@@ -12,7 +12,7 @@
     "db:migrate:deploy": "pnpm --filter @zharfa/database migrate:deploy",
     "db:seed": "pnpm --filter @zharfa/database seed",
     "db:studio": "pnpm --filter @zharfa/database studio",
-    "test": "pnpm --filter @zharfa/database build && pnpm --filter @zharfa/api test && pnpm --filter @zharfa/worker test",
+    "test": "pnpm --filter @zharfa/database build && pnpm --filter @zharfa/api test && pnpm --filter @zharfa/worker test && pnpm --filter @zharfa/web test",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:ps": "docker compose ps",
@@ -34,8 +34,7 @@
       "@prisma/engines",
       "prisma",
       "esbuild",
-      "msgpackr-extract",
-      "argon2"
+      "msgpackr-extract"
     ]
   }
 }

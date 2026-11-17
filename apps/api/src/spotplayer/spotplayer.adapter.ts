@@ -165,13 +165,22 @@ export class MockSpotPlayerAdapter implements SpotPlayerAdapter {
     if (process.env.SPOTPLAYER_MOCK_FAIL === "true") {
       return { ok: false, reason: "Mock SpotPlayer forced failure.", raw: { mock: true } };
     }
-    const id = `mock_lic_${this.calls}_${Date.now()}`;
+    // Unique per createLicense call — mirrors real SpotPlayer one-key-per-student.
+    const id = `mock_lic_${this.calls}_${input.courseIds[0]}_${Date.now()}`;
+    const licenseKey = `mock-key-${id}`;
     return {
       ok: true,
       licenseId: id,
-      licenseKey: `mock-key-${id}`,
+      licenseKey,
       licenseUrl: `/${id}/mock/`,
-      raw: { _id: id, key: `mock-key-${id}`, url: `/${id}/mock/`, mock: true },
+      raw: {
+        _id: id,
+        key: licenseKey,
+        url: `/${id}/mock/`,
+        mock: true,
+        course: input.courseIds,
+        name: input.name,
+      },
     };
   }
 }

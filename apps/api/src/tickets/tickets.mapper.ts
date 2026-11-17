@@ -6,6 +6,7 @@ import type {
   User,
 } from "@zharfa/database";
 import { allowedTransitionsFrom } from "./ticket-status";
+import { publicEmail } from "../identity/public-user";
 
 type TicketWithRelations = Ticket & {
   course?: Pick<Course, "id" | "slug" | "title"> | null;
@@ -74,7 +75,7 @@ export function toPublicTicket(
           id: ticket.user.id,
           username: ticket.user.username,
           displayName: ticket.user.displayName,
-          email: ticket.user.email,
+          email: publicEmail(ticket.user.email),
         }
       : undefined,
     resolvedAt: ticket.resolvedAt,

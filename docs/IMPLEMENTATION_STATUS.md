@@ -10,18 +10,18 @@ Living ledger for the Zharfa / EDU personal education platform. Update in place;
 | Design tokens in code | VERIFIED | `@zharfa/ui` dark/light CSS vars, type scale, spacing/radius; typecheck clean |
 | Design system components | VERIFIED | Button, Field, Badge, Notice, Dialog, CourseCard; typecheck + web build |
 | Public web shell / home | VERIFIED | Layout, nav, theme toggle, hero; web production build |
-| Identity / auth | VERIFIED | Unit tests (password/OTP/normalization); web/api build; live login smoke **BLOCKED** without Postgres |
+| Identity / auth | VERIFIED | Phone OTP login/registration; SMS.ir Verify requires production credentials; live login smoke **BLOCKED** without Postgres/SMS.ir |
 | Courses / catalog | VERIFIED | Unit tests (state/pricing); web/api build; seeded catalog runtime **BLOCKED** without migrate/seed |
 | Orders / payments (ZarinPal, AqayePardakht) | VERIFIED | Unit tests (order status, coupon math, callback idempotency, mock adapter); real gateway → **BLOCKED** (`IMPLEMENTED_BUT_CREDENTIALS_REQUIRED` without merchant ids). No fake PAID |
 | SpotPlayer access | VERIFIED | Unit tests (adapter, crypto, provisioning logic); real license API → **BLOCKED** (empty `SPOTPLAYER_API_KEY`). No invented keys |
 | Support tickets | VERIFIED | Unit tests (status transitions, attachment rules/magic bytes); web client/server import split fixed for build |
-| Notifications | VERIFIED | Unit tests (rate-limit); console email/SMS only — real delivery **BLOCKED** |
+| Notifications | VERIFIED | Unit tests (rate-limit); email/notification SMS remains console-only; OTP SMS uses SMS.ir Verify |
 | Admin analytics | VERIFIED | Unit tests (date-range, aggregates); `/admin` in web build output |
 | Public information architecture | IMPLEMENTED | Footer, mobile nav, FAQ, terms, 404, error, forbidden, `MAINTENANCE_MODE` |
 | Journal | IMPLEMENTED | `Article` model, public `/journal`, owner editor, seed notes. Migration `20261107120000_articles` must be applied |
 | Catalog discovery | IMPLEMENTED | Level filter, sort, clear filters; homepage categories and paths from the API |
 | Course detail | IMPLEMENTED | Related courses, preview lessons, breadcrumbs, JSON-LD. No invented reviews or progress |
-| Student security | IMPLEMENTED | Account nav, `POST /identity/password`, session revocation |
+| Student security | IMPLEMENTED | Phone OTP sign-in, hashed sessions, profile management |
 | Owner catalog editing | IMPLEMENTED | Course, category, chapter, and lesson create/delete UI on existing admin APIs. Lesson rename is API-only |
 | Learning-path admin | NOT_STARTED | Public paths work. No owner editor yet |
 | CMS / SEO | IMPLEMENTED | robots/sitemap include journal and info pages. Private routes stay noindex |

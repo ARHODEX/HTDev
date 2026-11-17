@@ -14,6 +14,16 @@ export const ADMIN_MENU: Array<{ label: string; items: AdminNavItem[] }> = [
     label: "تحلیل‌ها",
     items: [
       {
+        href: "/admin/analytics/realtime",
+        label: "فعالیت لحظه‌ای",
+        match: "/admin/analytics/realtime",
+      },
+      {
+        href: "/admin/analytics/traffic",
+        label: "ترافیک سایت",
+        match: "/admin/analytics/traffic",
+      },
+      {
         href: "/admin/analytics/courses",
         label: "عملکرد دوره‌ها",
         match: "/admin/analytics/courses",
@@ -31,7 +41,12 @@ export const ADMIN_MENU: Array<{ label: string; items: AdminNavItem[] }> = [
       { href: "/admin/courses", label: "دوره‌ها", match: "/admin/courses" },
       { href: "/admin/categories", label: "دسته‌ها", match: "/admin/categories" },
       { href: "/admin/topics", label: "موضوعات", match: "/admin/topics" },
-      { href: "/admin/journal", label: "مقالات", match: "/admin/journal" },
+      { href: "/admin/journal", label: "مقالات", match: "/admin/journal", exact: true },
+      {
+        href: "/admin/journal/automation",
+        label: "اتوماسیون مقالات",
+        match: "/admin/journal/automation",
+      },
       { href: "/admin/paths", label: "مسیرها", match: "/admin/paths" },
       { href: "/admin/cms", label: "محتوا، هدر و فوتر", match: "/admin/cms" },
     ],
@@ -41,6 +56,7 @@ export const ADMIN_MENU: Array<{ label: string; items: AdminNavItem[] }> = [
     items: [
       { href: "/admin/orders", label: "سفارش‌ها", match: "/admin/orders" },
       { href: "/admin/customers", label: "مشتریان", match: "/admin/customers" },
+      { href: "/admin/instructors", label: "مدرسین", match: "/admin/instructors" },
       { href: "/admin/coupons", label: "کوپن‌ها", match: "/admin/coupons" },
       { href: "/admin/payments", label: "درگاه‌های پرداخت", match: "/admin/payments" },
     ],
@@ -49,6 +65,11 @@ export const ADMIN_MENU: Array<{ label: string; items: AdminNavItem[] }> = [
     label: "پشتیبانی",
     items: [
       { href: "/admin/tickets", label: "تیکت‌ها", match: "/admin/tickets" },
+      {
+        href: "/admin/instructor-sessions",
+        label: "بازبینی جلسات",
+        match: "/admin/instructor-sessions",
+      },
       { href: "/admin/spotplayer", label: "پخشگر اسپات‌پلیر", match: "/admin/spotplayer" },
     ],
   },
@@ -66,6 +87,21 @@ export const ADMIN_MENU: Array<{ label: string; items: AdminNavItem[] }> = [
   {
     label: "سیستم",
     items: [
+      {
+        href: "/admin/settings",
+        label: "مرکز تنظیمات",
+        match: "/admin/settings",
+      },
+      {
+        href: "/admin/vod-ops",
+        label: "عملیات VOD",
+        match: "/admin/vod-ops",
+      },
+      {
+        href: "/admin/security",
+        label: "مرکز امنیت",
+        match: "/admin/security",
+      },
       {
         href: "/admin/integrations",
         label: "یکپارچه‌سازی‌ها",

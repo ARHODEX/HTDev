@@ -3,6 +3,10 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { apiBaseUrl, SESSION_COOKIE_NAME } from "../../../../../lib/auth-constants";
 import { assertSameOrigin } from "../../../../../lib/csrf";
+import {
+  minutesFromDurationSeconds,
+  probeLocalMediaDurationSeconds,
+} from "../../../../../lib/media-duration";
 import { saveUploadedMedia } from "../../../../../lib/media-storage";
 
 export const runtime = "nodejs";
@@ -90,5 +94,15 @@ export async function POST(request: Request) {
 
   const filename = `${randomUUID()}${kind.ext}`;
   await saveUploadedMedia("lessons", filename, bytes);
-  return NextResponse.json({ url: `/media/lessons/${filename}` });
+  const url = `/media/lessons/${filename}`;
+  const durationSeconds = await probeLocalMediaDurationSeconds(url);
+  const durationMinutes =
+    durationSeconds != null
+      ? minutesFromDurationSeconds(durationSeconds)
+      : null;
+  return NextResponse.json({
+    url,
+    durationSeconds,
+    durationMinutes,
+  });
 }

@@ -22,3 +22,9 @@ packages/database/generated
 apps/api/.data
 apps/web/public/media/lessons/*
 !apps/web/public/media/lessons/.gitkeep
+apps/web/public/media/covers/*
+!apps/web/public/media/covers/.gitkeep
+apps/web/storage/media/lessons/*
+!apps/web/storage/media/lessons/.gitkeep
+apps/web/storage/media/covers/*
+!apps/web/storage/media/covers/.gitkeep

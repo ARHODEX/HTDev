@@ -1,5 +1,9 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
-import { Injectable } from "@nestjs/common";
+import {
+  HttpException,
+  HttpStatus,
+  Injectable,
+} from "@nestjs/common";
 import { OtpChannel, OtpPurpose } from "@zharfa/database";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -51,6 +55,23 @@ export class OtpService {
     purpose: OtpPurpose;
     destinationNormalized: string;
   }): Promise<{ challengeId: string; code: string; expiresAt: Date }> {
+    const recentChallenge = await this.prisma.otpChallenge.findFirst({
+      where: {
+        destinationNormalized: input.destinationNormalized,
+        purpose: input.purpose,
+        channel: input.channel,
+        consumedAt: null,
+        createdAt: { gt: new Date(Date.now() - 60_000) },
+      },
+      select: { id: true },
+    });
+    if (recentChallenge) {
+      throw new HttpException(
+        "برای این شماره اخیراً کد ارسال شده است. کمی صبر کنید.",
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
     const code = this.generateCode();
     const codeHash = this.hashCode(code);
     const expiresAt = new Date(Date.now() + OTP_TTL_MS);
@@ -87,6 +108,7 @@ export class OtpService {
     challengeId: string;
     code: string;
     purpose: OtpPurpose;
+    destinationNormalized: string;
   }) {
     const challenge = await this.prisma.otpChallenge.findUnique({
       where: { id: input.challengeId },
@@ -97,6 +119,9 @@ export class OtpService {
     }
     if (challenge.purpose !== input.purpose) {
       return { ok: false as const, reason: "purpose_mismatch" as const };
+    }
+    if (challenge.destinationNormalized !== input.destinationNormalized) {
+      return { ok: false as const, reason: "destination_mismatch" as const };
     }
     if (challenge.consumedAt) {
       return { ok: false as const, reason: "already_used" as const };
@@ -110,18 +135,38 @@ export class OtpService {
 
     const match = this.verifyCodeHash(input.code, challenge.codeHash);
     if (!match) {
-      await this.prisma.otpChallenge.update({
-        where: { id: challenge.id },
+      await this.prisma.otpChallenge.updateMany({
+        where: {
+          id: challenge.id,
+          consumedAt: null,
+          expiresAt: { gt: new Date() },
+          attemptCount: { lt: challenge.maxAttempts },
+        },
         data: { attemptCount: { increment: 1 } },
       });
       return { ok: false as const, reason: "invalid_code" as const };
     }
 
-    const consumed = await this.prisma.otpChallenge.update({
-      where: { id: challenge.id },
+    const consumed = await this.prisma.otpChallenge.updateMany({
+      where: {
+        id: challenge.id,
+        consumedAt: null,
+        expiresAt: { gt: new Date() },
+        attemptCount: { lt: challenge.maxAttempts },
+      },
       data: { consumedAt: new Date() },
     });
+    if (consumed.count !== 1) {
+      return { ok: false as const, reason: "already_used" as const };
+    }
 
-    return { ok: true as const, challenge: consumed };
+    return { ok: true as const, challenge };
+  }
+
+  async invalidateChallenge(challengeId: string): Promise<void> {
+    await this.prisma.otpChallenge.updateMany({
+      where: { id: challengeId, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
   }
 }

@@ -25,7 +25,6 @@ const PRIVATE_DISALLOW = [
   "/dashboard/",
   "/login",
   "/register",
-  "/recover",
   "/cart",
   "/payments",
   "/payments/",

@@ -11,6 +11,10 @@ const ADMIN_SCOPE_RULES: Array<{ prefix: string; scopes: CacheScope[] }> = [
   { prefix: "/admin/lessons", scopes: ["courses"] },
   { prefix: "/admin/categories", scopes: ["courses", "home"] },
   { prefix: "/admin/articles", scopes: ["journal", "topics", "courses", "home"] },
+  {
+    prefix: "/admin/content-automation",
+    scopes: ["journal", "topics", "courses", "home"],
+  },
   { prefix: "/admin/topics", scopes: ["topics", "courses", "journal"] },
   { prefix: "/admin/topic-relations", scopes: ["topics"] },
   { prefix: "/admin/paths", scopes: ["paths", "courses", "home"] },

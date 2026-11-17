@@ -6,6 +6,7 @@ import {
 import {
   CourseOfferKind,
   CoursePublicationStatus,
+  LessonReviewStatus,
   Prisma,
   TopicPublicationStatus,
 } from "@zharfa/database";
@@ -145,7 +146,10 @@ export class CatalogService {
         modules: {
           orderBy: { sortOrder: "asc" },
           include: {
-            lessons: { orderBy: { sortOrder: "asc" } },
+            lessons: {
+              where: { reviewStatus: LessonReviewStatus.PUBLISHED },
+              orderBy: { sortOrder: "asc" },
+            },
           },
         },
       },
@@ -432,6 +436,7 @@ export class CatalogService {
             title: true,
             summary: true,
             lessons: {
+              where: { reviewStatus: LessonReviewStatus.PUBLISHED },
               orderBy: { sortOrder: "asc" },
               select: { title: true, summary: true },
             },

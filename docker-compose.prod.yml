@@ -56,8 +56,17 @@ services:
       REDIS_URL: redis://redis:6379
       API_INTERNAL_URL: http://api:4000
       TICKET_ATTACHMENT_ROOT: /data/ticket-attachments
+      VIDEO_STORAGE_BACKEND: local
+      VIDEO_MASTER_ROOT: /data/vod/masters
+      VIDEO_PACKAGE_ROOT: /data/vod/packages
+      VIDEO_KEY_ROOT: /data/vod/keys
+      MEDIA_UPLOAD_DIR: /data/media
     volumes:
       - zharfa_prod_attachments:/data/ticket-attachments
+      - zharfa_prod_media:/data/media
+      - zharfa_prod_vod_masters:/data/vod/masters
+      - zharfa_prod_vod_packages:/data/vod/packages
+      - zharfa_prod_vod_keys:/data/vod/keys
     ports:
       - "127.0.0.1:4000:4000"
     depends_on:
@@ -93,6 +102,14 @@ services:
       WORKER_HEALTH_PORT: "4001"
       DATABASE_URL: postgresql://${POSTGRES_USER:-zharfa}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-zharfa}?schema=public
       REDIS_URL: redis://redis:6379
+      VIDEO_STORAGE_BACKEND: local
+      VIDEO_MASTER_ROOT: /data/vod/masters
+      VIDEO_PACKAGE_ROOT: /data/vod/packages
+      VIDEO_KEY_ROOT: /data/vod/keys
+    volumes:
+      - zharfa_prod_vod_masters:/data/vod/masters
+      - zharfa_prod_vod_packages:/data/vod/packages
+      - zharfa_prod_vod_keys:/data/vod/keys
     ports:
       - "127.0.0.1:4001:4001"
     depends_on:
@@ -180,6 +197,10 @@ volumes:
   zharfa_prod_redis:
   zharfa_prod_attachments:
   zharfa_prod_media:
+  # Private DX VOD roots — never publish via nginx alias
+  zharfa_prod_vod_masters:
+  zharfa_prod_vod_packages:
+  zharfa_prod_vod_keys:
 
 networks:
   zharfa_prod:

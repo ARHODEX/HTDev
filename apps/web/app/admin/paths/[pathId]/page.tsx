@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Button, Notice } from "@zharfa/ui";
+import { Badge, Notice } from "@zharfa/ui";
+import {
+  AdminWorkspaceTabs,
+  PATH_WORKSPACE_TABS,
+} from "../../../../components/admin/admin-workspace-tabs";
 import { PathEditorForm } from "../../../../components/admin/path-editor-form";
 import { fetchAdminPath } from "../../../../lib/admin";
 
@@ -12,25 +16,56 @@ export default async function EditPathPage({ params }: { params: Params }) {
   if (!path) notFound();
 
   return (
-    <section className="admin-page" aria-labelledby="admin-path-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">نقشهٔ راه</p>
+    <section
+      className="admin-page admin-course-editor-page admin-path-editor-page"
+      aria-labelledby="admin-path-heading"
+    >
+      <header className="admin-course-workspace__hero">
+        <div className="admin-course-workspace__hero-copy">
+          <p className="admin-page__eyebrow">نقشهٔ راه · ویرایش مسیر</p>
           <h1 id="admin-path-heading" className="admin-page__title">
             {path.title}
           </h1>
-          <p className="admin-page__subtitle" dir="ltr">
-            /paths/{path.slug}
+          <p className="admin-page__subtitle">
+            محتوا، انتشار، رسانه و گام‌های مسیر را جداگانه مدیریت کنید.
           </p>
+          <div className="admin-course-workspace__meta" aria-label="وضعیت مسیر">
+            <Badge status={path.published ? "success" : "pending"}>
+              {path.published ? "منتشرشده" : "پیش‌نویس"}
+            </Badge>
+            <span className="admin-course-workspace__chip">
+              {path.steps.length.toLocaleString("fa-IR")} گام
+            </span>
+            <code className="admin-course-workspace__slug" dir="ltr">
+              /paths/{path.slug}
+            </code>
+          </div>
         </div>
-        <Button href={`/admin/paths/${path.id}/steps/new`}>گام جدید</Button>
+        <div className="admin-course-workspace__hero-actions">
+          <Link
+            href={`/paths/${path.slug}`}
+            className="admin-range__submit"
+            target="_blank"
+            rel="noreferrer"
+          >
+            مشاهده عمومی
+          </Link>
+          <Link
+            href={`/admin/paths/${path.id}/steps/new`}
+            className="admin-range__submit"
+          >
+            گام جدید
+          </Link>
+          <Link href="/admin/paths" className="admin-course-workspace__ghost">
+            بازگشت به فهرست
+          </Link>
+        </div>
       </header>
 
-      <article className="admin-panel">
-        <h2>مشخصات مسیر</h2>
-        <p className="admin-table__muted">
-          عنوان و توضیح اینجا همان بخش مسیر در صفحهٔ عمومی نقشهٔ راه است.
-        </p>
+      <AdminWorkspaceTabs
+        tabs={PATH_WORKSPACE_TABS}
+        ariaLabel="بخش‌های ویرایش مسیر"
+      >
         <PathEditorForm
           pathId={path.id}
           initial={{
@@ -43,56 +78,78 @@ export default async function EditPathPage({ params }: { params: Params }) {
             sortOrder: String(path.sortOrder ?? 0),
           }}
         />
-      </article>
 
-      <article
-        className="admin-panel"
-        style={{ marginTop: "var(--zharfa-space-24)" }}
-      >
-        <h2>گام‌ها / جدول دوره‌ها</h2>
-        <p className="admin-table__muted">
-          ترتیب گام‌ها و دورهٔ وصل‌شده، ردیف‌های جدول «شماره / نام دوره» در
-          نقشهٔ راه عمومی را می‌سازند.
-        </p>
-        {path.steps.length === 0 ? (
-          <Notice tone="information" title="خالی">
-            هنوز گامی ثبت نشده. با «گام جدید» شروع کنید.
-          </Notice>
-        ) : (
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>گام</th>
-                  <th>نمایه</th>
-                </tr>
-              </thead>
-              <tbody>
-                {path.steps.map((step) => (
-                  <tr key={step.id}>
-                    <td>
-                      <Link
-                        href={`/admin/paths/${path.id}/steps/${step.id}`}
-                        className="admin-table__primary"
-                      >
-                        {step.sortOrder.toLocaleString("fa-IR")}. {step.title}
-                      </Link>
-                      <div className="admin-table__muted" dir="ltr">
-                        /paths/{path.slug}/{step.slug}
-                      </div>
-                    </td>
-                    <td>
-                      <Badge status={step.noIndex ? "information" : "success"}>
-                        {step.noIndex ? "خارج از نمایه" : "در نمایه"}
-                      </Badge>
-                    </td>
+        <article
+          id="path-section-steps"
+          data-tab-panel="steps"
+          className="admin-course-workspace__plate admin-panel"
+          role="tabpanel"
+          aria-labelledby="path-steps-heading"
+        >
+          <header className="admin-course-workspace__plate-head">
+            <span className="admin-course-workspace__index" aria-hidden>
+              ۰۴
+            </span>
+            <div>
+              <h2 id="path-steps-heading">گام‌ها / جدول دوره‌ها</h2>
+              <p>
+                ترتیب گام‌ها و دورهٔ وصل‌شده، ردیف‌های جدول «شماره / نام دوره»
+                در نقشهٔ راه عمومی را می‌سازند.
+              </p>
+            </div>
+          </header>
+
+          {path.steps.length === 0 ? (
+            <Notice tone="information" title="خالی">
+              هنوز گامی ثبت نشده. با «گام جدید» شروع کنید.
+            </Notice>
+          ) : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>گام</th>
+                    <th>نمایه</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {path.steps.map((step) => (
+                    <tr key={step.id}>
+                      <td>
+                        <Link
+                          href={`/admin/paths/${path.id}/steps/${step.id}`}
+                          className="admin-table__primary"
+                        >
+                          {step.sortOrder.toLocaleString("fa-IR")}. {step.title}
+                        </Link>
+                        <div className="admin-table__muted" dir="ltr">
+                          /paths/{path.slug}/{step.slug}
+                        </div>
+                      </td>
+                      <td>
+                        <Badge
+                          status={step.noIndex ? "information" : "success"}
+                        >
+                          {step.noIndex ? "خارج از نمایه" : "در نمایه"}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="admin-course-workspace__hero-actions" style={{ marginTop: 16 }}>
+            <Link
+              href={`/admin/paths/${path.id}/steps/new`}
+              className="admin-range__submit"
+            >
+              گام جدید
+            </Link>
           </div>
-        )}
-      </article>
+        </article>
+      </AdminWorkspaceTabs>
     </section>
   );
 }

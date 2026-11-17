@@ -51,6 +51,13 @@ export type AnalyticsDashboard = {
 
 export type CoursePerformanceReport = {
   range: { from: string; to: string };
+  summary: {
+    courseCount: number;
+    paidOrders: number;
+    uniqueBuyers: number;
+    revenueToman: number;
+    enrollments: number;
+  };
   items: Array<{
     courseId: string;
     slug: string;
@@ -60,6 +67,17 @@ export type CoursePerformanceReport = {
     uniqueBuyers: number;
     revenueToman: number;
     enrollments: number;
+  }>;
+  recentPurchases: Array<{
+    orderId: string;
+    courseId: string;
+    courseTitle: string;
+    courseSlug: string;
+    userId: string;
+    userLabel: string;
+    username: string | null;
+    amountToman: number;
+    paidAt: string;
   }>;
 };
 
@@ -240,6 +258,11 @@ export type AdminCourseDraft = {
       isPreview: boolean;
       previewAsset: string | null;
       videoAsset: string | null;
+      /** SPOTPLAYER | SITE_PROGRESSIVE | DX_VOD */
+      playbackProvider?: string;
+      /** Legacy progressive path still in use — not migrated to DX VOD. */
+      progressiveUnmigrated?: boolean;
+      activeVideoAssetId?: string | null;
       moduleId: string | null;
     }>;
   }>;
@@ -286,6 +309,48 @@ export async function fetchAdminArticles() {
       updatedAt: string;
     }>
   >("/admin/articles");
+}
+
+export type ContentAutomationStatus = {
+  enabled: boolean;
+  weeklyLimit: number;
+  autoPublish: boolean;
+  cron: string;
+  aiConfigured: boolean;
+  activeKeywords: number;
+  enabledSources: number;
+  recentRuns: Array<{
+    id: string;
+    status: string;
+    articleSlug: string | null;
+    published: boolean;
+    model: string | null;
+    error: string | null;
+    createdAt: string;
+    finishedAt: string | null;
+    keyword: { key: string; keyword: string; cluster: string };
+  }>;
+};
+
+export async function fetchContentAutomationStatus() {
+  return adminFetch<ContentAutomationStatus>(
+    "/admin/content-automation/status",
+  );
+}
+
+export async function fetchContentAutomationKeywords() {
+  return adminFetch<
+    Array<{
+      id: string;
+      key: string;
+      keyword: string;
+      cluster: string;
+      priority: number;
+      suggestedSlug: string;
+      status: string;
+      lastUsedAt: string | null;
+    }>
+  >("/admin/content-automation/keywords");
 }
 
 export async function fetchAdminArticle(id: string) {
@@ -533,22 +598,185 @@ export async function fetchAdminOrder(
   );
 }
 
+export type AdminCustomerListItem = {
+  id: string;
+  username: string;
+  email: string;
+  phone: string | null;
+  displayName: string;
+  role: string;
+  orderCount: number;
+  ticketCount: number;
+  enrollmentCount: number;
+  paidOrderCount: number;
+  totalSpendToman: number;
+  createdAt: string;
+};
+
 export async function fetchAdminCustomers(q?: string) {
   const qs = q ? `?q=${encodeURIComponent(q)}` : "";
-  return adminFetch<
-    AdminListResult<{
-      id: string;
-      username: string;
-      email: string;
-      phone: string | null;
-      displayName: string;
-      role: string;
-      orderCount: number;
-      ticketCount: number;
-      enrollmentCount: number;
-      createdAt: string;
-    }>
-  >(`/admin/customers${qs}`);
+  return adminFetch<AdminListResult<AdminCustomerListItem>>(
+    `/admin/customers${qs}`,
+  );
+}
+
+export type AdminCustomerDetail = {
+  id: string;
+  username: string;
+  email: string;
+  phone: string | null;
+  displayName: string;
+  role: string;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  telegramHandle: string | null;
+  githubHandle: string | null;
+  linkedinHandle: string | null;
+  stackOverflowHandle: string | null;
+  createdAt: string;
+  updatedAt: string;
+  lastActiveSessionAt: string | null;
+  lastKnownIp: string | null;
+  summary: {
+    orderCount: number;
+    paidOrderCount: number;
+    failedOrderCount: number;
+    totalSpendToman: number;
+    enrollmentCount: number;
+    ticketCount: number;
+    orderStatusCounts: Record<string, number>;
+  };
+  acquisitionSources: string[];
+  unavailable: string[];
+  orders: Array<{
+    id: string;
+    status: string;
+    amountToman: number;
+    course: { id: string; slug: string; title: string };
+    paidAt: string | null;
+    createdAt: string;
+  }>;
+  enrollments: Array<{
+    id: string;
+    course: { id: string; slug: string; title: string };
+    createdAt: string;
+    progress: null;
+  }>;
+  tickets: Array<{
+    id: string;
+    subject: string;
+    status: string;
+    createdAt: string;
+    updatedAt: string;
+  }>;
+  sessions: Array<{
+    id: string;
+    firstPath: string | null;
+    lastPath: string | null;
+    ipAddress: string | null;
+    deviceCategory: string | null;
+    source: string | null;
+    startedAt: string;
+    lastSeenAt: string;
+  }>;
+  activity: Array<{
+    id: string;
+    eventName: string;
+    occurredAt: string;
+    pagePath: string | null;
+    referrer: string | null;
+    deviceCategory: string | null;
+    ipAddress: string | null;
+  }>;
+};
+
+export async function fetchAdminCustomer(id: string) {
+  return adminFetch<AdminCustomerDetail>(
+    `/admin/customers/${encodeURIComponent(id)}`,
+  );
+}
+
+export async function fetchAdminSecurity() {
+  const [summary, events] = await Promise.all([
+    adminFetch<{ days: number; counts: Record<string, number> }>(
+      "/admin/security/summary",
+    ),
+    adminFetch<
+      Array<{
+        id: string;
+        type: string;
+        path: string;
+        method: string | null;
+        createdAt: string;
+        userAgent: string | null;
+      }>
+    >("/admin/security/events?limit=80"),
+  ]);
+  if (!summary || !events) return null;
+  return { summary, events };
+}
+
+export async function fetchAdminRealtime() {
+  return adminFetch<{
+    onlineWindowSeconds: number;
+    definition: string;
+    activeSessions: number;
+    items: Array<{
+      sessionId: string;
+      anonymousId: string;
+      authenticated: boolean;
+      userId: string | null;
+      userLabel: string;
+      username: string | null;
+      ipAddress: string | null;
+      firstPath: string | null;
+      currentPath: string | null;
+      referrer: string | null;
+      source: string | null;
+      deviceCategory: string | null;
+      startedAt: string;
+      lastSeenAt: string;
+    }>;
+  }>("/admin/analytics/realtime");
+}
+
+export type AdminTrafficActivityRow = {
+  id: string;
+  occurredAt: string;
+  eventName: string;
+  pagePath: string | null;
+  referrer: string | null;
+  source: string | null;
+  deviceCategory: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+  anonymousId: string;
+  userId: string | null;
+  userLabel: string;
+  username: string | null;
+  email: string | null;
+  sessionId: string;
+};
+
+export async function fetchAdminTraffic(range?: {
+  from?: string;
+  to?: string;
+}) {
+  const sp = new URLSearchParams();
+  if (range?.from) sp.set("from", range.from);
+  if (range?.to) sp.set("to", range.to);
+  const qs = sp.toString();
+  return adminFetch<{
+    range: { from: string; to: string };
+    summary: {
+      pageViews: number;
+      sessions: number;
+      uniqueVisitorsApprox: number;
+    };
+    topPages: Array<{ path: string | null; views: number }>;
+    activity: AdminTrafficActivityRow[];
+    limitations: string[];
+  }>(`/admin/analytics/traffic${qs ? `?${qs}` : ""}`);
 }
 
 export type AdminCoupon = {
@@ -688,4 +916,142 @@ export function formatDateFa(iso: string): string {
   } catch {
     return iso;
   }
+}
+
+export type AdminInstructorOption = {
+  id: string;
+  publicName: string;
+  commissionBps: number;
+};
+
+export type AdminInstructorListItem = {
+  id: string;
+  publicName: string;
+  status: string;
+  commissionBps: number;
+  publicProfileVisible: boolean;
+  createdAt: string;
+  user: {
+    id: string;
+    phone: string | null;
+    email: string | null;
+    displayName: string | null;
+    username: string;
+    role: string;
+  };
+  wallet: {
+    availableToman: string | number;
+    pendingToman: string | number;
+    reservedToman: string | number;
+    withdrawnToman: string | number;
+    lifetimeEarnedToman: string | number;
+  } | null;
+  _count: { courses: number; withdrawals: number };
+};
+
+export async function fetchAdminInstructors(q?: string) {
+  const qs = q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
+  return adminFetch<{ items: AdminInstructorListItem[] }>(
+    `/admin/instructors${qs}`,
+  );
+}
+
+export async function fetchAdminInstructorOptions() {
+  return adminFetch<AdminInstructorOption[]>("/admin/instructors/options");
+}
+
+export async function fetchAdminInstructor(id: string) {
+  return adminFetch<Record<string, unknown>>(
+    `/admin/instructors/${encodeURIComponent(id)}`,
+  );
+}
+
+export async function fetchInstructorSessionQueue() {
+  return adminFetch<{
+    items: Array<{
+      id: string;
+      title: string;
+      reviewStatus: string;
+      submittedAt: string | null;
+      course: { id: string; slug: string; title: string };
+      submittedByProfile: { id: string; publicName: string } | null;
+    }>;
+  }>("/admin/instructor-sessions");
+}
+
+export type VodOpsOverview = {
+  generatedAt: string;
+  components: Array<{
+    id: string;
+    label: string;
+    status: "healthy" | "degraded" | "unavailable" | "unknown";
+    detail: string;
+    checkedAt: string;
+    latencyMs?: number | null;
+  }>;
+  alerts: Array<{
+    id: string;
+    alertKey: string;
+    title: string;
+    severity: string;
+    status: string;
+    triggerCondition: string;
+    explanation: string;
+    recommendedAction: string;
+    windowMinutes: number;
+    hitCount: number;
+    lastSeenAt: string;
+  }>;
+  telemetry: { emitFailures: number; redisCountersHealthy: boolean };
+  playback: {
+    success1h: number;
+    fail1h: number;
+    denied1h: number;
+    failureRate1h: number;
+    outcome24h: Record<string, number>;
+    activeSessions: number;
+  };
+  progress: { rows: number; completed: number };
+  pipeline: {
+    assetsByStatus: Array<{ status: string; count: number }>;
+    jobsByStatus: Array<{ status: string; count: number }>;
+    readyForReview: number;
+    lastSuccessfulJob: { id: string; finishedAt: string | null; videoAssetId: string } | null;
+    lastFailedJob: {
+      id: string;
+      finishedAt: string | null;
+      lastError: string | null;
+      videoAssetId: string;
+    } | null;
+    stuckRunning: Array<{ id: string; videoAssetId: string; startedAt: string | null; attempts: number }>;
+    recentJobs: Array<Record<string, unknown>>;
+    failedJobs: Array<Record<string, unknown>>;
+  };
+  lessonsByProvider: Array<{ provider: string; count: number }>;
+  queue: {
+    available: boolean;
+    waiting: number;
+    active: number;
+    completed: number;
+    failed: number;
+    delayed: number;
+  };
+};
+
+export async function fetchAdminVodOpsOverview() {
+  return adminFetch<VodOpsOverview>("/admin/vod-ops/overview");
+}
+
+export async function fetchAdminVodOpsEvents(qs = "") {
+  return adminFetch<{
+    range: { from: string; to: string };
+    items: Array<Record<string, unknown>>;
+    nextCursor: string | null;
+  }>(`/admin/vod-ops/events${qs}`);
+}
+
+export async function fetchAdminVodOpsCourse(idOrSlug: string) {
+  return adminFetch<Record<string, unknown>>(
+    `/admin/vod-ops/courses/${encodeURIComponent(idOrSlug)}`,
+  );
 }

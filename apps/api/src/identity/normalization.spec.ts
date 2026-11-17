@@ -1,17 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  classifyIdentifier,
-  isValidEmail,
   isValidPhone,
-  isValidUsername,
-  normalizeEmail,
+  normalizeDigits,
   normalizePhone,
-  normalizeUsername,
 } from "./normalization";
 
-describe("normalizeEmail", () => {
-  it("trims and lowercases", () => {
-    expect(normalizeEmail("  Sara@Example.COM ")).toBe("sara@example.com");
+describe("normalizeDigits", () => {
+  it("converts Persian and Arabic numerals to ASCII", () => {
+    expect(normalizeDigits("۰۰۴۲۸۱")).toBe("004281");
+    expect(normalizeDigits("٠٠٤٢٨١")).toBe("004281");
   });
 });
 
@@ -26,50 +23,14 @@ describe("normalizePhone", () => {
     expect(normalizePhone("989121234567")).toBe("09121234567");
   });
 
+  it("normalizes Persian and Arabic numerals", () => {
+    expect(normalizePhone("۰۹۱۲۱۲۳۴۵۶۷")).toBe("09121234567");
+    expect(normalizePhone("٠٩١٢١٢٣٤٥٦٧")).toBe("09121234567");
+  });
+
   it("rejects invalid lengths", () => {
     expect(normalizePhone("091212345")).toBeNull();
     expect(normalizePhone("02188776655")).toBeNull();
     expect(isValidPhone("not-a-phone")).toBe(false);
-  });
-});
-
-describe("normalizeUsername", () => {
-  it("lowercases for uniqueness key", () => {
-    expect(normalizeUsername("Sara_Dev")).toBe("sara_dev");
-  });
-
-  it("validates shape", () => {
-    expect(isValidUsername("ab")).toBe(false);
-    expect(isValidUsername("1abc")).toBe(false);
-    expect(isValidUsername("sara_dev")).toBe(true);
-  });
-});
-
-describe("classifyIdentifier", () => {
-  it("detects email", () => {
-    expect(classifyIdentifier("User@Site.ir")).toEqual({
-      kind: "email",
-      normalized: "user@site.ir",
-    });
-  });
-
-  it("detects phone", () => {
-    expect(classifyIdentifier("+989121234567")).toEqual({
-      kind: "phone",
-      normalized: "09121234567",
-    });
-  });
-
-  it("detects username", () => {
-    expect(classifyIdentifier("Niloofar")).toEqual({
-      kind: "username",
-      normalized: "niloofar",
-    });
-  });
-
-  it("rejects empty / invalid", () => {
-    expect(classifyIdentifier("")).toBeNull();
-    expect(classifyIdentifier("bad@@")).toBeNull();
-    expect(isValidEmail("nope")).toBe(false);
   });
 });

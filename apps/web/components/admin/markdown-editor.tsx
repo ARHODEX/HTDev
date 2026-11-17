@@ -1,13 +1,26 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useId, useMemo, type ReactElement } from "react";
+import {
+  useCallback,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactElement,
+} from "react";
 import {
   commands,
   type ICommand,
   type TextAreaTextApi,
 } from "@uiw/react-md-editor";
 import { ArticleBody } from "../article-body";
+import {
+  EditorMediaPicker,
+  type EditorMediaKind,
+} from "./editor-media-picker";
+import { MarkdownMediaTextarea } from "./markdown-media-textarea";
 import "@uiw/react-md-editor/markdown-editor.css";
 import "@uiw/react-markdown-preview/markdown.css";
 
@@ -35,19 +48,28 @@ function insertSnippet(api: TextAreaTextApi, snippet: string) {
   api.replaceSelection(snippet);
 }
 
-function zharfaVideo(): ICommand {
-  return {
-    name: "zharfa-video",
-    keyCommand: "zharfa-video",
-    buttonProps: { "aria-label": "ویدیو", title: "ویدیو" },
-    icon: labelIcon("ویدیو"),
-    execute: (_state, api) => {
-      const src = window.prompt("مسیر یا نشانی ویدیو", "/media/intro.mp4");
-      if (!src) return;
-      const caption = window.prompt("عنوان ویدیو", "ویدیو") ?? "ویدیو";
-      insertSnippet(api, `!video[${caption}](${src.trim()})`);
-    },
-  };
+function insertAtTextarea(
+  textarea: HTMLTextAreaElement,
+  value: string,
+  snippet: string,
+  onChange: (next: string) => void,
+) {
+  const start = textarea.selectionStart ?? value.length;
+  const end = textarea.selectionEnd ?? value.length;
+  const next = `${value.slice(0, start)}${snippet}${value.slice(end)}`;
+  onChange(next);
+  requestAnimationFrame(() => {
+    textarea.focus();
+    const pos = start + snippet.length;
+    textarea.setSelectionRange(pos, pos);
+  });
+}
+
+function mediaSnippet(kind: EditorMediaKind, url: string, alt: string) {
+  if (kind === "video") {
+    return `\n!video[${alt}](${url})\n`;
+  }
+  return `\n![${alt}](${url})\n`;
 }
 
 function zharfaFaq(): ICommand {
@@ -85,7 +107,31 @@ const BASIC_NAMES = new Set([
   "quote",
 ]);
 
-function buildCommands(variant: "full" | "basic"): ICommand[] {
+type MediaOpeners = {
+  openImage: (api: TextAreaTextApi) => void;
+  openVideo: (api: TextAreaTextApi) => void;
+};
+
+function buildCommands(
+  variant: "full" | "basic",
+  media: MediaOpeners,
+): ICommand[] {
+  const imageCmd: ICommand = {
+    name: "zharfa-image",
+    keyCommand: "zharfa-image",
+    buttonProps: { "aria-label": "عکس", title: "درج تصویر" },
+    icon: commands.image.icon ?? labelIcon("عکس"),
+    execute: (_state, api) => media.openImage(api),
+  };
+
+  const videoCmd: ICommand = {
+    name: "zharfa-video",
+    keyCommand: "zharfa-video",
+    buttonProps: { "aria-label": "ویدیو", title: "درج ویدیو" },
+    icon: labelIcon("ویدیو"),
+    execute: (_state, api) => media.openVideo(api),
+  };
+
   const base = [
     withFa(commands.bold, "بولد"),
     withFa(commands.italic, "ایتالیک"),
@@ -107,20 +153,17 @@ function buildCommands(variant: "full" | "basic"): ICommand[] {
     withFa(commands.checkedListCommand, "چک‌لیست"),
     commands.divider,
     withFa(commands.table, "جدول"),
-    withFa(commands.image, "عکس"),
+    imageCmd,
   ];
 
   if (variant === "basic") {
-    return base.filter((cmd) => !cmd.name || BASIC_NAMES.has(cmd.name));
+    return [
+      ...base.filter((cmd) => !cmd.name || BASIC_NAMES.has(cmd.name)),
+      imageCmd,
+    ];
   }
 
-  return [
-    ...base,
-    commands.divider,
-    zharfaVideo(),
-    zharfaFaq(),
-    zharfaCourse(),
-  ];
+  return [...base, commands.divider, videoCmd, zharfaFaq(), zharfaCourse()];
 }
 
 const EXTRA_COMMANDS: ICommand[] = [
@@ -160,8 +203,63 @@ export function MarkdownEditor({
 }) {
   const autoId = useId();
   const fieldId = id ?? autoId;
-  const toolbar = useMemo(() => buildCommands(variant), [variant]);
+  const apiRef = useRef<TextAreaTextApi | null>(null);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const [pickerKind, setPickerKind] = useState<EditorMediaKind | null>(null);
   const height = Math.max(280, rows * 22);
+
+  const openImage = useCallback((api: TextAreaTextApi) => {
+    apiRef.current = api;
+    setPickerKind("image");
+  }, []);
+
+  const openVideo = useCallback((api: TextAreaTextApi) => {
+    apiRef.current = api;
+    setPickerKind("video");
+  }, []);
+
+  const toolbar = useMemo(
+    () => buildCommands(variant, { openImage, openVideo }),
+    [variant, openImage, openVideo],
+  );
+
+  function applyMedia(kind: EditorMediaKind, url: string, alt: string) {
+    const snippet = mediaSnippet(kind, url, alt);
+    if (apiRef.current) {
+      insertSnippet(apiRef.current, snippet);
+      apiRef.current = null;
+      return;
+    }
+    const textarea = document.getElementById(fieldId) as HTMLTextAreaElement | null;
+    if (textarea) {
+      insertAtTextarea(textarea, valueRef.current, snippet, onChange);
+      return;
+    }
+    onChange(`${valueRef.current}${snippet}`);
+  }
+
+  async function uploadClipboardOrDrop(file: File) {
+    const isVideo = file.type.startsWith("video/");
+    const isImage = file.type.startsWith("image/");
+    if (!isImage && !(variant === "full" && isVideo)) return false;
+
+    const kind: EditorMediaKind = isVideo ? "video" : "image";
+    const body = new FormData();
+    body.set("file", file);
+    const endpoint =
+      kind === "video"
+        ? "/api/admin/uploads/lesson-video"
+        : "/api/admin/uploads/image";
+    const res = await fetch(endpoint, { method: "POST", body });
+    const data = (await res.json()) as { url?: string; message?: string };
+    if (!res.ok || !data.url) {
+      window.alert(data.message || "بارگذاری رسانه ناموفق بود.");
+      return true;
+    }
+    applyMedia(kind, data.url, kind === "video" ? "ویدیو" : "تصویر");
+    return true;
+  }
 
   return (
     <div className="md-editor z-field editor-form__wide">
@@ -187,8 +285,27 @@ export function MarkdownEditor({
             minLength,
             maxLength,
             "aria-label": label,
+            onPaste: (event) => {
+              const file = event.clipboardData?.files?.[0];
+              if (!file) return;
+              event.preventDefault();
+              void uploadClipboardOrDrop(file);
+            },
+            onDrop: (event) => {
+              const file = event.dataTransfer?.files?.[0];
+              if (!file) return;
+              event.preventDefault();
+              void uploadClipboardOrDrop(file);
+            },
           }}
           components={{
+            textarea: (textareaProps) => (
+              <MarkdownMediaTextarea
+                {...(textareaProps as ComponentProps<
+                  typeof MarkdownMediaTextarea
+                >)}
+              />
+            ),
             preview: (source) => (
               <div className="md-editor__preview reading">
                 <ArticleBody body={source} />
@@ -197,7 +314,27 @@ export function MarkdownEditor({
           }}
         />
       </div>
-      {hint ? <span className="z-field__hint">{hint}</span> : null}
+      {hint ? (
+        <span className="z-field__hint">{hint}</span>
+      ) : (
+        <span className="z-field__hint">
+          برای تصویر/ویدیو از دکمهٔ نوار ابزار استفاده کنید، یا فایل را در متن
+          رها/پیست کنید. پیش‌نمایش رسانه داخل خود متن و در ستون زنده دیده می‌شود.
+        </span>
+      )}
+
+      <EditorMediaPicker
+        open={pickerKind != null}
+        kind={pickerKind ?? "image"}
+        onClose={() => {
+          setPickerKind(null);
+          apiRef.current = null;
+        }}
+        onInsert={({ url, alt }) => {
+          if (!pickerKind) return;
+          applyMedia(pickerKind, url, alt);
+        }}
+      />
     </div>
   );
 }

@@ -24,6 +24,9 @@ export function buildPageMetadata(input: {
   publishedTime?: string | null;
   modifiedTime?: string | null;
   authors?: string[];
+  keywords?: string[];
+  section?: string | null;
+  tags?: string[];
 }): Metadata {
   const url = absoluteUrl(input.path);
   const image = input.imagePath
@@ -34,14 +37,30 @@ export function buildPageMetadata(input: {
   const description =
     input.description.trim() || siteMetadataBase.description;
   const isArticle = input.kind === "article";
+  const keywords =
+    input.keywords && input.keywords.length > 0
+      ? input.keywords
+      : undefined;
 
   return {
     title: input.title,
     description,
+    keywords,
+    category: input.section ?? undefined,
     alternates: input.noIndex ? undefined : { canonical: url },
     robots: input.noIndex
       ? { index: false, follow: false, nocache: true }
-      : { index: true, follow: true },
+      : {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            "max-image-preview": "large",
+            "max-snippet": -1,
+            "max-video-preview": -1,
+          },
+        },
     authors: (
       input.authors ??
       (isArticle && SHOW_INSTRUCTOR_NAME ? [INSTRUCTOR_NAME] : undefined)
@@ -61,7 +80,9 @@ export function buildPageMetadata(input: {
               input.modifiedTime ?? input.publishedTime ?? undefined,
             authors:
               input.authors ??
-              (SHOW_INSTRUCTOR_NAME ? [INSTRUCTOR_NAME] : undefined),
+              (SHOW_INSTRUCTOR_NAME ? [INSTRUCTOR_NAME] : ["DXCode"]),
+            section: input.section ?? "مقالات",
+            tags: input.tags ?? keywords,
           }
         : {}),
     },

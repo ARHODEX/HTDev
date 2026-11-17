@@ -15,11 +15,15 @@ export type PublicUser = {
   phoneVerified: boolean;
 };
 
+export function publicEmail(email: string): string {
+  return email.endsWith("@mobile.invalid") ? "" : email;
+}
+
 export function toPublicUser(user: User): PublicUser {
   return {
     id: user.id,
     username: user.username,
-    email: user.email,
+    email: publicEmail(user.email),
     phone: user.phone,
     displayName: user.displayName,
     telegramHandle: user.telegramHandle,

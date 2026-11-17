@@ -13,6 +13,7 @@ import {
 import type { Response } from "express";
 import { PaymentProvider } from "@zharfa/database";
 import { AuthGuard, type AuthedRequest } from "../identity/auth.guard";
+import { publicEmail } from "../identity/public-user";
 import { CommerceService } from "./commerce.service";
 import { StartCheckoutDto, ValidateCouponDto } from "./dto/checkout.dto";
 import { UpdateGatewaySettingDto } from "./dto/gateway-settings.dto";
@@ -43,7 +44,7 @@ export class CommerceController {
       courseSlug: body.courseSlug,
       couponCode: body.couponCode,
       provider: body.provider,
-      email: req.user!.email,
+      email: publicEmail(req.user!.email) || undefined,
       phone: req.user!.phone,
     });
   }

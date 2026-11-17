@@ -17,7 +17,12 @@ export default async function AdminJournalPage() {
             نوشته‌های آموزشی عمومی. فقط موارد منتشرشده در سایت دیده می‌شوند.
           </p>
         </div>
-        <Button href="/admin/journal/new">مقاله جدید</Button>
+        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+          <Button href="/admin/journal/automation" variant="secondary">
+            اتوماسیون هفتگی
+          </Button>
+          <Button href="/admin/journal/new">مقاله جدید</Button>
+        </div>
       </header>
       {!articles ? (
         <Notice tone="error" title="خطا">

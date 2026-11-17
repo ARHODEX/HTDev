@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Badge, Button, Notice } from "@zharfa/ui";
-import {
-  DisinabBadge,
-  DisinabPlate,
-  DisinabStatus,
-} from "../../../components/disinab";
+import { DisinabPlate } from "../../../components/disinab";
 import { TrackOverviewCards } from "../../../components/course-track-timeline";
 import { IdCard } from "../../../components/id-card";
 import { LicenseKey } from "../../../components/license-key";
@@ -50,10 +46,16 @@ export default async function DashboardPage() {
     ownedCourseSlugs(),
   ]);
   const licenses = access?.items ?? [];
+  const freeEnrollments = access?.freeEnrollments ?? [];
+  /** SpotPlayer license course ids — avoid duplicating FREE rows that also have a license. */
+  const licensedCourseIds = new Set(licenses.map((lic) => lic.courseId));
+  const freeOnly = freeEnrollments.filter(
+    (row) => !licensedCourseIds.has(row.courseId),
+  );
+  const hasCourses = licenses.length > 0 || freeOnly.length > 0;
   const tracks = SHOW_TRACK_STACK
     ? await fetchMyRelevantTracks(owned)
     : [];
-  const playerUrl = access?.instructions?.siteUrl ?? "https://spotplayer.ir/";
 
   return (
     <div className="folio salon-main disinab-folio">
@@ -96,16 +98,55 @@ export default async function DashboardPage() {
           <header className="disinab-folio__head">
             <h2 id="folio-courses">دوره‌ها</h2>
             <p className="disinab__line">
-              ثبت‌نام دوره و وضعیت صدور لایسنس را جداگانه ببینید.
+              پخش داخل سایت از ثبت‌نام است؛ دوره‌های اسپات‌پلیر برای هر دانشجو
+              لایسنس جدا از API می‌گیرند.
             </p>
           </header>
-          {licenses.length === 0 ? (
+          {!hasCourses ? (
             <Notice tone="information" title="هنوز دوره‌ای در حساب نیست">
               پس از ثبت‌نام در دورهٔ رایگان یا خرید تأییدشده، دوره اینجا دیده می‌شود.{" "}
               <Link href="/courses">مرور دوره‌ها</Link>
             </Notice>
           ) : (
             <div className="access-list access-list--rows disinab-folio__rows-list">
+              {freeOnly.map((row) => {
+                const title = row.course?.title ?? row.courseId;
+                const href = row.course?.slug
+                  ? `/courses/${row.course.slug}`
+                  : null;
+                return (
+                  <article
+                    key={`free-${row.id}`}
+                    className={
+                      "access-card disinab-folio__card disinab-folio__card--row" +
+                      (row.course?.coverAsset ? "" : " is-plain")
+                    }
+                  >
+                    {row.course?.coverAsset ? (
+                      href ? (
+                        <Link href={href} className="access-card__cover">
+                          <img src={row.course.coverAsset} alt="" />
+                        </Link>
+                      ) : (
+                        <div className="access-card__cover">
+                          <img src={row.course.coverAsset} alt="" />
+                        </div>
+                      )
+                    ) : null}
+                    <div className="access-card__body">
+                      <div className="access-card__head">
+                        <h3>
+                          {href ? <Link href={href}>{title}</Link> : title}
+                        </h3>
+                        <Badge status="success">دانشجوی دوره</Badge>
+                      </div>
+                      <p className="access-card__meta">
+                        دوره رایگان · پخش داخل سایت
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
               {licenses.map((lic) => {
                 const title = lic.course?.title ?? lic.courseId;
                 const href = lic.course?.slug
@@ -141,9 +182,10 @@ export default async function DashboardPage() {
                         {lic.accessSource === "FREE_COURSE"
                           ? "دوره رایگان"
                           : "سفارش پرداخت‌شده"}
-                        {" · "}
-                        {"صدور لایسنس: "}
-                        {licenseProvisioningLabel(lic.status)}
+                        {" · اسپات‌پلیر · "}
+                        {lic.status === "SUCCEEDED" && lic.licenseKey
+                          ? "لایسنس صادر شد"
+                          : `صدور لایسنس: ${licenseProvisioningLabel(lic.status)}`}
                       </p>
                       {lic.status === "SUCCEEDED" && lic.licenseKey ? (
                         <LicenseKey id={lic.id} value={lic.licenseKey} />
@@ -154,30 +196,6 @@ export default async function DashboardPage() {
               })}
             </div>
           )}
-        </DisinabPlate>
-
-        <DisinabPlate
-          className="disinab-folio__panel"
-          aria-labelledby="folio-player"
-        >
-          <header className="disinab-folio__head">
-            <h2 id="folio-player">دانلود اسپات‌پلیر</h2>
-            <p className="disinab__line">
-              برای مشاهدهٔ ویدیوهای دارای لایسنس، اسپات‌پلیر را نصب کنید.
-            </p>
-          </header>
-          <div className="disinab-folio__player">
-            <DisinabBadge tone="live">آمادهٔ دانلود</DisinabBadge>
-            <a
-              className="folio-download disinab-folio__download"
-              href={playerUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              دانلود اسپات‌پلیر
-            </a>
-            <DisinabStatus host="spotplayer.ir" />
-          </div>
         </DisinabPlate>
 
         <DisinabPlate

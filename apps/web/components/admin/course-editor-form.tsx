@@ -1,18 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useMemo, useState, type ReactNode } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
 import { authFetch } from "../../lib/api-client";
 import { AssetImageField } from "./asset-image-field";
 import { MarkdownEditor } from "./markdown-editor";
 import { SeoAssistantPanel } from "./seo-assistant-panel";
-import {
-  TopicMultiSelect,
-  type TopicOption,
-} from "./topic-multi-select";
+import { TopicMultiSelect, type TopicOption } from "./topic-multi-select";
 
 type CategoryOption = { id: string; title: string };
+type InstructorOption = { id: string; publicName: string; commissionBps: number };
 
 export type CourseEditorInitial = {
   slug: string;
@@ -20,6 +18,7 @@ export type CourseEditorInitial = {
   summary: string;
   description: string;
   instructorName: string;
+  instructorProfileId: string;
   showInstructor: boolean;
   categoryId: string;
   publicationStatus: string;
@@ -47,6 +46,7 @@ const EMPTY: CourseEditorInitial = {
   summary: "",
   description: "",
   instructorName: "",
+  instructorProfileId: "",
   showInstructor: false,
   categoryId: "",
   publicationStatus: "DRAFT",
@@ -70,16 +70,55 @@ const EMPTY: CourseEditorInitial = {
 
 const MAX_VIDEO_BYTES = 150 * 1024 * 1024;
 
+function SectionPlate({
+  id,
+  tab,
+  index,
+  title,
+  hint,
+  children,
+}: {
+  id: string;
+  tab: string;
+  index: string;
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      data-tab-panel={tab}
+      className="editor-form__section admin-course-workspace__plate"
+      role="tabpanel"
+      aria-labelledby={`${id}-heading`}
+    >
+      <header className="admin-course-workspace__plate-head">
+        <span className="admin-course-workspace__index" aria-hidden>
+          {index}
+        </span>
+        <div>
+          <h2 id={`${id}-heading`}>{title}</h2>
+          <p>{hint}</p>
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+}
+
 export function CourseEditorForm({
   courseId,
   initial,
   categories,
   topicOptions = [],
+  instructorOptions = [],
 }: {
   courseId?: string;
   initial?: Partial<CourseEditorInitial>;
   categories: CategoryOption[];
   topicOptions?: TopicOption[];
+  instructorOptions?: InstructorOption[];
 }) {
   const router = useRouter();
   const [values, setValues] = useState<CourseEditorInitial>({
@@ -117,6 +156,11 @@ export function CourseEditorForm({
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    const selectedProfile = instructorOptions.find(
+      (p) => p.id === values.instructorProfileId,
+    );
+    const instructorRaw =
+      selectedProfile?.publicName.trim() || values.instructorName.trim();
     const offerKind = values.offerKind;
     const priceToman = Number(values.priceToman || 0);
     const compareRaw = values.compareAtToman.trim();
@@ -126,8 +170,8 @@ export function CourseEditorForm({
       title: values.title.trim(),
       summary: values.summary.trim() || null,
       description: values.description.trim() || null,
-      instructorName: values.instructorName.trim() || null,
-      showInstructor: values.showInstructor,
+      instructorName: instructorRaw || null,
+      showInstructor: Boolean(instructorRaw && values.showInstructor),
       categoryId: values.categoryId || null,
       publicationStatus: values.publicationStatus,
       offerKind,
@@ -157,6 +201,17 @@ export function CourseEditorForm({
           body: JSON.stringify(body),
         },
       );
+      if (selectedProfile) {
+        await authFetch("/api/admin/instructors/assignments", {
+          method: "POST",
+          body: JSON.stringify({
+            courseId: saved.id,
+            instructorProfileId: selectedProfile.id,
+            isPrimary: true,
+            syncDisplayName: true,
+          }),
+        });
+      }
       router.push(`/admin/courses/${saved.id}`);
       router.refresh();
     } catch (err) {
@@ -184,64 +239,105 @@ export function CourseEditorForm({
   }
 
   return (
-    <form className="editor-form" onSubmit={onSubmit}>
+    <form className="editor-form admin-course-workspace__form" onSubmit={onSubmit}>
       {error ? (
         <Notice tone="error" title="ذخیره نشد">
           {error}
         </Notice>
       ) : null}
+
       <div className="editor-form__sections">
-        <section className="editor-form__section" aria-labelledby="course-content-heading">
-          <header className="editor-form__section-head">
-            <h2 id="course-content-heading">محتوای دوره</h2>
-            <p>عنوان و توضیحاتی که در صفحهٔ عمومی دوره نمایش داده می‌شوند.</p>
-          </header>
-          <div className="editor-form__grid">
-            <Field
-              id="course-title"
-              name="title"
-              label="عنوان"
-              value={values.title}
-              onChange={(e) => patch({ title: e.target.value })}
-              required
-            />
-            <Field
-              id="course-slug"
-              name="slug"
-              label="اسلاگ"
-              mono
-              dir="ltr"
-              value={values.slug}
-              onChange={(e) => patch({ slug: e.target.value })}
-              required
-            />
-            <Field
-              id="course-summary"
-              name="summary"
-              label="خلاصه"
-              value={values.summary}
-              onChange={(e) => patch({ summary: e.target.value })}
-            />
-            <div className="editor-form__wide editor-form__grid">
+        <SectionPlate
+          id="course-section-content"
+          tab="content"
+          index="۰۱"
+          title="محتوای دوره"
+          hint="عنوان، خلاصه و توضیحی که در صفحهٔ عمومی دوره دیده می‌شود."
+        >
+          <div className="admin-course-workspace__block">
+            <p className="admin-course-workspace__block-label">هویت</p>
+            <div className="editor-form__grid">
               <Field
-                id="course-instructor"
-                name="instructorName"
-                label="مدرس دوره"
-                value={values.instructorName}
-                onChange={(e) => patch({ instructorName: e.target.value })}
-                maxLength={120}
-                placeholder="نام مدرس"
+                id="course-title"
+                name="title"
+                label="عنوان"
+                value={values.title}
+                onChange={(e) => patch({ title: e.target.value })}
+                required
               />
+              <Field
+                id="course-slug"
+                name="slug"
+                label="اسلاگ"
+                mono
+                dir="ltr"
+                value={values.slug}
+                onChange={(e) => patch({ slug: e.target.value })}
+                required
+              />
+              <Field
+                id="course-summary"
+                name="summary"
+                label="خلاصه"
+                className="editor-form__wide"
+                value={values.summary}
+                onChange={(e) => patch({ summary: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="admin-course-workspace__block">
+            <p className="admin-course-workspace__block-label">مدرس</p>
+            <div className="admin-course-workspace__instructor">
+              <label className="z-field" htmlFor="course-instructor">
+                <span className="z-field__label">مدرس اختصاص‌یافته</span>
+                <select
+                  id="course-instructor"
+                  className="z-field__control"
+                  name="instructorProfileId"
+                  value={values.instructorProfileId}
+                  onChange={(e) => {
+                    const profile = instructorOptions.find(
+                      (p) => p.id === e.target.value,
+                    );
+                    patch({
+                      instructorProfileId: e.target.value,
+                      instructorName: profile?.publicName ?? "",
+                      showInstructor: e.target.value
+                        ? values.showInstructor
+                        : false,
+                    });
+                  }}
+                >
+                  <option value="">بدون مدرس (کل مبلغ به پلتفرم)</option>
+                  {instructorOptions.map((instructor) => (
+                    <option key={instructor.id} value={instructor.id}>
+                      {instructor.publicName} (
+                      {(instructor.commissionBps / 100).toFixed(0)}%)
+                    </option>
+                  ))}
+                  {!values.instructorProfileId && values.instructorName ? (
+                    <option value="">
+                      {values.instructorName} (فقط نمایش — پروفایل وصل نیست)
+                    </option>
+                  ) : null}
+                </select>
+              </label>
               <label className="editor-check">
                 <input
                   type="checkbox"
                   name="showInstructor"
                   checked={values.showInstructor}
+                  disabled={!values.instructorProfileId && !values.instructorName}
                   onChange={(e) => patch({ showInstructor: e.target.checked })}
                 />
-                <span>نام مدرس در صفحهٔ عمومی دوره نمایش داده شود</span>
+                <span>نمایش در صفحهٔ عمومی دوره</span>
               </label>
             </div>
+          </div>
+
+          <div className="admin-course-workspace__block">
+            <p className="admin-course-workspace__block-label">توضیح کامل</p>
             <MarkdownEditor
               id="course-description"
               name="description"
@@ -252,15 +348,258 @@ export function CourseEditorForm({
               onChange={(description) => patch({ description })}
             />
           </div>
-        </section>
+        </SectionPlate>
 
-        <details className="editor-form__section editor-form__section--secondary">
-          <summary className="editor-form__section-head">
-            <span>
-              <strong>تنظیمات SEO</strong>
-              <small>عنوان نتایج جستجو، توضیح متا و تحلیل بهینه‌سازی</small>
-            </span>
-          </summary>
+        <SectionPlate
+          id="course-section-taxonomy"
+          tab="taxonomy"
+          index="۰۲"
+          title="دسته‌بندی"
+          hint="دستهٔ تخت و موضوع‌های مستقل برای کشف دوره در کاتالوگ."
+        >
+          <div className="editor-form__grid">
+            <label className="z-field">
+              <span className="z-field__label">دسته</span>
+              <select
+                className="z-field__control"
+                name="categoryId"
+                value={values.categoryId}
+                onChange={(e) => patch({ categoryId: e.target.value })}
+              >
+                <option value="">بدون دسته</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="editor-form__wide">
+              <TopicMultiSelect
+                options={topicOptions}
+                value={values.topicIds}
+                onChange={(topicIds) => patch({ topicIds })}
+              />
+            </div>
+          </div>
+        </SectionPlate>
+
+        <SectionPlate
+          id="course-section-offer"
+          tab="offer"
+          index="۰۳"
+          title="انتشار و قیمت‌گذاری"
+          hint="وضعیت نمایش عمومی و شرایط خرید را جدا از محتوا نگه دارید."
+        >
+          <div className="admin-course-workspace__split">
+            <div className="admin-course-workspace__block">
+              <p className="admin-course-workspace__block-label">انتشار</p>
+              <div className="editor-form__grid admin-course-workspace__grid-compact">
+                <label className="z-field">
+                  <span className="z-field__label">وضعیت انتشار</span>
+                  <select
+                    className="z-field__control"
+                    name="publicationStatus"
+                    value={values.publicationStatus}
+                    onChange={(e) =>
+                      patch({ publicationStatus: e.target.value })
+                    }
+                  >
+                    <option value="DRAFT">پیش‌نویس</option>
+                    <option value="PUBLISHED">منتشرشده</option>
+                    <option value="UNPUBLISHED">برداشته‌شده</option>
+                    <option value="ARCHIVED">بایگانی</option>
+                  </select>
+                </label>
+                <label className="z-field">
+                  <span className="z-field__label">نوع پیشنهاد</span>
+                  <select
+                    className="z-field__control"
+                    name="offerKind"
+                    value={values.offerKind}
+                    onChange={(e) => patch({ offerKind: e.target.value })}
+                  >
+                    <option value="PAID">پولی</option>
+                    <option value="FREE">رایگان</option>
+                    <option value="PRE_SALE">پیش‌فروش</option>
+                    <option value="COMING_SOON">به‌زودی</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div className="admin-course-workspace__block">
+              <p className="admin-course-workspace__block-label">قیمت</p>
+              <div className="editor-form__grid admin-course-workspace__grid-compact">
+                <Field
+                  id="course-price"
+                  name="priceToman"
+                  label="قیمت (تومان)"
+                  type="number"
+                  min={0}
+                  value={values.priceToman}
+                  onChange={(e) => patch({ priceToman: e.target.value })}
+                />
+                <Field
+                  id="course-compare"
+                  name="compareAtToman"
+                  label="قیمت قبل از تخفیف"
+                  type="number"
+                  min={0}
+                  value={values.compareAtToman}
+                  onChange={(e) => patch({ compareAtToman: e.target.value })}
+                />
+              </div>
+            </div>
+          </div>
+        </SectionPlate>
+
+        <SectionPlate
+          id="course-section-details"
+          tab="details"
+          index="۰۴"
+          title="مشخصات دوره"
+          hint="سطح، مدت و ترتیب نمایش در فهرست دوره‌ها."
+        >
+          <div className="editor-form__grid">
+            <Field
+              id="course-level"
+              name="levelLabel"
+              label="سطح"
+              value={values.levelLabel}
+              onChange={(e) => patch({ levelLabel: e.target.value })}
+              placeholder="مقدماتی، میانی، پیشرفته"
+            />
+            <Field
+              id="course-hours"
+              name="durationHours"
+              label="مدت (ساعت)"
+              type="number"
+              min={0}
+              step="0.5"
+              value={values.durationHours}
+              onChange={(e) => patch({ durationHours: e.target.value })}
+            />
+            <Field
+              id="course-sort"
+              name="sortOrder"
+              label="ترتیب"
+              type="number"
+              value={values.sortOrder}
+              onChange={(e) => patch({ sortOrder: e.target.value })}
+            />
+          </div>
+        </SectionPlate>
+
+        <SectionPlate
+          id="course-section-media"
+          tab="media"
+          index="۰۵"
+          title="رسانه"
+          hint="جلد و ویدیوی معرفی برای هیرو صفحهٔ دوره."
+        >
+          <div className="admin-course-workspace__split">
+            <div className="admin-course-workspace__block">
+              <p className="admin-course-workspace__block-label">تصویر جلد</p>
+              <AssetImageField
+                id="course-cover"
+                name="coverAsset"
+                label="مسیر یا آپلود تصویر"
+                value={values.coverAsset}
+                placeholder="/artwork/courses/… یا آپلود"
+                disabled={loading}
+                onChange={(coverAsset) => patch({ coverAsset })}
+              />
+            </div>
+            <div className="admin-course-workspace__block">
+              <p className="admin-course-workspace__block-label">ویدیوی معرفی</p>
+              <div className="video-source">
+                <label className="z-field" htmlFor="course-preview">
+                  <span className="z-field__label">لینک ویدیو</span>
+                  <input
+                    id="course-preview"
+                    className="z-field__control"
+                    name="previewAsset"
+                    dir="ltr"
+                    value={values.previewAsset}
+                    placeholder="https://…/intro.mp4 یا /media/lessons/…"
+                    onChange={(e) => patch({ previewAsset: e.target.value })}
+                  />
+                </label>
+                <label className="video-source__file">
+                  <span>
+                    {videoBusy
+                      ? "در حال بارگذاری…"
+                      : "یا فایل mp4، webm یا ogg را بارگذاری کنید"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg"
+                    disabled={videoBusy || loading}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (!file) return;
+                      if (file.size <= 0 || file.size > MAX_VIDEO_BYTES) {
+                        setVideoNote(
+                          "حجم ویدیو باید کمتر از ۱۵۰ مگابایت باشد.",
+                        );
+                        return;
+                      }
+                      const body = new FormData();
+                      body.set("file", file);
+                      setVideoBusy(true);
+                      setVideoNote(null);
+                      void (async () => {
+                        try {
+                          const res = await fetch(
+                            "/api/admin/uploads/lesson-video",
+                            { method: "POST", body },
+                          );
+                          const data = (await res.json()) as {
+                            url?: string;
+                            message?: string;
+                          };
+                          if (!res.ok || !data.url) {
+                            throw new Error(
+                              data.message || "بارگذاری ویدیو ناموفق بود.",
+                            );
+                          }
+                          patch({ previewAsset: data.url });
+                          setVideoNote(
+                            "فایل بارگذاری شد. ذخیره دوره را بزنید تا روی هیرو بنشیند.",
+                          );
+                        } catch (err) {
+                          setVideoNote(
+                            err instanceof Error
+                              ? err.message
+                              : "بارگذاری ویدیو ناموفق بود.",
+                          );
+                        } finally {
+                          setVideoBusy(false);
+                        }
+                      })();
+                    }}
+                  />
+                </label>
+                {videoNote ? (
+                  <p className="admin-page__hint">{videoNote}</p>
+                ) : null}
+                <p className="admin-page__hint">
+                  اگر پر باشد، در صفحهٔ دوره به‌جای تصویر جلد پخش می‌شود؛ تصویر
+                  جلد به‌عنوان پوستر ویدیو می‌ماند.
+                </p>
+              </div>
+            </div>
+          </div>
+        </SectionPlate>
+
+        <SectionPlate
+          id="course-section-seo"
+          tab="seo"
+          index="۰۶"
+          title="تنظیمات SEO"
+          hint="عنوان نتایج جستجو، توضیح متا و تحلیل بهینه‌سازی."
+        >
           <div className="editor-seo-row">
             <fieldset className="editor-seo">
               <legend>اطلاعات موتور جستجو</legend>
@@ -316,227 +655,15 @@ export function CourseEditorForm({
               }}
             />
           </div>
-        </details>
+        </SectionPlate>
 
-        <section className="editor-form__section" aria-labelledby="course-categorization-heading">
-          <header className="editor-form__section-head">
-            <h2 id="course-categorization-heading">دسته‌بندی</h2>
-            <p>دسته و موضوع‌ها، پیدا کردن دوره را در کاتالوگ آسان می‌کنند.</p>
-          </header>
-          <div className="editor-form__grid">
-            <label className="z-field">
-              <span className="z-field__label">دسته</span>
-              <select
-                className="z-field__control"
-                name="categoryId"
-                value={values.categoryId}
-                onChange={(e) => patch({ categoryId: e.target.value })}
-              >
-                <option value="">بدون دسته</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="editor-form__wide">
-              <TopicMultiSelect
-                options={topicOptions}
-                value={values.topicIds}
-                onChange={(topicIds) => patch({ topicIds })}
-              />
-            </div>
-          </div>
-        </section>
-
-        <section className="editor-form__section" aria-labelledby="course-offer-heading">
-          <header className="editor-form__section-head">
-            <h2 id="course-offer-heading">انتشار و قیمت‌گذاری</h2>
-            <p>وضعیت نمایش و شرایط خرید دوره را تنظیم کنید.</p>
-          </header>
-          <div className="editor-form__grid">
-            <label className="z-field">
-              <span className="z-field__label">انتشار</span>
-              <select
-                className="z-field__control"
-                name="publicationStatus"
-                value={values.publicationStatus}
-                onChange={(e) => patch({ publicationStatus: e.target.value })}
-              >
-                <option value="DRAFT">پیش‌نویس</option>
-                <option value="PUBLISHED">منتشرشده</option>
-                <option value="UNPUBLISHED">برداشته‌شده</option>
-                <option value="ARCHIVED">بایگانی</option>
-              </select>
-            </label>
-            <label className="z-field">
-              <span className="z-field__label">نوع پیشنهاد</span>
-              <select
-                className="z-field__control"
-                name="offerKind"
-                value={values.offerKind}
-                onChange={(e) => patch({ offerKind: e.target.value })}
-              >
-                <option value="PAID">پولی</option>
-                <option value="FREE">رایگان</option>
-                <option value="PRE_SALE">پیش‌فروش</option>
-                <option value="COMING_SOON">به‌زودی</option>
-              </select>
-            </label>
-            <Field
-              id="course-price"
-              name="priceToman"
-              label="قیمت (تومان)"
-              type="number"
-              min={0}
-              value={values.priceToman}
-              onChange={(e) => patch({ priceToman: e.target.value })}
-            />
-            <Field
-              id="course-compare"
-              name="compareAtToman"
-              label="قیمت قبل از تخفیف"
-              type="number"
-              min={0}
-              value={values.compareAtToman}
-              onChange={(e) => patch({ compareAtToman: e.target.value })}
-            />
-          </div>
-        </section>
-
-        <section className="editor-form__section" aria-labelledby="course-details-heading">
-          <header className="editor-form__section-head">
-            <h2 id="course-details-heading">مشخصات دوره</h2>
-            <p>سطح، مدت و ترتیب نمایش دوره را مشخص کنید.</p>
-          </header>
-          <div className="editor-form__grid">
-            <Field
-              id="course-level"
-              name="levelLabel"
-              label="سطح"
-              value={values.levelLabel}
-              onChange={(e) => patch({ levelLabel: e.target.value })}
-              placeholder="مقدماتی، میانی، پیشرفته"
-            />
-            <Field
-              id="course-hours"
-              name="durationHours"
-              label="مدت (ساعت)"
-              type="number"
-              min={0}
-              step="0.5"
-              value={values.durationHours}
-              onChange={(e) => patch({ durationHours: e.target.value })}
-            />
-            <Field
-              id="course-sort"
-              name="sortOrder"
-              label="ترتیب"
-              type="number"
-              value={values.sortOrder}
-              onChange={(e) => patch({ sortOrder: e.target.value })}
-            />
-          </div>
-        </section>
-
-        <section className="editor-form__section" aria-labelledby="course-media-heading">
-          <header className="editor-form__section-head">
-            <h2 id="course-media-heading">رسانه</h2>
-            <p>تصویر جلد و ویدیوی معرفی در صفحهٔ عمومی دوره استفاده می‌شوند.</p>
-          </header>
-          <div className="editor-form__grid">
-            <AssetImageField
-              id="course-cover"
-              name="coverAsset"
-              label="تصویر جلد"
-              className="editor-form__wide"
-              value={values.coverAsset}
-              placeholder="/artwork/courses/… یا آپلود"
-              disabled={loading}
-              onChange={(coverAsset) => patch({ coverAsset })}
-            />
-            <div className="video-source editor-form__wide">
-              <label className="z-field" htmlFor="course-preview">
-                <span className="z-field__label">ویدیوی معرفی / پیش‌نمایش</span>
-                <input
-                  id="course-preview"
-                  className="z-field__control"
-                  name="previewAsset"
-                  dir="ltr"
-                  value={values.previewAsset}
-                  placeholder="https://…/intro.mp4 یا /media/lessons/…"
-                  onChange={(e) => patch({ previewAsset: e.target.value })}
-                />
-              </label>
-              <label className="video-source__file">
-                <span>
-                  {videoBusy
-                    ? "در حال بارگذاری…"
-                    : "یا فایل mp4، webm یا ogg را بارگذاری کنید"}
-                </span>
-                <input
-                  type="file"
-                  accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg"
-                  disabled={videoBusy || loading}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (!file) return;
-                    if (file.size <= 0 || file.size > MAX_VIDEO_BYTES) {
-                      setVideoNote("حجم ویدیو باید کمتر از ۱۵۰ مگابایت باشد.");
-                      return;
-                    }
-                    const body = new FormData();
-                    body.set("file", file);
-                    setVideoBusy(true);
-                    setVideoNote(null);
-                    void (async () => {
-                      try {
-                        const res = await fetch(
-                          "/api/admin/uploads/lesson-video",
-                          { method: "POST", body },
-                        );
-                        const data = (await res.json()) as {
-                          url?: string;
-                          message?: string;
-                        };
-                        if (!res.ok || !data.url) {
-                          throw new Error(
-                            data.message || "بارگذاری ویدیو ناموفق بود.",
-                          );
-                        }
-                        patch({ previewAsset: data.url });
-                        setVideoNote(
-                          "فایل بارگذاری شد. ذخیره دوره را بزنید تا روی هیرو بنشیند.",
-                        );
-                      } catch (err) {
-                        setVideoNote(
-                          err instanceof Error
-                            ? err.message
-                            : "بارگذاری ویدیو ناموفق بود.",
-                        );
-                      } finally {
-                        setVideoBusy(false);
-                      }
-                    })();
-                  }}
-                />
-              </label>
-              {videoNote ? <p className="admin-page__hint">{videoNote}</p> : null}
-              <p className="admin-page__hint">
-                اگر پر باشد، در صفحهٔ دوره به‌جای تصویر جلد پخش می‌شود؛ تصویر جلد به‌عنوان پوستر
-                ویدیو می‌ماند.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="editor-form__section" aria-labelledby="course-card-heading">
-          <header className="editor-form__section-head">
-            <h2 id="course-card-heading">نمایش کارت دوره</h2>
-            <p>نحوهٔ نمایش این دوره در بخش‌های منتخب سایت را کنترل کنید.</p>
-          </header>
+        <SectionPlate
+          id="course-section-card"
+          tab="seo"
+          index="۰۷"
+          title="نمایش کارت دوره"
+          hint="برچسب و نمودار کارت در بخش‌های منتخب سایت."
+        >
           <div className="editor-form__grid">
             <Field
               id="course-index"
@@ -567,9 +694,10 @@ export function CourseEditorForm({
               <span>نمایش در بخش ویژه صفحه اصلی</span>
             </label>
           </div>
-        </section>
+        </SectionPlate>
       </div>
-      <div className="editor-form__actions">
+
+      <div className="editor-form__actions admin-course-workspace__actions">
         <Button type="submit" loading={loading}>
           {courseId ? "ذخیره تغییرات" : "ایجاد دوره"}
         </Button>

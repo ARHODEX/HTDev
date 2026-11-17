@@ -28,6 +28,10 @@ import {
   maskSecret,
 } from "./credential-crypto";
 import {
+  shouldEnqueueSpotPlayerForCourse,
+  shouldEnqueueSpotPlayerForFreeCourse,
+} from "./free-access-policy";
+import {
   accessIdempotencyKey,
   canRetryProvisioning,
   shouldSkipProvisioning,
@@ -288,16 +292,33 @@ export class SpotPlayerService implements OnModuleDestroy {
   // ── Grant / queue ─────────────────────────────────────────────────────
 
   /**
-   * After verified payment — creates PENDING license (idempotent) and enqueues job.
+   * After verified payment — creates PENDING license (idempotent) and enqueues job
+   * only when the course has an enabled SpotPlayer mapping.
    * Does not invent keys. Payment status stays PAID regardless of provisioning.
+   * Each (user, course) gets its own provider license key when SpotPlayer is mapped.
    */
   async queueAfterPaidOrder(orderId: string): Promise<void> {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      include: { user: true },
+      include: {
+        user: true,
+        course: { include: { spotPlayerMapping: true } },
+      },
     });
     if (!order || order.status !== OrderStatus.PAID) {
       this.logger.warn(`queueAfterPaidOrder skipped — order not PAID (${orderId})`);
+      return;
+    }
+    const mapping = order.course?.spotPlayerMapping;
+    if (
+      !shouldEnqueueSpotPlayerForCourse({
+        mappingEnabled: Boolean(mapping?.enabled),
+        spotPlayerCourseId: mapping?.spotPlayerCourseId,
+      })
+    ) {
+      this.logger.log(
+        `queueAfterPaidOrder skipped SpotPlayer — no enabled mapping (${orderId})`,
+      );
       return;
     }
     await this.createAndEnqueue({
@@ -309,11 +330,13 @@ export class SpotPlayerService implements OnModuleDestroy {
   }
 
   /**
-   * Free course path: enroll + queue SpotPlayer without payment gateway.
+   * Free course path: always enroll for on-site / future DX_VOD entitlement.
+   * SpotPlayer queue runs only when an enabled course mapping exists.
    */
   async grantFreeAccess(userId: string, courseSlug: string) {
     const course = await this.prisma.course.findUnique({
       where: { slug: courseSlug },
+      include: { spotPlayerMapping: true },
     });
     if (
       !course ||
@@ -333,6 +356,22 @@ export class SpotPlayerService implements OnModuleDestroy {
       update: {},
     });
 
+    const enqueueSpot = shouldEnqueueSpotPlayerForFreeCourse({
+      mappingEnabled: Boolean(course.spotPlayerMapping?.enabled),
+      spotPlayerCourseId: course.spotPlayerMapping?.spotPlayerCourseId,
+    });
+
+    if (!enqueueSpot) {
+      return {
+        enrollment: true,
+        spotPlayerQueued: false,
+        license: null,
+        instructions: null,
+        note:
+          "ثبت‌نام رایگان انجام شد. پخش داخل سایت از entitlement ثبت‌نام است؛ اسپات‌پلیر برای این دوره فعال نیست.",
+      };
+    }
+
     const license = await this.createAndEnqueue({
       userId,
       courseId: course.id,
@@ -342,6 +381,7 @@ export class SpotPlayerService implements OnModuleDestroy {
 
     return {
       enrollment: true,
+      spotPlayerQueued: true,
       license: toPublicLicense({
         ...license,
         course: {
@@ -358,6 +398,25 @@ export class SpotPlayerService implements OnModuleDestroy {
           ? "لایسنس قبلاً صادر شده است."
           : "درخواست دسترسی در صف صدور لایسنس قرار گرفت — تا پاسخ واقعی اسپات‌پلیر وضعیت SUCCEEDED نمی‌شود.",
     };
+  }
+
+  /** Authz helper: enrolled in a published FREE course. */
+  async hasFreeEnrollment(userId: string, courseSlug: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { slug: courseSlug },
+      select: { id: true, offerKind: true, publicationStatus: true },
+    });
+    if (
+      !course ||
+      course.publicationStatus !== CoursePublicationStatus.PUBLISHED ||
+      course.offerKind !== CourseOfferKind.FREE
+    ) {
+      return false;
+    }
+    const row = await this.prisma.enrollment.findUnique({
+      where: { userId_courseId: { userId, courseId: course.id } },
+    });
+    return Boolean(row);
   }
 
   private async createAndEnqueue(input: {
@@ -709,9 +768,19 @@ export class SpotPlayerService implements OnModuleDestroy {
 
   // ── Student / admin reads ────────────────────────────────────────────
 
-  async listMyAccess(userId: string) {
-    const rows = await this.prisma.spotPlayerLicense.findMany({
-      where: { userId },
+  /**
+   * FREE on-site / DX_VOD entitlement axis — Enrollment rows for published FREE
+   * courses, including courses with no SpotPlayer mapping/license.
+   */
+  async listMyFreeEnrollments(userId: string) {
+    const rows = await this.prisma.enrollment.findMany({
+      where: {
+        userId,
+        course: {
+          offerKind: CourseOfferKind.FREE,
+          publicationStatus: CoursePublicationStatus.PUBLISHED,
+        },
+      },
       include: {
         course: {
           select: {
@@ -723,11 +792,40 @@ export class SpotPlayerService implements OnModuleDestroy {
           },
         },
       },
-      orderBy: { updatedAt: "desc" },
+      orderBy: { createdAt: "desc" },
     });
-    const config = await this.getPublicConfig();
+    return rows.map((row) => ({
+      id: row.id,
+      courseId: row.courseId,
+      course: row.course,
+      enrolledAt: row.createdAt.toISOString(),
+    }));
+  }
+
+  async listMyAccess(userId: string) {
+    const [rows, freeEnrollments, config] = await Promise.all([
+      this.prisma.spotPlayerLicense.findMany({
+        where: { userId },
+        include: {
+          course: {
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              coverAsset: true,
+              offerKind: true,
+            },
+          },
+        },
+        orderBy: { updatedAt: "desc" },
+      }),
+      this.listMyFreeEnrollments(userId),
+      this.getPublicConfig(),
+    ]);
     return {
       items: rows.map(toPublicLicense),
+      /** On-site FREE enrollments (may have zero SpotPlayer licenses). */
+      freeEnrollments,
       instructions: studentAccessInstructions(),
       integrationStatus: config.integrationStatus,
     };

@@ -6,6 +6,7 @@ import {
   Injectable,
   Logger,
   OnModuleDestroy,
+  ServiceUnavailableException,
   SetMetadata,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
@@ -91,18 +92,36 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
       "unknown";
     const key = `zharfa:rl:${bucketName}:${ip}`;
 
+    const isVodBucket = bucketName.startsWith("vod_");
+    const production = process.env.NODE_ENV === "production";
+
     if (this.redis && this.redisReady) {
       try {
         return await this.hitRedis(key);
       } catch (err) {
         this.logger.warn(
-          `Auth rate limit Redis error, memory fallback (${
+          `Auth rate limit Redis error (${
             err instanceof Error ? err.message : "error"
           })`,
         );
+        // VOD buckets in production: fail closed — no silent in-memory multi-instance claim.
+        if (production && isVodBucket) {
+          throw new ServiceUnavailableException(
+            "محدودکنندهٔ نرخ پخش در دسترس نیست.",
+          );
+        }
+        this.logger.warn(
+          `Auth rate limit: falling back to process-local memory (dev/non-VOD only)`,
+        );
       }
+    } else if (production && isVodBucket) {
+      // No shared Redis → refuse rather than pretend multi-instance safety.
+      throw new ServiceUnavailableException(
+        "محدودکنندهٔ نرخ پخش (Redis) پیکربندی نشده است.",
+      );
     }
 
+    // Process-local memory: development / non-VOD buckets only when Redis absent.
     return this.hitMemory(key);
   }
 

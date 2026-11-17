@@ -102,14 +102,25 @@ export function CurriculumEditor({ course }: { course: AdminCourseDraft }) {
   }
 
   return (
-    <section className="curriculum-editor" aria-labelledby="curriculum-editor-heading">
-      <header>
-        <h2 id="curriculum-editor-heading">سرفصل‌ها و جلسه‌ها</h2>
-        <p>
-          سرفصل برای همهٔ دوره‌ها نمایش داده می‌شود. اگر دوره روی اسپات‌پلیر باشد، ویدیوی اصلی
-          آنجا پخش می‌شود؛ فقط برای جلسه‌های «پیش‌نمایش» می‌توانید ویدیوی کوتاه روی سایت بگذارید.
-          برچسب پیش‌نمایش را از همین‌جا برای هر جلسه روشن یا خاموش کنید.
-        </p>
+    <section
+      id="course-section-curriculum"
+      data-tab-panel="curriculum"
+      className="curriculum-editor admin-course-workspace__plate"
+      role="tabpanel"
+      aria-labelledby="curriculum-editor-heading"
+    >
+      <header className="admin-course-workspace__plate-head">
+        <span className="admin-course-workspace__index" aria-hidden>
+          ۰۸
+        </span>
+        <div>
+          <h2 id="curriculum-editor-heading">سرفصل‌ها و جلسه‌ها</h2>
+          <p>
+            سرفصل برای همهٔ دوره‌ها نمایش داده می‌شود. اگر دوره روی اسپات‌پلیر باشد،
+            ویدیوی اصلی آنجا پخش می‌شود؛ فقط برای جلسه‌های «پیش‌نمایش» می‌توانید
+            ویدیوی کوتاه روی سایت بگذارید.
+          </p>
+        </div>
       </header>
       {error ? (
         <Notice tone="error" title="سرفصل ذخیره نشد">
@@ -204,6 +215,19 @@ export function CurriculumEditor({ course }: { course: AdminCourseDraft }) {
                               ? ` · ${lesson.durationMinutes.toLocaleString("fa-IR")} دقیقه`
                               : ""}
                             {lesson.videoAsset ? " · ویدیوی سایت" : " · بدون ویدیوی سایت"}
+                            {lesson.playbackProvider === "SPOTPLAYER"
+                              ? " · اسپات‌پلیر"
+                              : null}
+                            {lesson.playbackProvider === "DX_VOD"
+                              ? " · DX VOD"
+                              : null}
+                            {lesson.progressiveUnmigrated ||
+                            lesson.playbackProvider === "SITE_PROGRESSIVE" ? (
+                              <em className="curriculum-editor__preview-tag">
+                                {" "}
+                                progressive قدیمی · مهاجرت‌نشده
+                              </em>
+                            ) : null}
                           </span>
                           <div className="curriculum-editor__actions">
                             <Button
@@ -295,7 +319,7 @@ function LessonFields({
       <Field
         id={`${idPrefix}-minutes`}
         name="durationMinutes"
-        label="دقیقه"
+        label="دقیقه (از ویدیو)"
         type="number"
         min={0}
         defaultValue={minutes}
@@ -304,16 +328,28 @@ function LessonFields({
         <input type="checkbox" name="isPreview" defaultChecked={isPreview} />
         <span>پیش‌نمایش عمومی (روی سایت برچسب می‌خورد و ویدیوی سایت مجاز است)</span>
       </label>
-      <VideoSource inputId={`${idPrefix}-video`} initial={video} />
+      <VideoSource
+        inputId={`${idPrefix}-video`}
+        initial={video}
+        durationInputId={`${idPrefix}-minutes`}
+      />
       <p className="admin-page__hint">
-        ویدیوی سایت اختیاری است. برای دوره‌های اسپات‌پلیر فقط جلسات پیش‌نمایش روی سایت پخش
-        می‌شوند؛ بقیه فقط در اسپات‌پلیر دیده می‌شوند.
+        مدت جلسه از متادیتای ویدیوی بارگذاری‌شده گرفته می‌شود. ویدیوی سایت اختیاری است؛
+        برای دوره‌های اسپات‌پلیر فقط جلسات پیش‌نمایش روی سایت پخش می‌شوند.
       </p>
     </>
   );
 }
 
-function VideoSource({ inputId, initial }: { inputId: string; initial: string }) {
+function VideoSource({
+  inputId,
+  initial,
+  durationInputId,
+}: {
+  inputId: string;
+  initial: string;
+  durationInputId: string;
+}) {
   const [link, setLink] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -332,12 +368,32 @@ function VideoSource({ inputId, initial }: { inputId: string; initial: string })
         method: "POST",
         body,
       });
-      const data = (await res.json()) as { url?: string; message?: string };
+      const data = (await res.json()) as {
+        url?: string;
+        durationMinutes?: number | null;
+        message?: string;
+      };
       if (!res.ok || !data.url) {
         throw new Error(data.message || "بارگذاری ویدیو ناموفق بود.");
       }
       setLink(data.url);
-      setNote("فایل بارگذاری شد. ذخیره جلسه را بزنید تا روی سرفصل بنشیند.");
+      if (
+        typeof data.durationMinutes === "number" &&
+        Number.isFinite(data.durationMinutes) &&
+        data.durationMinutes > 0
+      ) {
+        const minutesInput = document.getElementById(
+          durationInputId,
+        ) as HTMLInputElement | null;
+        if (minutesInput) {
+          minutesInput.value = String(data.durationMinutes);
+        }
+        setNote(
+          `فایل بارگذاری شد · مدت از ویدیو: ${data.durationMinutes.toLocaleString("fa-IR")} دقیقه. ذخیره جلسه را بزنید.`,
+        );
+      } else {
+        setNote("فایل بارگذاری شد. ذخیره جلسه را بزنید تا روی سرفصل بنشیند.");
+      }
     } catch (err) {
       setNote(err instanceof Error ? err.message : "بارگذاری ویدیو ناموفق بود.");
     } finally {

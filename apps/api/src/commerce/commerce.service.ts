@@ -19,6 +19,7 @@ import {
 } from "@zharfa/database";
 import { isPurchasableOffer } from "../catalog/course-state";
 import { decimalToNumber, formatTomanLabel, toDecimal } from "../catalog/pricing";
+import { InstructorFinanceService } from "../instructor/instructor-finance.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { SpotPlayerService } from "../spotplayer/spotplayer.service";
@@ -42,6 +43,9 @@ export class CommerceService {
     @Optional()
     @Inject(forwardRef(() => NotificationsService))
     private readonly notifications?: NotificationsService,
+    @Optional()
+    @Inject(forwardRef(() => InstructorFinanceService))
+    private readonly instructorFinance?: InstructorFinanceService,
   ) {}
 
   async getCheckoutOptions(courseSlug: string) {
@@ -349,6 +353,12 @@ export class CommerceService {
       refId: verify.refId,
       verifyPayload: verify.raw,
     });
+
+    try {
+      await this.instructorFinance?.creditFromPaidOrder(tx.orderId);
+    } catch {
+      // Ledger is idempotent; admin/finance retry can settle later.
+    }
 
     try {
       await this.notifications?.emit({

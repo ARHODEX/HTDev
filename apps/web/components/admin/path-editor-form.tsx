@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, type ReactNode } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
 import { authFetch } from "../../lib/api-client";
 import { AssetImageField } from "./asset-image-field";
@@ -26,6 +26,43 @@ const EMPTY: PathEditorInitial = {
   published: false,
   sortOrder: "0",
 };
+
+function SectionPlate({
+  id,
+  tab,
+  index,
+  title,
+  hint,
+  children,
+}: {
+  id: string;
+  tab: string;
+  index: string;
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      data-tab-panel={tab}
+      className="editor-form__section admin-course-workspace__plate"
+      role="tabpanel"
+      aria-labelledby={`${id}-heading`}
+    >
+      <header className="admin-course-workspace__plate-head">
+        <span className="admin-course-workspace__index" aria-hidden>
+          {index}
+        </span>
+        <div>
+          <h2 id={`${id}-heading`}>{title}</h2>
+          <p>{hint}</p>
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+}
 
 export function PathEditorForm({
   pathId,
@@ -111,73 +148,128 @@ export function PathEditorForm({
   }
 
   return (
-    <form className="editor-form" onSubmit={onSubmit}>
+    <form
+      className="editor-form admin-course-workspace__form"
+      onSubmit={onSubmit}
+    >
       {error ? (
         <Notice tone="error" title="ذخیره نشد">
           {error}
         </Notice>
       ) : null}
-      <div className="editor-form__grid">
-        <Field
-          id="path-title"
-          label="عنوان"
-          value={values.title}
-          onChange={(e) => patch({ title: e.target.value })}
-          required
-        />
-        <Field
-          id="path-slug"
-          label="اسلاگ"
-          mono
-          dir="ltr"
-          value={values.slug}
-          onChange={(e) => patch({ slug: e.target.value })}
-          required
-        />
-        <Field
-          id="path-summary"
-          label="خلاصه"
-          className="editor-form__wide"
-          value={values.summary}
-          onChange={(e) => patch({ summary: e.target.value })}
-        />
-        <MarkdownEditor
-          id="path-description"
-          label="توضیح"
-          variant="basic"
-          rows={6}
-          value={values.description}
-          onChange={(description) => patch({ description })}
-        />
-        <AssetImageField
-          id="path-cover"
-          label="تصویر کاور"
-          className="editor-form__wide"
-          value={values.coverAsset}
-          placeholder="/artwork/paths/… یا آپلود"
-          disabled={loading}
-          onChange={(coverAsset) => patch({ coverAsset })}
-        />
-        <Field
-          id="path-sort"
-          label="ترتیب"
-          type="number"
-          value={values.sortOrder}
-          onChange={(e) => patch({ sortOrder: e.target.value })}
-        />
-        <label className="z-field">
-          <span className="z-field__label">وضعیت انتشار</span>
-          <select
-            className="z-field__control"
-            value={values.published ? "published" : "draft"}
-            onChange={(e) => patch({ published: e.target.value === "published" })}
-          >
-            <option value="draft">پیش‌نویس — در سایت نمایش داده نشود</option>
-            <option value="published">منتشر — در سایت نمایش داده شود</option>
-          </select>
-        </label>
+
+      <div className="editor-form__sections">
+        <SectionPlate
+          id="path-section-content"
+          tab="content"
+          index="۰۱"
+          title="محتوای مسیر"
+          hint="عنوان و توضیح اینجا همان بخش مسیر در صفحهٔ عمومی نقشهٔ راه است."
+        >
+          <div className="admin-course-workspace__block">
+            <p className="admin-course-workspace__block-label">هویت</p>
+            <div className="editor-form__grid">
+              <Field
+                id="path-title"
+                label="عنوان"
+                value={values.title}
+                onChange={(e) => patch({ title: e.target.value })}
+                required
+              />
+              <Field
+                id="path-slug"
+                label="اسلاگ"
+                mono
+                dir="ltr"
+                value={values.slug}
+                onChange={(e) => patch({ slug: e.target.value })}
+                required
+              />
+              <Field
+                id="path-summary"
+                label="خلاصه"
+                className="editor-form__wide"
+                value={values.summary}
+                onChange={(e) => patch({ summary: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="admin-course-workspace__block">
+            <p className="admin-course-workspace__block-label">توضیح</p>
+            <MarkdownEditor
+              id="path-description"
+              label="توضیح"
+              variant="basic"
+              rows={6}
+              value={values.description}
+              onChange={(description) => patch({ description })}
+            />
+          </div>
+        </SectionPlate>
+
+        <SectionPlate
+          id="path-section-publish"
+          tab="publish"
+          index="۰۲"
+          title="انتشار"
+          hint="نمایش در سایت و ترتیب مسیر در فهرست نقشهٔ راه."
+        >
+          <div className="admin-course-workspace__split">
+            <div className="admin-course-workspace__block">
+              <p className="admin-course-workspace__block-label">وضعیت</p>
+              <label className="z-field">
+                <span className="z-field__label">وضعیت انتشار</span>
+                <select
+                  className="z-field__control"
+                  value={values.published ? "published" : "draft"}
+                  onChange={(e) =>
+                    patch({ published: e.target.value === "published" })
+                  }
+                >
+                  <option value="draft">
+                    پیش‌نویس — در سایت نمایش داده نشود
+                  </option>
+                  <option value="published">
+                    منتشر — در سایت نمایش داده شود
+                  </option>
+                </select>
+              </label>
+            </div>
+            <div className="admin-course-workspace__block">
+              <p className="admin-course-workspace__block-label">ترتیب</p>
+              <Field
+                id="path-sort"
+                label="ترتیب نمایش"
+                type="number"
+                value={values.sortOrder}
+                onChange={(e) => patch({ sortOrder: e.target.value })}
+              />
+            </div>
+          </div>
+        </SectionPlate>
+
+        <SectionPlate
+          id="path-section-media"
+          tab="media"
+          index="۰۳"
+          title="رسانه"
+          hint="تصویر کاور مسیر در صفحهٔ عمومی نقشهٔ راه."
+        >
+          <div className="admin-course-workspace__block">
+            <p className="admin-course-workspace__block-label">کاور</p>
+            <AssetImageField
+              id="path-cover"
+              label="تصویر کاور"
+              value={values.coverAsset}
+              placeholder="/artwork/paths/… یا آپلود"
+              disabled={loading}
+              onChange={(coverAsset) => patch({ coverAsset })}
+            />
+          </div>
+        </SectionPlate>
       </div>
-      <div className="editor-form__actions">
+
+      <div className="editor-form__actions admin-course-workspace__actions">
         <button
           type="submit"
           name="pathAction"

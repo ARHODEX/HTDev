@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { JetBrains_Mono, Orbitron, Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import { buildPageMetadata, siteMetadataBase } from "../lib/seo";
 import "./globals.css";
@@ -54,30 +53,70 @@ const iranSans = localFont({
   fallback: ["Tahoma", "Arial", "sans-serif"],
 });
 
-/** Brand wordmark / Latin display — Knowledge Portal identity. */
-const orbitron = Orbitron({
-  subsets: ["latin"],
+/**
+ * Brand wordmark / Latin display — self-hosted so production does not depend
+ * on fonts.googleapis.com (blocked or unavailable on many IR servers).
+ */
+const orbitron = localFont({
+  src: [
+    { path: "./fonts/Orbitron-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/Orbitron-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/Orbitron-700.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/Orbitron-800.woff2", weight: "800", style: "normal" },
+  ],
   variable: "--font-dx-brand",
   display: "swap",
-  preload: false,
-  weight: ["500", "600", "700", "800"],
+  preload: true,
+  fallback: ["Orbitron", "sans-serif"],
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+const plusJakarta = localFont({
+  src: [
+    {
+      path: "./fonts/PlusJakartaSans-500.woff2",
+      weight: "500",
+      style: "normal",
+    },
+    {
+      path: "./fonts/PlusJakartaSans-600.woff2",
+      weight: "600",
+      style: "normal",
+    },
+    {
+      path: "./fonts/PlusJakartaSans-700.woff2",
+      weight: "700",
+      style: "normal",
+    },
+    {
+      path: "./fonts/PlusJakartaSans-800.woff2",
+      weight: "800",
+      style: "normal",
+    },
+  ],
   variable: "--font-plus-jakarta",
   display: "swap",
   preload: false,
-  weight: ["500", "600", "700", "800"],
+  fallback: ["Plus Jakarta Sans", "Tahoma", "sans-serif"],
 });
 
-/** Code + tech kickers / overlines. */
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
+/** Code + tech kickers / overlines — self-hosted. */
+const jetbrainsMono = localFont({
+  src: [
+    {
+      path: "./fonts/JetBrainsMono-400.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "./fonts/JetBrainsMono-500.woff2",
+      weight: "500",
+      style: "normal",
+    },
+  ],
   variable: "--font-jetbrains",
   display: "swap",
   preload: false,
-  weight: ["400", "500"],
+  fallback: ["JetBrains Mono", "ui-monospace", "monospace"],
 });
 
 export const metadata: Metadata = {

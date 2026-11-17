@@ -11,37 +11,24 @@ import {
   NotificationEventType,
   OtpChannel,
   OtpPurpose,
+  Prisma,
   UserRole,
 } from "@zharfa/database";
 import { PrismaService } from "../prisma/prisma.service";
 import { NotificationsService } from "../notifications/notifications.service";
-import { PasswordService } from "./password.service";
 import { SessionService } from "./session.service";
 import { OtpService } from "./otp.service";
-import {
-  classifyIdentifier,
-  isValidEmail,
-  isValidUsername,
-  normalizeEmail,
-  normalizePhone,
-  normalizeUsername,
-} from "./normalization";
-import type { RegisterDto } from "./dto/register.dto";
-import type { LoginDto } from "./dto/login.dto";
+import { normalizeDigits, normalizePhone } from "./normalization";
 import {
   MESSAGING_PROVIDER,
   type MessagingProvider,
 } from "./messaging/messaging.types";
 import { toPublicUser, type PublicUser } from "./public-user";
 
-const GENERIC_RECOVER_MESSAGE =
-  "اگر حسابی با این مشخصات وجود داشته باشد، کد بازیابی ارسال شد.";
-
 @Injectable()
 export class IdentityService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
     private readonly otp: OtpService,
     @Inject(MESSAGING_PROVIDER)
@@ -51,93 +38,140 @@ export class IdentityService {
     private readonly notifications?: NotificationsService,
   ) {}
 
-  async register(
-    dto: RegisterDto,
-    meta: { userAgent?: string | null; ipAddress?: string | null },
-  ): Promise<{ user: PublicUser; sessionToken: string; expiresAt: Date }> {
-    if (!isValidUsername(dto.username)) {
-      throw new ConflictException("نام کاربری معتبر نیست.");
-    }
-    if (!isValidEmail(dto.email)) {
-      throw new ConflictException("ایمیل معتبر نیست.");
-    }
-
-    const usernameNormalized = normalizeUsername(dto.username);
-    const email = normalizeEmail(dto.email);
-    const phone = normalizePhone(dto.phone);
+  async requestOtp(phoneInput: string): Promise<{
+    challengeId: string;
+    expiresAt: Date;
+  }> {
+    const phone = normalizePhone(phoneInput);
     if (!phone) {
-      throw new ConflictException("شماره موبایل معتبر نیست.");
+      throw new BadRequestException("شماره موبایل معتبر نیست.");
     }
 
-    const existing = await this.prisma.user.findFirst({
-      where: {
-        OR: [{ usernameNormalized }, { email }, { phone }],
-      },
-    });
-    if (existing) {
-      throw new ConflictException(
-        "امکان ثبت‌نام با این مشخصات وجود ندارد. ورود را امتحان کنید.",
-      );
-    }
-
-    const username = dto.username.trim();
-    const displayName = (dto.displayName?.trim() || username).slice(0, 80);
-    const passwordHash = await this.passwords.hash(dto.password);
-    const user = await this.prisma.user.create({
-      data: {
-        username,
-        usernameNormalized,
-        email,
-        phone,
-        displayName,
-        role: UserRole.STUDENT,
-        passwordHash,
-      },
-    });
-
-    const session = await this.sessions.createSession({
-      userId: user.id,
-      userAgent: meta.userAgent,
-      ipAddress: meta.ipAddress,
+    const user = await this.prisma.user.findUnique({ where: { phone } });
+    const challenge = await this.otp.createChallenge({
+      userId: user?.id ?? null,
+      channel: OtpChannel.SMS,
+      purpose: OtpPurpose.PHONE_VERIFICATION,
+      destinationNormalized: phone,
     });
 
     try {
-      await this.notifications?.emit({
-        userId: user.id,
-        eventType: NotificationEventType.USER_REGISTERED,
-        context: { displayName: user.displayName },
-        payload: { userId: user.id },
+      await this.messaging.sendVerificationCode({
+        to: phone,
+        code: challenge.code,
       });
-    } catch {
-      // Notification failures must not block registration.
+    } catch (error) {
+      await this.otp.invalidateChallenge(challenge.challengeId);
+      throw error;
     }
 
     return {
-      user: toPublicUser(user),
-      sessionToken: session.rawToken,
-      expiresAt: session.expiresAt,
+      challengeId: challenge.challengeId,
+      expiresAt: challenge.expiresAt,
     };
   }
 
-  async login(
-    dto: LoginDto,
+  async verifyOtp(
+    input: {
+      phone: string;
+      challengeId: string;
+      code: string;
+      username?: string;
+      email?: string;
+    },
     meta: { userAgent?: string | null; ipAddress?: string | null },
   ): Promise<{ user: PublicUser; sessionToken: string; expiresAt: Date }> {
-    const classified = classifyIdentifier(dto.identifier);
-    if (!classified) {
-      throw new UnauthorizedException("نام کاربری یا رمز عبور نادرست است.");
+    const phone = normalizePhone(input.phone);
+    if (!phone) {
+      throw new BadRequestException("شماره موبایل معتبر نیست.");
     }
 
-    const user = await this.findByIdentifier(classified.kind, classified.normalized);
+    let user = await this.prisma.user.findUnique({ where: { phone } });
+    const username = input.username?.trim();
+    const email = input.email?.trim().toLowerCase();
+    const registration =
+      !user && username && email ? { username, email } : null;
+    if (!user && !registration) {
+      throw new ConflictException(
+        "برای ساخت حساب، نام کاربری و ایمیل را در فرم ثبت‌نام وارد کنید.",
+      );
+    }
+    if (registration) {
+      const duplicate = await this.prisma.user.findFirst({
+        where: {
+          OR: [
+            { usernameNormalized: registration.username.toLowerCase() },
+            { email: registration.email },
+          ],
+        },
+        select: { id: true },
+      });
+      if (duplicate) {
+        throw new ConflictException(
+          "این نام کاربری یا ایمیل قبلاً استفاده شده است.",
+        );
+      }
+    }
+
+    const result = await this.otp.consumeChallenge({
+      challengeId: input.challengeId,
+      code: normalizeDigits(input.code),
+      purpose: OtpPurpose.PHONE_VERIFICATION,
+      destinationNormalized: phone,
+    });
+    if (!result.ok) {
+      throw new UnauthorizedException("کد تایید نامعتبر یا منقضی است.");
+    }
+
+    let isNewUser = false;
     if (!user) {
-      // Dummy verify to reduce timing oracle
-      await this.passwords.hash("timing-pad");
-      throw new UnauthorizedException("نام کاربری یا رمز عبور نادرست است.");
+      if (!registration) {
+        throw new ConflictException(
+          "برای ساخت حساب، نام کاربری و ایمیل را در فرم ثبت‌نام وارد کنید.",
+        );
+      }
+      const normalizedUsername = registration.username.toLowerCase();
+      try {
+        user = await this.prisma.user.create({
+          data: {
+            username: registration.username,
+            usernameNormalized: normalizedUsername,
+            email: registration.email,
+            phone,
+            displayName: registration.username,
+            role: UserRole.STUDENT,
+            phoneVerifiedAt: new Date(),
+          },
+        });
+        isNewUser = true;
+      } catch (error) {
+        if (
+          !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+          error.code !== "P2002"
+        ) {
+          throw error;
+        }
+        user = await this.prisma.user.findUnique({ where: { phone } });
+        if (!user) throw error;
+      }
+    } else if (!user.phoneVerifiedAt) {
+      user = await this.prisma.user.update({
+        where: { id: user.id },
+        data: { phoneVerifiedAt: new Date() },
+      });
     }
 
-    const ok = await this.passwords.verify(user.passwordHash, dto.password);
-    if (!ok) {
-      throw new UnauthorizedException("نام کاربری یا رمز عبور نادرست است.");
+    if (isNewUser) {
+      try {
+        await this.notifications?.emit({
+          userId: user.id,
+          eventType: NotificationEventType.USER_REGISTERED,
+          context: { displayName: user.displayName },
+          payload: { userId: user.id },
+        });
+      } catch {
+        // Notification failures must not block sign-in.
+      }
     }
 
     const session = await this.sessions.createSession({
@@ -145,7 +179,6 @@ export class IdentityService {
       userAgent: meta.userAgent,
       ipAddress: meta.ipAddress,
     });
-
     return {
       user: toPublicUser(user),
       sessionToken: session.rawToken,
@@ -165,122 +198,6 @@ export class IdentityService {
     return toPublicUser(session.user);
   }
 
-  /**
-   * Password recovery request — never reveals whether the account exists.
-   * Always returns a challengeId (real or decoy) so response shape cannot enumerate.
-   */
-  async requestRecovery(destination: string): Promise<{
-    message: string;
-    challengeId: string;
-  }> {
-    const trimmed = destination.trim();
-    let channel: OtpChannel = OtpChannel.EMAIL;
-    let normalized = normalizeEmail(trimmed);
-    let userId: string | null = null;
-    let validDestination = false;
-
-    if (trimmed.includes("@") && isValidEmail(trimmed)) {
-      channel = OtpChannel.EMAIL;
-      normalized = normalizeEmail(trimmed);
-      validDestination = true;
-      const user = await this.prisma.user.findUnique({
-        where: { email: normalized },
-      });
-      userId = user?.id ?? null;
-    } else {
-      const phone = normalizePhone(trimmed);
-      if (phone) {
-        channel = OtpChannel.SMS;
-        normalized = phone;
-        validDestination = true;
-        const user = await this.prisma.user.findUnique({
-          where: { phone },
-        });
-        userId = user?.id ?? null;
-      } else {
-        // Decoy destination keeps timing/shape similar for garbage input
-        normalized = `decoy:${normalizeUsername(trimmed) || "invalid"}`;
-        channel = OtpChannel.EMAIL;
-      }
-    }
-
-    const { challengeId, code, expiresAt } = await this.otp.createChallenge({
-      userId,
-      channel,
-      purpose: OtpPurpose.PASSWORD_RECOVERY,
-      destinationNormalized: normalized,
-    });
-
-    // Only deliver OTP when a real user matched a valid destination
-    if (validDestination && userId) {
-      const body = `کد بازیابی DXCode: ${code}\nاعتبار تا ${expiresAt.toISOString()}`;
-      if (channel === OtpChannel.EMAIL) {
-        await this.messaging.sendEmail({
-          to: normalized,
-          subject: "کد بازیابی رمز عبور DXCode",
-          body,
-        });
-      } else {
-        await this.messaging.sendSms({ to: normalized, body });
-      }
-
-      try {
-        await this.notifications?.emit({
-          userId,
-          eventType: NotificationEventType.SECURITY_RECOVERY_REQUESTED,
-          context: { detail: `کانال: ${channel}` },
-          payload: { channel, challengeId },
-        });
-      } catch {
-        /* non-blocking */
-      }
-    }
-
-    return {
-      message: GENERIC_RECOVER_MESSAGE,
-      challengeId,
-    };
-  }
-
-  async confirmRecovery(input: {
-    challengeId: string;
-    code: string;
-    newPassword: string;
-  }): Promise<{ ok: true }> {
-    const result = await this.otp.consumeChallenge({
-      challengeId: input.challengeId,
-      code: input.code,
-      purpose: OtpPurpose.PASSWORD_RECOVERY,
-    });
-
-    if (!result.ok || !result.challenge.userId) {
-      throw new UnauthorizedException("کد بازیابی نامعتبر یا منقضی است.");
-    }
-
-    const passwordHash = await this.passwords.hash(input.newPassword);
-    await this.prisma.user.update({
-      where: { id: result.challenge.userId },
-      data: { passwordHash },
-    });
-    await this.sessions.revokeAllForUser(result.challenge.userId);
-
-    try {
-      await this.notifications?.emit({
-        userId: result.challenge.userId,
-        eventType: NotificationEventType.SECURITY_PASSWORD_CHANGED,
-        payload: { via: "recovery" },
-      });
-    } catch {
-      /* non-blocking */
-    }
-
-    return { ok: true };
-  }
-
-  /**
-   * Authenticated password change. Revokes every session, including the current
-   * one, so a stolen cookie cannot survive a reset.
-   */
   async updateProfile(
     userId: string,
     input: {
@@ -318,57 +235,4 @@ export class IdentityService {
     return { user: toPublicUser(user) };
   }
 
-  async changePassword(
-    userId: string,
-    currentPassword: string,
-    newPassword: string,
-  ): Promise<{ ok: true }> {
-    if (currentPassword === newPassword) {
-      throw new BadRequestException("رمز جدید باید با رمز فعلی متفاوت باشد.");
-    }
-
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) {
-      throw new UnauthorizedException("نشست معتبر نیست.");
-    }
-
-    const ok = await this.passwords.verify(user.passwordHash, currentPassword);
-    if (!ok) {
-      throw new UnauthorizedException("رمز فعلی نادرست است.");
-    }
-
-    const passwordHash = await this.passwords.hash(newPassword);
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { passwordHash },
-    });
-    await this.sessions.revokeAllForUser(userId);
-
-    try {
-      await this.notifications?.emit({
-        userId,
-        eventType: NotificationEventType.SECURITY_PASSWORD_CHANGED,
-        payload: { via: "account" },
-      });
-    } catch {
-      /* non-blocking */
-    }
-
-    return { ok: true };
-  }
-
-  private findByIdentifier(
-    kind: "email" | "phone" | "username",
-    normalized: string,
-  ) {
-    if (kind === "email") {
-      return this.prisma.user.findUnique({ where: { email: normalized } });
-    }
-    if (kind === "phone") {
-      return this.prisma.user.findUnique({ where: { phone: normalized } });
-    }
-    return this.prisma.user.findUnique({
-      where: { usernameNormalized: normalized },
-    });
-  }
 }

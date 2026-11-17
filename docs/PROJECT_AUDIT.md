@@ -34,7 +34,7 @@ Dead or unfinished:
 
 ## What already worked
 
-- Register, login, logout, OTP recovery (console email/SMS).
+- Phone OTP login/registration, logout, OTP attempt limits and SMS.ir Verify delivery.
 - Catalog search, category, offer filter, pagination.
 - Course detail with modules when the API is up.
 - Checkout creates an order and only marks PAID after gateway verify.
@@ -64,7 +64,7 @@ Dead or unfinished:
 
 ## Security notes (not a claim of perfection)
 
-Controls in place: argon2id passwords, hashed sessions, OTP attempt limits, auth rate limit (Redis or per-process memory), owner guard on `/admin`, payment verify on the server, SpotPlayer key not returned to the client, same-origin check on new BFF mutations.
+Controls in place: phone OTP hashes and attempt limits, hashed sessions, auth rate limit (Redis or per-process memory), owner guard on `/admin`, payment verify on the server, SpotPlayer key not returned to the client, same-origin check on new BFF mutations.
 
 Remaining risks, unchanged by this pass: CSP still allows inline scripts for the Next app router, ticket files are on local disk, notification rate limit is in-memory, and there is no secret-scanning CI. See `docs/security/SECURITY_CONTROLS.md`.
 

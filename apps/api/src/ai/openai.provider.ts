@@ -10,7 +10,8 @@ export class OpenAiProvider implements AiProvider {
 
   constructor(
     private readonly getApiKey: () => Promise<string | null>,
-    private readonly model = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini",
+    private readonly getModel: () => Promise<string> = async () =>
+      process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini",
   ) {}
 
   async completeJson(
@@ -18,6 +19,7 @@ export class OpenAiProvider implements AiProvider {
   ): Promise<AiJsonCompletionResult> {
     const key = await this.getApiKey();
     if (!key) throw new AiNotConfiguredError();
+    const model = (await this.getModel()).trim() || "gpt-4o-mini";
 
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -26,7 +28,7 @@ export class OpenAiProvider implements AiProvider {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: this.model,
+        model,
         temperature: 0.3,
         max_tokens: input.maxTokens ?? 900,
         response_format: { type: "json_object" },
@@ -59,7 +61,7 @@ export class OpenAiProvider implements AiProvider {
     return {
       raw,
       parsed,
-      model: data.model ?? this.model,
+      model: data.model ?? model,
       usage: {
         promptTokens: data.usage?.prompt_tokens,
         completionTokens: data.usage?.completion_tokens,

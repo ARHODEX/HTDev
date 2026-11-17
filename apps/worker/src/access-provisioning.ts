@@ -122,13 +122,6 @@ export async function processAccessProvisioning(
     return fail("SpotPlayer technicalEnabled=false (DISABLED).");
   }
 
-  const apiKey = resolveApiKey(setting.apiKeyEncrypted);
-  if (!apiKey) {
-    return fail(
-      "SpotPlayer credentials missing (IMPLEMENTED_BUT_CREDENTIALS_REQUIRED).",
-    );
-  }
-
   const mapping = await prisma.spotPlayerCourseMapping.findUnique({
     where: { courseId: license.courseId },
   });
@@ -141,24 +134,39 @@ export async function processAccessProvisioning(
     license.user.email?.trim() ||
     license.user.username;
 
+  // Mock hook must run before credential gate — unique key per (user, course) job.
   if (process.env.SPOTPLAYER_MOCK_HOOKS === "true") {
     if (process.env.SPOTPLAYER_MOCK_FAIL === "true") {
       return fail("Mock SpotPlayer forced failure.", { mock: true });
     }
-    const id = `mock_lic_worker_${Date.now()}`;
+    const id = `mock_lic_worker_${license.id}_${Date.now()}`;
+    const licenseKey = `mock-key-${id}`;
     await prisma.spotPlayerLicense.update({
       where: { id: license.id },
       data: {
         status: SpotPlayerLicenseStatus.SUCCEEDED,
         spotPlayerLicenseId: id,
-        licenseKey: `mock-key-${id}`,
+        licenseKey,
         licenseUrl: `/${id}/mock/`,
         provisionedAt: new Date(),
         lastError: null,
-        providerPayload: { _id: id, key: `mock-key-${id}`, mock: true },
+        providerPayload: {
+          _id: id,
+          key: licenseKey,
+          mock: true,
+          course: mapping.spotPlayerCourseId,
+          userId: license.userId,
+        },
       },
     });
     return { outcome: "succeeded" };
+  }
+
+  const apiKey = resolveApiKey(setting.apiKeyEncrypted);
+  if (!apiKey) {
+    return fail(
+      "SpotPlayer credentials missing (IMPLEMENTED_BUT_CREDENTIALS_REQUIRED).",
+    );
   }
 
   const endpoint =

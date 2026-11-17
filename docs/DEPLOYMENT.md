@@ -112,7 +112,9 @@ nano .env   # یا ویرایشگر دیگر
 | `REDIS_URL` | آدرس Redis واقعی |
 | `SESSION_SECRET` | یک رشتهٔ بلند و تصادفی |
 | `OTP_PEPPER` | یک رشتهٔ بلند و تصادفی دیگر |
-| `SEED_ADMIN_PASSWORD` / `SEED_STUDENT_PASSWORD` | فقط اگر می‌خواهید seed بزنید؛ بعداً عوض کنید |
+| `SMS_IR_API_KEY` | کلید وب‌سرویس از پنل SMS.ir |
+| `SMS_IR_OTP_TEMPLATE_ID` | شناسهٔ قالب Verify تایید شماره |
+| `SMS_IR_OTP_PARAMETER_NAME` | نام پارامتر کد در قالب؛ پیش‌فرض `CODE` |
 | `ENABLE_HSTS` | فقط وقتی HTTPS کامل دارید: `true` |
 | `PAYMENT_MOCK_HOOKS` | روی سرور واقعی همیشه `false` |
 | `SPOTPLAYER_MOCK_HOOKS` | روی سرور واقعی همیشه `false` |
@@ -167,9 +169,12 @@ pnpm db:seed
 
 بعد از seed (اگر زده باشید):
 
-- ادمین: یوزرنیم `admin` — رمز همان `SEED_ADMIN_PASSWORD`
+- ورود مدیر و دانشجو با شماره موبایل seed و کد تایید پیامکی انجام می‌شود.
 - پنل: `/admin`
 - داشبورد دانشجو: `/dashboard`
+
+حساب‌های قبلی فقط در صورتی قابل ورود هستند که شماره موبایل ثبت‌شده داشته باشند؛
+پیش از استقرار، برای حساب‌های بدون موبایل شماره را در دیتابیس تکمیل کنید.
 
 ---
 

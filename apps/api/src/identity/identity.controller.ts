@@ -7,14 +7,14 @@ import {
   Post,
   Req,
   Res,
+  UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
+import { SecurityEventType } from "@zharfa/database";
+import { SecurityEventsService } from "../security/security-events.service";
 import { IdentityService } from "./identity.service";
-import { RegisterDto } from "./dto/register.dto";
-import { LoginDto } from "./dto/login.dto";
-import { RecoverRequestDto, RecoverVerifyDto } from "./dto/recover.dto";
-import { ChangePasswordDto } from "./dto/change-password.dto";
+import { OtpRequestDto, OtpVerifyDto } from "./dto/otp.dto";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import {
   AuthGuard,
@@ -65,40 +65,50 @@ function clearSessionCookie(res: Response): void {
 @Controller("identity")
 @UseGuards(RateLimitStubGuard)
 export class IdentityController {
-  constructor(private readonly identity: IdentityService) {}
+  constructor(
+    private readonly identity: IdentityService,
+    private readonly security: SecurityEventsService,
+  ) {}
 
-  @Post("register")
-  @RateLimitBucket("register")
-  async register(
-    @Body() dto: RegisterDto,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const result = await this.identity.register(dto, clientMeta(req));
-    setSessionCookie(res, result.sessionToken, result.expiresAt);
-    // Prefer header over JSON body so browser XSS cannot scrape the raw token.
-    res.setHeader("x-session-token", result.sessionToken);
-    return {
-      user: result.user,
-      expiresAt: result.expiresAt.toISOString(),
-    };
+  @Post("otp/request")
+  @HttpCode(200)
+  @RateLimitBucket("otp_request")
+  requestOtp(@Body() dto: OtpRequestDto) {
+    return this.identity.requestOtp(dto.phone);
   }
 
-  @Post("login")
+  @Post("otp/verify")
   @HttpCode(200)
-  @RateLimitBucket("login")
-  async login(
-    @Body() dto: LoginDto,
+  @RateLimitBucket("otp_verify")
+  async verifyOtp(
+    @Body() dto: OtpVerifyDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.identity.login(dto, clientMeta(req));
-    setSessionCookie(res, result.sessionToken, result.expiresAt);
-    res.setHeader("x-session-token", result.sessionToken);
-    return {
-      user: result.user,
-      expiresAt: result.expiresAt.toISOString(),
-    };
+    try {
+      const result = await this.identity.verifyOtp(dto, clientMeta(req));
+      setSessionCookie(res, result.sessionToken, result.expiresAt);
+      res.setHeader("x-session-token", result.sessionToken);
+      return {
+        user: result.user,
+        expiresAt: result.expiresAt.toISOString(),
+      };
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        const meta = clientMeta(req);
+        void this.security
+          .record({
+            type: SecurityEventType.AUTH_FAILURE,
+            path: "/identity/otp/verify",
+            method: "POST",
+            ip: meta.ipAddress,
+            userAgent: meta.userAgent,
+            meta: { reason: "invalid_or_expired_otp" },
+          })
+          .catch(() => undefined);
+      }
+      throw error;
+    }
   }
 
   @Post("logout")
@@ -122,44 +132,11 @@ export class IdentityController {
   @Patch("me")
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  @RateLimitBucket("password_change")
+  @RateLimitBucket("profile_update")
   async updateProfile(
     @Req() req: AuthedRequest,
     @Body() dto: UpdateProfileDto,
   ) {
     return this.identity.updateProfile(req.user!.id, dto);
-  }
-
-  @Post("password")
-  @HttpCode(200)
-  @UseGuards(AuthGuard)
-  @RateLimitBucket("password_change")
-  async changePassword(
-    @Req() req: AuthedRequest,
-    @Body() dto: ChangePasswordDto,
-  ) {
-    return this.identity.changePassword(
-      req.user!.id,
-      dto.currentPassword,
-      dto.newPassword,
-    );
-  }
-
-  @Post("recover/request")
-  @HttpCode(200)
-  @RateLimitBucket("recover_request")
-  async recoverRequest(@Body() dto: RecoverRequestDto) {
-    return this.identity.requestRecovery(dto.destination);
-  }
-
-  @Post("recover/confirm")
-  @HttpCode(200)
-  @RateLimitBucket("recover_confirm")
-  async recoverConfirm(@Body() dto: RecoverVerifyDto) {
-    return this.identity.confirmRecovery({
-      challengeId: dto.challengeId,
-      code: dto.code,
-      newPassword: dto.newPassword,
-    });
   }
 }

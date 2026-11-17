@@ -5,6 +5,7 @@ import {
 } from "@zharfa/database";
 import { DL_BASE, SPOTPLAYER_PLATFORM_SUPPORT } from "./spotplayer.types";
 import { maskSecret } from "./credential-crypto";
+import { publicEmail } from "../identity/public-user";
 
 export function toPublicLicense(
   row: SpotPlayerLicense & {
@@ -51,7 +52,7 @@ export function toAdminLicense(
       ? {
           id: row.user.id,
           username: row.user.username,
-          email: row.user.email,
+          email: publicEmail(row.user.email),
           displayName: row.user.displayName,
         }
       : undefined,

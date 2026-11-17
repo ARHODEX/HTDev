@@ -8,6 +8,7 @@ import {
   forwardRef,
 } from "@nestjs/common";
 import {
+  InstructorProfileStatus,
   NotificationEventType,
   TicketAuthorRole,
   TicketStatus,
@@ -285,6 +286,70 @@ export class TicketsService {
     });
     if (!ticket) throw new NotFoundException("تیکت یافت نشد.");
     return toPublicTicket(ticket, { includeThread: true });
+  }
+
+  /**
+   * Instructor may reply only on tickets tied to an assigned course.
+   * Uses TicketAuthorRole.INSTRUCTOR (enum was unused until this path).
+   */
+  async replyAsInstructor(user: User, ticketId: string, dto: ReplyTicketDto) {
+    if (user.role !== UserRole.INSTRUCTOR) {
+      throw new ForbiddenException("دسترسی به این تیکت ندارید.");
+    }
+    const profile = await this.prisma.instructorProfile.findUnique({
+      where: { userId: user.id },
+      select: { id: true, status: true },
+    });
+    if (!profile || profile.status !== InstructorProfileStatus.ACTIVE) {
+      throw new ForbiddenException("دسترسی به این تیکت ندارید.");
+    }
+    const ticket = await this.requireTicket(ticketId);
+    if (!ticket.courseId) {
+      throw new ForbiddenException("این تیکت به دورهٔ اختصاصی مدرس وصل نیست.");
+    }
+    const assignment = await this.prisma.courseInstructor.findUnique({
+      where: {
+        courseId_instructorProfileId: {
+          courseId: ticket.courseId,
+          instructorProfileId: profile.id,
+        },
+      },
+    });
+    if (!assignment) {
+      throw new ForbiddenException("دسترسی به این تیکت ندارید.");
+    }
+    if (ticket.status === TicketStatus.CLOSED) {
+      throw new BadRequestException("تیکت بسته است.");
+    }
+
+    const message = await this.prisma.ticketMessage.create({
+      data: {
+        ticketId: ticket.id,
+        authorId: user.id,
+        authorRole: TicketAuthorRole.INSTRUCTOR,
+        body: dto.body.trim(),
+      },
+    });
+
+    if (dto.attachments?.length) {
+      await this.persistAttachments({
+        ticketId: ticket.id,
+        messageId: message.id,
+        uploadedById: user.id,
+        items: dto.attachments,
+      });
+    }
+
+    if (ticket.status === TicketStatus.OPEN) {
+      await this.applyStatus(ticket.id, ticket.status, TicketStatus.IN_PROGRESS);
+    } else {
+      await this.prisma.ticket.update({
+        where: { id: ticket.id },
+        data: { updatedAt: new Date() },
+      });
+    }
+
+    return this.adminGet(ticketId);
   }
 
   async replyAsAdmin(admin: User, ticketId: string, dto: ReplyTicketDto) {

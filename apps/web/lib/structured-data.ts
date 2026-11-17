@@ -97,6 +97,8 @@ export function articleJsonLd(input: {
   readingMinutes?: number | null;
   wordCount?: number | null;
   articleSection?: string;
+  keywords?: string[];
+  about?: Array<{ name: string; url: string }>;
 }) {
   const image = input.image
     ? input.image.startsWith("http")
@@ -124,9 +126,28 @@ export function articleJsonLd(input: {
           url: image,
         }
       : undefined,
-    ...(SHOW_INSTRUCTOR_NAME ? { author: AUTHOR } : {}),
+    author: SHOW_INSTRUCTOR_NAME ? AUTHOR : PUBLISHER,
     publisher: PUBLISHER,
     articleSection: input.articleSection ?? "مقالات",
+    keywords:
+      input.keywords && input.keywords.length > 0
+        ? input.keywords.join(", ")
+        : undefined,
+    about:
+      input.about && input.about.length > 0
+        ? input.about.map((item) => ({
+            "@type": "Thing",
+            name: item.name,
+            url: absoluteUrl(item.url),
+          }))
+        : undefined,
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: [
+        ".disinab-article__intro h1",
+        ".disinab-article__intro .disinab__line",
+      ],
+    },
     timeRequired:
       input.readingMinutes && input.readingMinutes > 0
         ? `PT${Math.round(input.readingMinutes)}M`
@@ -137,6 +158,26 @@ export function articleJsonLd(input: {
       name: "مقالات DXCode",
       url: absoluteUrl("/journal"),
     },
+  };
+}
+
+export function faqPageJsonLd(input: {
+  url: string;
+  items: Array<{ question: string; answer: string }>;
+}) {
+  if (input.items.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: input.items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+    url: input.url,
   };
 }
 
@@ -206,19 +247,38 @@ export function articlePageGraph(input: {
   image?: string | null;
   readingMinutes?: number | null;
   wordCount?: number | null;
+  articleSection?: string;
+  keywords?: string[];
+  about?: Array<{ name: string; url: string }>;
+  faqs?: Array<{ question: string; answer: string }>;
+  toc?: Array<{ name: string; url: string }>;
 }) {
   const url = absoluteUrl(input.path);
   const crumbs = breadcrumbJsonLd([
     { name: "خانه", path: "/" },
     { name: "مقالات", path: "/journal" },
+    ...(input.about?.[0]
+      ? [{ name: input.about[0].name, path: input.about[0].url }]
+      : []),
     { name: input.headline, path: input.path },
   ]);
   const post = articleJsonLd({
     ...input,
     url,
   });
-  const { "@context": _c1, ...crumbNode } = crumbs;
+  const faq = faqPageJsonLd({
+    url,
+    items: input.faqs ?? [],
+  });
+  const { "@context": _c1, ...crumbRest } = crumbs;
+  const crumbNode = { "@id": `${url}#breadcrumb`, ...crumbRest };
   const { "@context": _c2, ...postNode } = post;
+  const faqNode = faq
+    ? (() => {
+        const { "@context": _c3, ...rest } = faq;
+        return rest;
+      })()
+    : null;
 
   return {
     "@context": "https://schema.org",
@@ -227,7 +287,7 @@ export function articlePageGraph(input: {
       postNode,
       {
         "@type": "WebPage",
-        "@id": url,
+        "@id": `${url}#webpage`,
         url,
         name: input.headline,
         description: input.description,
@@ -237,6 +297,7 @@ export function articlePageGraph(input: {
           name: "DXCode",
           url: absoluteUrl("/"),
         },
+        breadcrumb: { "@id": `${url}#breadcrumb` },
         primaryImageOfPage: input.image
           ? {
               "@type": "ImageObject",
@@ -245,7 +306,30 @@ export function articlePageGraph(input: {
                 : absoluteUrl(input.image),
             }
           : undefined,
+        speakable: {
+          "@type": "SpeakableSpecification",
+          cssSelector: [
+            ".disinab-article__intro h1",
+            ".disinab-article__intro .disinab__line",
+          ],
+        },
       },
+      ...(input.toc && input.toc.length > 0
+        ? [
+            {
+              "@type": "ItemList",
+              "@id": `${url}#toc`,
+              name: "فهرست مطالب",
+              itemListElement: input.toc.map((item, index) => ({
+                "@type": "ListItem",
+                position: index + 1,
+                name: item.name,
+                url: item.url,
+              })),
+            },
+          ]
+        : []),
+      ...(faqNode ? [faqNode] : []),
     ],
   };
 }

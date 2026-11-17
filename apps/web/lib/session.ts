@@ -12,7 +12,7 @@ export type PublicUser = {
   githubHandle: string | null;
   linkedinHandle: string | null;
   stackOverflowHandle: string | null;
-  role: "STUDENT" | "OWNER";
+  role: "STUDENT" | "OWNER" | "INSTRUCTOR";
   emailVerified: boolean;
   phoneVerified: boolean;
 };

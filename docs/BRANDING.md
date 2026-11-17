@@ -13,6 +13,8 @@
 | Latin UI | **Plus Jakarta Sans** | `--zharfa-font-latin` | Mixed English UI (not wordmark) |
 | Code | **JetBrains Mono** | `--zharfa-font-code` | Code fields / samples |
 
+All of the above are **self-hosted** under `apps/web/app/fonts/` via `next/font/local` in `app/layout.tsx`. Do not load them from `fonts.googleapis.com` — production CSP is `font-src 'self'` and many servers cannot reach Google at build or runtime.
+
 Wordmark component: `apps/web/components/dxcode-wordmark.tsx`  
 Portal mark: `apps/web/components/dxcode-logo.tsx` (white interlocking mark on deep navy)
 

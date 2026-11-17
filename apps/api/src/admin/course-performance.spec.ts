@@ -42,6 +42,13 @@ describe("buildCoursePerformanceReport", () => {
       from: "2026-11-01",
       to: "2026-11-03",
     });
+    expect(report.summary).toEqual({
+      courseCount: 2,
+      paidOrders: 3,
+      uniqueBuyers: 2,
+      revenueToman: 200_050,
+      enrollments: 2,
+    });
     expect(report.items).toEqual([
       {
         courseId: "course-a",

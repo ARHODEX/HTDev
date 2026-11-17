@@ -147,6 +147,9 @@ export class TicketsController {
     if (user.role === UserRole.OWNER) {
       return this.tickets.replyAsAdmin(user, id, body);
     }
+    if (user.role === UserRole.INSTRUCTOR) {
+      return this.tickets.replyAsInstructor(user, id, body);
+    }
     return this.tickets.replyAsStudent(user, id, body);
   }
 

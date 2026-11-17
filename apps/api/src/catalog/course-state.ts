@@ -73,7 +73,7 @@ export function defaultStatusLabel(input: CourseStateInput): string {
     case CourseOfferKind.PAID:
       return "منتشرشده";
     case CourseOfferKind.PRE_SALE:
-      return "پیش‌فروش · تاریخ در انتظار تأیید";
+      return "پیش‌فروش";
     case CourseOfferKind.COMING_SOON:
       return "به‌زودی";
     default: {

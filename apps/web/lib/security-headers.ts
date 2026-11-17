@@ -12,7 +12,6 @@ const PRIVATE_PREFIXES = [
   "/dashboard",
   "/login",
   "/register",
-  "/recover",
   "/payments",
   "/api",
   "/design-system",

@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Link from "next/link";
-import { DisinabPlate } from "../../../components/disinab";
-import { PathArtwork } from "../../../components/path-roadmap";
+import {
+  DisinabBadge,
+  DisinabFacts,
+  DisinabMark,
+  DisinabPlate,
+} from "../../../components/disinab";
 import {
   fetchPaths,
   fetchPathsPageCms,
@@ -27,93 +32,80 @@ export default async function PathsPage() {
   ]);
 
   return (
-    <div className="paths disinab-paths disinab-roadmap">
-      <DisinabPlate className="disinab-roadmap__article" aria-labelledby="paths-title">
-        <nav className="crumbs disinab-roadmap__crumbs" aria-label="مسیر">
+    <div className="paths disinab-paths">
+      <DisinabPlate
+        className="disinab-paths__mast"
+        aria-labelledby="paths-title"
+      >
+        <nav className="crumbs disinab-paths__crumbs" aria-label="مسیر">
           <Link href="/">خانه</Link>
           <span aria-hidden="true">/</span>
           <span>نقشهٔ راه</span>
         </nav>
 
-        <header className="disinab-roadmap__head disinab-roadmap__index-head">
-          <span className="disinab-roadmap__index-kicker">
-            <span className="disinab-roadmap__index-mark" aria-hidden="true">
-              <PathArtwork />
-            </span>
-            یادگیری مرحله‌به‌مرحله
-          </span>
-          <h1 id="paths-title">{page.title}</h1>
-          {page.lead ? (
-            <p className="disinab-roadmap__lead">{page.lead}</p>
-          ) : null}
-          {listed.length > 0 ? (
-            <span className="disinab-roadmap__index-count">
-              {listed.length.toLocaleString("fa-IR")} مسیر برای انتخاب
-            </span>
-          ) : null}
-        </header>
+        <div className="disinab-paths__intro">
+          <DisinabMark>DX</DisinabMark>
+          <p className="disinab__brand">نقشهٔ راه DXCode</p>
+          <div className="disinab-paths__title-row">
+            <h1 id="paths-title">
+              {page.title}{" "}
+              <span className="dx-wordmark dx-wordmark--inline">DXCode</span>
+            </h1>
+            {listed.length > 0 ? (
+              <DisinabBadge>
+                {listed.length.toLocaleString("fa-IR")} مسیر
+              </DisinabBadge>
+            ) : null}
+          </div>
+          {page.lead ? <p className="disinab__line">{page.lead}</p> : null}
+          <DisinabFacts
+            items={[
+              {
+                label: "مسیرها",
+                value: listed.length.toLocaleString("fa-IR"),
+              },
+              {
+                label: "مدل",
+                value: "ترتیب پیشنهادی",
+                hint: true,
+              },
+            ]}
+          />
+        </div>
+      </DisinabPlate>
 
+      <DisinabPlate
+        className="disinab-paths__feed"
+        aura={false}
+        as="section"
+        aria-label="فهرست مسیرها"
+      >
         {listed.length === 0 ? (
-          <p className="disinab__line">مسیر منتشرشده‌ای در دسترس نیست.</p>
+          <p className="disinab__line disinab-paths__empty">
+            مسیر منتشرشده‌ای در دسترس نیست.
+          </p>
         ) : (
-          <ul className="path-index disinab-roadmap__path-index">
+          <ul className="disinab-paths__stack">
             {listed.map((path, index) => (
-              <li key={path.id}>
-                <Link
-                  className="path-card disinab-roadmap__path-card"
-                  href={path.href}
-                >
-                  <span className="path-card__media disinab-roadmap__card-art">
-                    {path.coverAsset ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={path.coverAsset} alt="" />
-                    ) : (
-                      <PathArtwork />
-                    )}
-                    <span className="disinab-roadmap__art-label">
-                      DXCODE <i /> LEARNING PATH
-                    </span>
-                  </span>
-                  <span className="path-card__body">
-                    <span className="disinab-roadmap__path-top">
-                      <span className="disinab-roadmap__path-number" aria-hidden="true">
-                        {(index + 1).toLocaleString("fa-IR", {
-                          minimumIntegerDigits: 2,
-                        })}
-                      </span>
-                      <span className="disinab-roadmap__path-kind">
-                        نقشهٔ یادگیری
-                      </span>
-                      {path.stepCount > 0 ? (
-                        <span className="path-card__count">
-                          {path.stepCount.toLocaleString("fa-IR")} گام
-                        </span>
-                      ) : null}
-                    </span>
-                    <strong>{path.title}</strong>
+              <li
+                key={path.id}
+                style={{ "--path-i": index } as CSSProperties}
+              >
+                <article className="disinab-paths__card">
+                  <div className="disinab-paths__body">
+                    <p className="disinab-paths__kicker">نقشهٔ یادگیری</p>
+                    <h2>
+                      <Link href={path.href}>{path.title}</Link>
+                    </h2>
                     {path.summary ? (
-                      <span className="path-card__summary">{path.summary}</span>
+                      <p className="disinab-paths__summary">{path.summary}</p>
                     ) : null}
-                    <span className="disinab-roadmap__path-action">
+                    <Link className="disinab-paths__go" href={path.href}>
                       مشاهدهٔ مسیر
-                      <svg
-                        viewBox="0 0 24 24"
-                        width="18"
-                        height="18"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M15 5 8 12l7 7"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </span>
-                  </span>
-                </Link>
+                      <span aria-hidden="true">←</span>
+                    </Link>
+                  </div>
+                </article>
               </li>
             ))}
           </ul>

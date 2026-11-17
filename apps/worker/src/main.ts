@@ -6,6 +6,10 @@ import {
   processAccessProvisioning,
   type AccessProvisioningJobData,
 } from "./access-provisioning.js";
+import {
+  processVideoTranscode,
+  type VideoTranscodeJobData,
+} from "./video-transcode/process-video-transcode.js";
 
 assertProductionEnv("worker");
 
@@ -24,15 +28,18 @@ function redisConnection(): ConnectionOptions {
 
 const connection = redisConnection();
 const queueName = "zharfa-jobs";
+const videoQueueName = "zharfa-video";
 const ACCESS_PROVISIONING_JOB = "access-provisioning";
+const VIDEO_TRANSCODE_JOB = "video-transcode";
 
 const prisma = new PrismaClient();
 export const jobsQueue = new Queue(queueName, { connection });
+export const videoQueue = new Queue(videoQueueName, { connection });
 
+/** SpotPlayer / misc jobs — keep separate from heavy ffmpeg. */
 const worker = new Worker(
   queueName,
   async (job) => {
-    // Never invent success for payments or SpotPlayer licenses.
     if (job.name === "health-ping") {
       return { ok: true, at: new Date().toISOString() };
     }
@@ -40,7 +47,6 @@ const worker = new Worker(
       const data = job.data as AccessProvisioningJobData;
       const result = await processAccessProvisioning(prisma, data);
       if (result.outcome === "failed") {
-        // Throw so BullMQ retries with backoff (attempts configured on enqueue).
         throw new Error(result.reason ?? "SpotPlayer provisioning failed");
       }
       return result;
@@ -50,8 +56,31 @@ const worker = new Worker(
   { connection },
 );
 
+/**
+ * DX VOD Phase 4 — concurrency locked to 1 (approved choice).
+ * Failures throw so BullMQ can retry per queue attempts (job row tracks attempts too).
+ */
+const videoWorker = new Worker(
+  videoQueueName,
+  async (job) => {
+    if (job.name !== VIDEO_TRANSCODE_JOB) {
+      throw new Error(`Unhandled video job: ${job.name}`);
+    }
+    const data = job.data as VideoTranscodeJobData;
+    const result = await processVideoTranscode(prisma, data);
+    if (result.outcome === "failed") {
+      throw new Error(result.reason ?? "video-transcode failed");
+    }
+    return result;
+  },
+  { connection, concurrency: 1 },
+);
+
 worker.on("failed", (job, err) => {
   console.error(`[worker] job ${job?.id} failed:`, err.message);
+});
+videoWorker.on("failed", (job, err) => {
+  console.error(`[video-worker] job ${job?.id} failed:`, err.message);
 });
 
 const server = createServer((req, res) => {
@@ -61,8 +90,11 @@ const server = createServer((req, res) => {
       JSON.stringify({
         service: "worker",
         status: "ok",
-        queue: queueName,
-        jobs: ["health-ping", ACCESS_PROVISIONING_JOB],
+        queues: {
+          [queueName]: ["health-ping", ACCESS_PROVISIONING_JOB],
+          [videoQueueName]: [VIDEO_TRANSCODE_JOB],
+        },
+        videoConcurrency: 1,
         timestamp: new Date().toISOString(),
       }),
     );
@@ -73,11 +105,15 @@ const server = createServer((req, res) => {
 });
 
 server.listen(healthPort, () => {
-  console.log(`@zharfa/worker health on :${healthPort}; queue=${queueName}`);
+  console.log(
+    `@zharfa/worker health on :${healthPort}; queues=${queueName},${videoQueueName} (video concurrency=1)`,
+  );
 });
 
 async function shutdown() {
+  await videoWorker.close();
   await worker.close();
+  await videoQueue.close();
   await jobsQueue.close();
   await prisma.$disconnect();
   server.close();

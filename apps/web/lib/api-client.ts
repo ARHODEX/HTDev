@@ -6,7 +6,7 @@ export type PublicUser = {
   email: string;
   phone: string | null;
   displayName: string;
-  role: "STUDENT" | "OWNER";
+  role: "STUDENT" | "OWNER" | "INSTRUCTOR";
   emailVerified: boolean;
   phoneVerified: boolean;
 };

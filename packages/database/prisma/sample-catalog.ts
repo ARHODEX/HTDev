@@ -784,7 +784,7 @@ export const EXTRA_STUDENTS = [
   {
     username: "kavian",
     email: "kavian@example.com",
-    phone: null,
+    phone: "09127777777",
     displayName: "کاویان شریفی",
   },
 ];

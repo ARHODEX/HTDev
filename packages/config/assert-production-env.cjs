@@ -92,6 +92,50 @@ function assertProductionEnv(role, env = process.env) {
     if (!(env.REDIS_URL ?? "").trim()) {
       errors.push("REDIS_URL is required in production");
     }
+
+    for (const key of [
+      "VOD_CONTENT_KEY_SECRET",
+      "VOD_SESSION_IP_HMAC_SECRET",
+    ]) {
+      const raw = (env[key] ?? "").trim();
+      if (!raw || WEAK_SECRETS.has(raw) || raw.length < 24) {
+        errors.push(
+          `${key} must be set to a strong unique secret (≥24 chars) in production`,
+        );
+      }
+      if (raw && raw === env.SESSION_SECRET?.trim()) {
+        errors.push(`${key} must not equal SESSION_SECRET`);
+      }
+    }
+
+    const backend = (env.VIDEO_STORAGE_BACKEND ?? "local").trim().toLowerCase();
+    if (backend && backend !== "local") {
+      errors.push(
+        `VIDEO_STORAGE_BACKEND=${backend} is not supported; only local is allowed until MinIO is OWNER-activated`,
+      );
+    }
+    for (const key of [
+      "VIDEO_MASTER_ROOT",
+      "VIDEO_PACKAGE_ROOT",
+      "VIDEO_KEY_ROOT",
+    ]) {
+      if (!(env[key] ?? "").trim()) {
+        errors.push(
+          `${key} must be set to a private persistent path in production`,
+        );
+      }
+    }
+  }
+
+  if (role === "web" || role === "api") {
+    const bff = (env.VOD_BFF_CREDENTIAL_SECRET ?? "").trim();
+    if (!bff || WEAK_SECRETS.has(bff) || bff.length < 24) {
+      errors.push(
+        "VOD_BFF_CREDENTIAL_SECRET must be set (≥24 chars) and distinct from SESSION_SECRET for VOD BFF credential sealing",
+      );
+    } else if (bff === env.SESSION_SECRET?.trim()) {
+      errors.push("VOD_BFF_CREDENTIAL_SECRET must not equal SESSION_SECRET");
+    }
   }
 
   if (errors.length) {

@@ -150,7 +150,7 @@ export class AnalyticsService {
       );
     }
 
-    const [courses, paidOrders, enrollments] = await Promise.all([
+    const [courses, paidOrders, enrollments, recentPaid] = await Promise.all([
       this.prisma.course.findMany({
         select: {
           id: true,
@@ -170,6 +170,25 @@ export class AnalyticsService {
         where: { createdAt: { gte: range.from, lte: range.to } },
         select: { courseId: true, userId: true },
       }),
+      this.prisma.order.findMany({
+        where: {
+          status: OrderStatus.PAID,
+          paidAt: { gte: range.from, lte: range.to },
+        },
+        orderBy: { paidAt: "desc" },
+        take: 40,
+        select: {
+          id: true,
+          courseId: true,
+          userId: true,
+          amountToman: true,
+          paidAt: true,
+          course: { select: { title: true, slug: true } },
+          user: {
+            select: { displayName: true, username: true },
+          },
+        },
+      }),
     ]);
 
     return buildCoursePerformanceReport({
@@ -177,6 +196,22 @@ export class AnalyticsService {
       courses,
       paidOrders,
       enrollments,
+      recentPurchases: recentPaid.map((order) => ({
+        orderId: order.id,
+        courseId: order.courseId,
+        courseTitle: order.course.title,
+        courseSlug: order.course.slug,
+        userId: order.userId,
+        userLabel: order.user.displayName || order.user.username,
+        username: order.user.username,
+        amountToman:
+          typeof order.amountToman === "object" &&
+          order.amountToman &&
+          "toNumber" in order.amountToman
+            ? order.amountToman.toNumber()
+            : Number(order.amountToman),
+        paidAt: (order.paidAt ?? range.to).toISOString(),
+      })),
     });
   }
 

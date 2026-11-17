@@ -29,8 +29,24 @@ export type PublicSpotLicense = {
   updatedAt: string;
 };
 
+/** Published FREE course enrollment (on-site / DX_VOD) — may have no SpotPlayer license. */
+export type FreeCourseEnrollment = {
+  id: string;
+  courseId: string;
+  course?: {
+    id: string;
+    slug: string;
+    title: string;
+    coverAsset: string | null;
+    offerKind: string;
+  };
+  enrolledAt: string;
+};
+
 export type SpotPlayerAccessResponse = {
   items: PublicSpotLicense[];
+  /** FREE enrollments for ownership / on-site playback (orthogonal to SpotPlayer). */
+  freeEnrollments?: FreeCourseEnrollment[];
   instructions: {
     playerDownloadHint: string;
     confirmedPlatforms: {
