@@ -123,8 +123,22 @@ export class InstructorAdminController {
   ) {}
 
   @Get()
-  list(@Query("q") q?: string): Promise<{ items: unknown[] }> {
-    return this.instructors.list(q);
+  list(
+    @Query("q") q?: string,
+    @Query("status") status?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+    @Query("sortBy") sortBy?: string,
+    @Query("sortDir") sortDir?: string,
+  ) {
+    return this.instructors.list({
+      q,
+      status,
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+      sortBy: sortBy as "createdAt" | "publicName" | "commissionBps" | undefined,
+      sortDir: sortDir === "asc" ? "asc" : sortDir === "desc" ? "desc" : undefined,
+    });
   }
 
   @Get("options")

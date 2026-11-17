@@ -21,41 +21,93 @@ export class InstructorAdminService {
     private readonly audit: AuditService,
   ) {}
 
-  async list(q?: string): Promise<{ items: unknown[] }> {
-    const query = q?.trim();
-    const profiles = await this.prisma.instructorProfile.findMany({
-      where: query
-        ? {
-            OR: [
-              { publicName: { contains: query, mode: "insensitive" } },
-              { user: { phone: { contains: query } } },
-              { user: { email: { contains: query, mode: "insensitive" } } },
-              { user: { username: { contains: query, mode: "insensitive" } } },
-            ],
-          }
-        : undefined,
-      include: {
-        user: {
-          select: {
-            id: true,
-            phone: true,
-            email: true,
-            displayName: true,
-            username: true,
-            role: true,
+  async list(query?: {
+    q?: string;
+    status?: string;
+    page?: number;
+    pageSize?: number;
+    sortBy?: "createdAt" | "publicName" | "commissionBps";
+    sortDir?: "asc" | "desc";
+  }): Promise<{
+    items: unknown[];
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+  }> {
+    const page = query?.page ?? 1;
+    const pageSize = Math.min(query?.pageSize ?? 30, 100);
+    const q = query?.q?.trim();
+    const where: Record<string, unknown> = {};
+    if (q) {
+      where.OR = [
+        { publicName: { contains: q, mode: "insensitive" } },
+        { user: { phone: { contains: q } } },
+        { user: { email: { contains: q, mode: "insensitive" } } },
+        { user: { username: { contains: q, mode: "insensitive" } } },
+      ];
+    }
+    if (
+      query?.status &&
+      Object.values(InstructorProfileStatus).includes(
+        query.status as InstructorProfileStatus,
+      )
+    ) {
+      where.status = query.status;
+    }
+    const sortBy = query?.sortBy ?? "createdAt";
+    const sortDir = query?.sortDir ?? "desc";
+
+    const [total, profiles] = await this.prisma.$transaction([
+      this.prisma.instructorProfile.count({ where }),
+      this.prisma.instructorProfile.findMany({
+        where,
+        include: {
+          user: {
+            select: {
+              id: true,
+              phone: true,
+              email: true,
+              displayName: true,
+              username: true,
+              role: true,
+            },
           },
+          wallet: true,
+          _count: { select: { courses: true, withdrawals: true } },
         },
-        wallet: true,
-        courses: {
-          include: {
-            course: { select: { id: true, slug: true, title: true } },
+        orderBy: { [sortBy]: sortDir },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+
+    // Pending review workload per instructor (single groupBy — no N+1).
+    const profileIds = profiles.map((p) => p.id);
+    const pendingReviews = profileIds.length
+      ? await this.prisma.lesson.groupBy({
+          by: ["submittedByProfileId"],
+          where: {
+            submittedByProfileId: { in: profileIds },
+            reviewStatus: { in: ["SUBMITTED", "UNDER_REVIEW"] },
           },
-        },
-        _count: { select: { courses: true, withdrawals: true } },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-    return { items: profiles };
+          _count: { _all: true },
+        })
+      : [];
+    const pendingMap = new Map(
+      pendingReviews.map((r) => [r.submittedByProfileId, r._count._all]),
+    );
+
+    return {
+      items: profiles.map((p) => ({
+        ...p,
+        pendingReviewCount: pendingMap.get(p.id) ?? 0,
+      })),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
   }
 
   /** Org-wide withdrawal inbox for settlements workspace. Manual ops only. */
@@ -165,10 +217,28 @@ export class InstructorAdminService {
         },
         withdrawals: { orderBy: { createdAt: "desc" }, take: 20 },
         ledgerEntries: { orderBy: { createdAt: "desc" }, take: 50 },
+        submittedLessons: {
+          orderBy: { submittedAt: "desc" },
+          take: 30,
+          select: {
+            id: true,
+            title: true,
+            reviewStatus: true,
+            submittedAt: true,
+            reviewedAt: true,
+            course: { select: { id: true, slug: true, title: true } },
+          },
+        },
       },
     });
     if (!profile) throw new NotFoundException();
-    return profile;
+    const pendingReviewCount = await this.prisma.lesson.count({
+      where: {
+        submittedByProfileId: id,
+        reviewStatus: { in: ["SUBMITTED", "UNDER_REVIEW"] },
+      },
+    });
+    return { ...profile, pendingReviewCount };
   }
 
   /**

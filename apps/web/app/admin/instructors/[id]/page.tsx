@@ -1,6 +1,15 @@
 import Link from "next/link";
-import { Badge, Notice } from "@zharfa/ui";
+import { Notice } from "@zharfa/ui";
+import {
+  AdminWorkspaceTabs,
+  INSTRUCTOR_WORKSPACE_TABS,
+} from "../../../../components/admin/admin-workspace-tabs";
 import { InstructorWithdrawalActions } from "../../../../components/admin/instructor-withdrawal-actions";
+import {
+  AdminPageHeader,
+  AdminStatusIndicator,
+  AdminSurface,
+} from "../../../../components/admin/control/primitives";
 import {
   fetchAdminInstructor,
   formatDateFa,
@@ -21,7 +30,14 @@ export default async function AdminInstructorDetailPage({
     bio: string | null;
     status: string;
     commissionBps: number;
-    user?: { phone?: string | null; email?: string | null; username?: string };
+    publicProfileVisible: boolean;
+    pendingReviewCount?: number;
+    user?: {
+      phone?: string | null;
+      email?: string | null;
+      username?: string;
+      displayName?: string | null;
+    };
     wallet?: {
       availableToman: string | number;
       pendingToman: string | number;
@@ -32,7 +48,12 @@ export default async function AdminInstructorDetailPage({
     courses?: Array<{
       id: string;
       isPrimary: boolean;
-      course: { id: string; slug: string; title: string };
+      course: {
+        id: string;
+        slug: string;
+        title: string;
+        publicationStatus?: string;
+      };
     }>;
     withdrawals?: Array<{
       id: string;
@@ -40,6 +61,7 @@ export default async function AdminInstructorDetailPage({
       status: string;
       createdAt: string;
       transferReference: string | null;
+      ownerNote?: string | null;
     }>;
     ledgerEntries?: Array<{
       id: string;
@@ -48,6 +70,15 @@ export default async function AdminInstructorDetailPage({
       instructorCommissionBps: number | null;
       createdAt: string;
       note: string | null;
+      orderId?: string | null;
+    }>;
+    submittedLessons?: Array<{
+      id: string;
+      title: string;
+      reviewStatus: string;
+      submittedAt: string | null;
+      reviewedAt: string | null;
+      course: { id: string; slug: string; title: string };
     }>;
   } | null;
 
@@ -62,161 +93,296 @@ export default async function AdminInstructorDetailPage({
     );
   }
 
+  const statusTone =
+    profile.status === "ACTIVE"
+      ? "ok"
+      : profile.status === "SUSPENDED" || profile.status === "DEACTIVATED"
+        ? "critical"
+        : "attention";
+
   return (
     <section className="admin-page">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">
-            <Link href="/admin/instructors">مدرسین</Link> · جزئیات
-          </p>
-          <h1 className="admin-page__title">{profile.publicName}</h1>
-          <p className="admin-page__subtitle">
-            کمیسیون فعلی فقط روی فروش‌های بعدی اثر دارد؛ هر فروش snapshot مستقل
-            دارد.
-          </p>
-        </div>
-        <Badge status={profile.status === "ACTIVE" ? "success" : "information"}>
-          {profile.status}
-        </Badge>
-      </header>
+      <p className="dxc-eyebrow">
+        <Link href="/admin/instructors">مدرسین</Link> · میزکار
+      </p>
+      <AdminPageHeader
+        title={profile.publicName}
+        description="کمیسیون فعلی فقط روی فروش‌های بعدی اثر دارد؛ هر فروش snapshot مستقل دارد. برداشت‌ها دستی (MANUAL) هستند."
+        actions={
+          <>
+            <AdminStatusIndicator status={statusTone} label={profile.status} />
+            <Link href="/admin/settlements" className="dxc-row-actions__btn">
+              مرکز تسویه
+            </Link>
+            <Link
+              href={`/admin/instructor-sessions?q=${encodeURIComponent(profile.publicName)}`}
+              className="dxc-row-actions__btn"
+            >
+              صف بازبینی
+              {(profile.pendingReviewCount ?? 0) > 0
+                ? ` (${(profile.pendingReviewCount ?? 0).toLocaleString("fa-IR")})`
+                : ""}
+            </Link>
+          </>
+        }
+      />
 
-      <div className="admin-table-wrap" style={{ marginBottom: 24 }}>
-        <table className="admin-table">
-          <tbody>
-            <tr>
-              <th>موبایل</th>
-              <td dir="ltr">{profile.user?.phone ?? "—"}</td>
-            </tr>
-            <tr>
-              <th>کمیسیون</th>
-              <td dir="ltr">{(profile.commissionBps / 100).toFixed(2)}%</td>
-            </tr>
-            <tr>
-              <th>موجودی قابل برداشت</th>
-              <td>
-                {profile.wallet
-                  ? formatTomanFa(Number(profile.wallet.availableToman))
-                  : "—"}
-              </td>
-            </tr>
-            <tr>
-              <th>رزرو برداشت</th>
-              <td>
-                {profile.wallet
-                  ? formatTomanFa(Number(profile.wallet.reservedToman))
-                  : "—"}
-              </td>
-            </tr>
-            <tr>
-              <th>برداشت‌شده</th>
-              <td>
-                {profile.wallet
-                  ? formatTomanFa(Number(profile.wallet.withdrawnToman))
-                  : "—"}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <AdminWorkspaceTabs
+        tabs={INSTRUCTOR_WORKSPACE_TABS}
+        ariaLabel="بخش‌های میزکار مدرس"
+        defaultTab="profile"
+      >
+        <article data-tab-panel="profile" role="tabpanel">
+          <AdminSurface>
+            <dl className="dxc-facts">
+              <div>
+                <dt>موبایل</dt>
+                <dd dir="ltr">{profile.user?.phone ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>ایمیل</dt>
+                <dd dir="ltr">{profile.user?.email ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>نام کاربری</dt>
+                <dd dir="ltr">{profile.user?.username ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>کمیسیون</dt>
+                <dd dir="ltr">{(profile.commissionBps / 100).toFixed(2)}%</dd>
+              </div>
+              <div>
+                <dt>نمایش عمومی</dt>
+                <dd>{profile.publicProfileVisible ? "فعال" : "غیرفعال"}</dd>
+              </div>
+              <div>
+                <dt>بیو</dt>
+                <dd>{profile.bio?.trim() || "—"}</dd>
+              </div>
+            </dl>
+          </AdminSurface>
+        </article>
 
-      <h2 className="admin-page__title" style={{ fontSize: "1.1rem" }}>
-        دوره‌های اختصاص‌یافته
-      </h2>
-      {(profile.courses?.length ?? 0) === 0 ? (
-        <Notice tone="information" title="بدون دوره">
-          هنوز دوره‌ای اختصاص داده نشده. از ویرایشگر دوره مدرس را انتخاب کنید.
-        </Notice>
-      ) : (
-        <ul>
-          {profile.courses!.map((row) => (
-            <li key={row.id}>
-              <Link href={`/admin/courses/${row.course.id}`}>
-                {row.course.title}
+        <article data-tab-panel="courses" role="tabpanel">
+          <AdminSurface>
+            {(profile.courses?.length ?? 0) === 0 ? (
+              <Notice tone="information" title="بدون دوره">
+                هنوز دوره‌ای اختصاص داده نشده. از ویرایشگر دوره مدرس را انتخاب
+                کنید.
+              </Notice>
+            ) : (
+              <div className="dxc-table-wrap">
+                <table className="dxc-table">
+                  <thead>
+                    <tr>
+                      <th>دوره</th>
+                      <th>نقش</th>
+                      <th>انتشار</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {profile.courses!.map((row) => (
+                      <tr key={row.id}>
+                        <td>
+                          <Link
+                            href={`/admin/courses/${row.course.id}`}
+                            className="dxc-table__primary"
+                          >
+                            {row.course.title}
+                          </Link>
+                        </td>
+                        <td>{row.isPrimary ? "اصلی" : "همکار"}</td>
+                        <td>{row.course.publicationStatus ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </AdminSurface>
+        </article>
+
+        <article data-tab-panel="reviews" role="tabpanel">
+          <AdminSurface>
+            {(profile.submittedLessons?.length ?? 0) === 0 ? (
+              <Notice tone="information" title="بدون ارسال">
+                جلسه‌ای از این مدرس ثبت نشده.
+              </Notice>
+            ) : (
+              <div className="dxc-table-wrap">
+                <table className="dxc-table">
+                  <thead>
+                    <tr>
+                      <th>جلسه</th>
+                      <th>دوره</th>
+                      <th>وضعیت</th>
+                      <th>ارسال</th>
+                      <th>اقدام</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {profile.submittedLessons!.map((lesson) => (
+                      <tr key={lesson.id}>
+                        <td>{lesson.title}</td>
+                        <td>
+                          <Link href={`/admin/courses/${lesson.course.id}`}>
+                            {lesson.course.title}
+                          </Link>
+                        </td>
+                        <td>{lesson.reviewStatus}</td>
+                        <td>
+                          {lesson.submittedAt
+                            ? formatDateFa(lesson.submittedAt)
+                            : "—"}
+                        </td>
+                        <td>
+                          <Link
+                            href={`/admin/instructor-sessions/${lesson.id}`}
+                            className="dxc-row-actions__btn"
+                          >
+                            استودیو بازبینی
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </AdminSurface>
+        </article>
+
+        <article data-tab-panel="finance" role="tabpanel">
+          <AdminSurface>
+            {!profile.wallet ? (
+              <Notice tone="information" title="بدون کیف‌پول">
+                کیف‌پول برای این پروفایل ایجاد نشده.
+              </Notice>
+            ) : (
+              <dl className="dxc-facts">
+                <div>
+                  <dt>موجودی قابل برداشت</dt>
+                  <dd>
+                    {formatTomanFa(Number(profile.wallet.availableToman))}
+                  </dd>
+                </div>
+                <div>
+                  <dt>در انتظار</dt>
+                  <dd>
+                    {formatTomanFa(Number(profile.wallet.pendingToman))}
+                  </dd>
+                </div>
+                <div>
+                  <dt>رزرو برداشت</dt>
+                  <dd>
+                    {formatTomanFa(Number(profile.wallet.reservedToman))}
+                  </dd>
+                </div>
+                <div>
+                  <dt>برداشت‌شده</dt>
+                  <dd>
+                    {formatTomanFa(Number(profile.wallet.withdrawnToman))}
+                  </dd>
+                </div>
+                <div>
+                  <dt>عمر کمیسیون (earned)</dt>
+                  <dd>
+                    {formatTomanFa(Number(profile.wallet.lifetimeEarnedToman))}
+                  </dd>
+                </div>
+              </dl>
+            )}
+            <p className="dxc-table__muted" style={{ marginTop: 12 }}>
+              lifetime earned مجموع کمیسیون‌های ثبت‌شده است و لزوماً برابر موجودی
+              قابل برداشت نیست.
+            </p>
+          </AdminSurface>
+        </article>
+
+        <article data-tab-panel="withdrawals" role="tabpanel">
+          <AdminSurface>
+            {(profile.withdrawals?.length ?? 0) === 0 ? (
+              <Notice tone="information" title="خالی">
+                درخواستی ثبت نشده.
+              </Notice>
+            ) : (
+              <div className="dxc-table-wrap">
+                <table className="dxc-table">
+                  <thead>
+                    <tr>
+                      <th>مبلغ</th>
+                      <th>وضعیت</th>
+                      <th>تاریخ</th>
+                      <th>مرجع</th>
+                      <th>اقدام</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {profile.withdrawals!.map((w) => (
+                      <tr key={w.id}>
+                        <td>{formatTomanFa(Number(w.amountToman))}</td>
+                        <td>{w.status}</td>
+                        <td>{formatDateFa(w.createdAt)}</td>
+                        <td dir="ltr">{w.transferReference ?? "MANUAL"}</td>
+                        <td>
+                          <InstructorWithdrawalActions
+                            withdrawalId={w.id}
+                            status={w.status}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <p style={{ marginTop: 12 }}>
+              <Link href="/admin/settlements" className="dxc-row-actions__btn">
+                مشاهده همه در مرکز تسویه
               </Link>
-              {row.isPrimary ? " · اصلی" : ""}
-            </li>
-          ))}
-        </ul>
-      )}
+            </p>
+          </AdminSurface>
+        </article>
 
-      <h2
-        className="admin-page__title"
-        style={{ fontSize: "1.1rem", marginTop: 28 }}
-      >
-        برداشت‌ها
-      </h2>
-      {(profile.withdrawals?.length ?? 0) === 0 ? (
-        <Notice tone="information" title="خالی">
-          درخواستی ثبت نشده.
-        </Notice>
-      ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>مبلغ</th>
-                <th>وضعیت</th>
-                <th>تاریخ</th>
-                <th>اقدام</th>
-              </tr>
-            </thead>
-            <tbody>
-              {profile.withdrawals!.map((w) => (
-                <tr key={w.id}>
-                  <td>{formatTomanFa(Number(w.amountToman))}</td>
-                  <td>{w.status}</td>
-                  <td>{formatDateFa(w.createdAt)}</td>
-                  <td>
-                    <InstructorWithdrawalActions
-                      withdrawalId={w.id}
-                      status={w.status}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <h2
-        className="admin-page__title"
-        style={{ fontSize: "1.1rem", marginTop: 28 }}
-      >
-        دفترکل اخیر
-      </h2>
-      {(profile.ledgerEntries?.length ?? 0) === 0 ? (
-        <Notice tone="information" title="خالی">
-          هنوز ردیف دفترکل نیست.
-        </Notice>
-      ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>نوع</th>
-                <th>مبلغ</th>
-                <th>bps</th>
-                <th>تاریخ</th>
-              </tr>
-            </thead>
-            <tbody>
-              {profile.ledgerEntries!.map((e) => (
-                <tr key={e.id}>
-                  <td>{e.entryType}</td>
-                  <td>{formatTomanFa(Number(e.amountToman))}</td>
-                  <td dir="ltr">
-                    {e.instructorCommissionBps != null
-                      ? e.instructorCommissionBps
-                      : "—"}
-                  </td>
-                  <td>{formatDateFa(e.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+        <article data-tab-panel="ledger" role="tabpanel">
+          <AdminSurface>
+            {(profile.ledgerEntries?.length ?? 0) === 0 ? (
+              <Notice tone="information" title="خالی">
+                هنوز ردیف دفترکل نیست.
+              </Notice>
+            ) : (
+              <div className="dxc-table-wrap">
+                <table className="dxc-table">
+                  <thead>
+                    <tr>
+                      <th>نوع</th>
+                      <th>مبلغ</th>
+                      <th>bps</th>
+                      <th>یادداشت</th>
+                      <th>تاریخ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {profile.ledgerEntries!.map((e) => (
+                      <tr key={e.id}>
+                        <td>{e.entryType}</td>
+                        <td>{formatTomanFa(Number(e.amountToman))}</td>
+                        <td dir="ltr">
+                          {e.instructorCommissionBps != null
+                            ? e.instructorCommissionBps
+                            : "—"}
+                        </td>
+                        <td>{e.note ?? "—"}</td>
+                        <td>{formatDateFa(e.createdAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </AdminSurface>
+        </article>
+      </AdminWorkspaceTabs>
     </section>
   );
 }

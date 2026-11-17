@@ -61,6 +61,15 @@ export const CUSTOMER_WORKSPACE_TABS = [
   { id: "activity", label: "فعالیت" },
 ] as const satisfies readonly AdminWorkspaceTab[];
 
+export const INSTRUCTOR_WORKSPACE_TABS = [
+  { id: "profile", label: "هویت" },
+  { id: "courses", label: "دوره‌ها" },
+  { id: "reviews", label: "بازبینی" },
+  { id: "finance", label: "مالی" },
+  { id: "withdrawals", label: "برداشت" },
+  { id: "ledger", label: "دفترکل" },
+] as const satisfies readonly AdminWorkspaceTab[];
+
 export function AdminWorkspaceTabs({
   tabs,
   ariaLabel,

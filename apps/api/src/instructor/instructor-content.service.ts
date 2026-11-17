@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -186,26 +187,140 @@ export class InstructorContentService {
     });
   }
 
-  async listReviewQueue() {
-    const items = await this.prisma.lesson.findMany({
-      where: {
-        reviewStatus: {
-          in: [
-            LessonReviewStatus.SUBMITTED,
-            LessonReviewStatus.UNDER_REVIEW,
-          ],
-        },
+  async listReviewQueue(query?: {
+    q?: string;
+    status?: string;
+    page?: number;
+    pageSize?: number;
+  }) {
+    const page = query?.page ?? 1;
+    const pageSize = Math.min(query?.pageSize ?? 30, 100);
+    const q = query?.q?.trim();
+    const statusFilter =
+      query?.status &&
+      (query.status === LessonReviewStatus.SUBMITTED ||
+        query.status === LessonReviewStatus.UNDER_REVIEW)
+        ? [query.status]
+        : [LessonReviewStatus.SUBMITTED, LessonReviewStatus.UNDER_REVIEW];
+
+    const where = {
+      reviewStatus: { in: statusFilter },
+      ...(q
+        ? {
+            OR: [
+              { title: { contains: q, mode: "insensitive" as const } },
+              { course: { title: { contains: q, mode: "insensitive" as const } } },
+              {
+                submittedByProfile: {
+                  publicName: { contains: q, mode: "insensitive" as const },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+
+    const [total, items, submittedCount, underReviewCount] =
+      await this.prisma.$transaction([
+        this.prisma.lesson.count({ where }),
+        this.prisma.lesson.findMany({
+          where,
+          include: {
+            course: { select: { id: true, slug: true, title: true } },
+            submittedByProfile: {
+              select: { id: true, publicName: true },
+            },
+          },
+          orderBy: { submittedAt: "asc" },
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        }),
+        this.prisma.lesson.count({
+          where: { reviewStatus: LessonReviewStatus.SUBMITTED },
+        }),
+        this.prisma.lesson.count({
+          where: { reviewStatus: LessonReviewStatus.UNDER_REVIEW },
+        }),
+      ]);
+
+    return {
+      items,
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      counts: {
+        submitted: submittedCount,
+        underReview: underReviewCount,
+        queue: submittedCount + underReviewCount,
       },
+    };
+  }
+
+  async getReviewItem(lessonId: string) {
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
       include: {
-        course: { select: { id: true, slug: true, title: true } },
+        course: {
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            offerKind: true,
+            publicationStatus: true,
+          },
+        },
         submittedByProfile: {
-          select: { id: true, publicName: true },
+          select: {
+            id: true,
+            publicName: true,
+            user: { select: { id: true, phone: true, email: true } },
+          },
+        },
+        reviewedBy: {
+          select: { id: true, displayName: true, username: true },
+        },
+        activeVideoAsset: {
+          select: { id: true, status: true, durationSeconds: true },
         },
       },
-      orderBy: { submittedAt: "asc" },
-      take: 100,
     });
-    return { items };
+    if (!lesson) throw new NotFoundException();
+    const hasDxAsset = Boolean(lesson.activeVideoAssetId);
+    const hasLegacyAsset = Boolean(lesson.videoAsset);
+    return {
+      id: lesson.id,
+      title: lesson.title,
+      summary: lesson.summary,
+      reviewStatus: lesson.reviewStatus,
+      reviewNote: lesson.reviewNote,
+      submittedAt: lesson.submittedAt?.toISOString() ?? null,
+      reviewedAt: lesson.reviewedAt?.toISOString() ?? null,
+      isPreview: lesson.isPreview,
+      durationMinutes: lesson.durationMinutes,
+      playbackProvider: lesson.playbackProvider,
+      course: lesson.course,
+      submittedByProfile: lesson.submittedByProfile,
+      reviewedBy: lesson.reviewedBy,
+      activeVideoAsset: lesson.activeVideoAsset
+        ? {
+            id: lesson.activeVideoAsset.id,
+            status: lesson.activeVideoAsset.status,
+            durationSeconds:
+              lesson.activeVideoAsset.durationSeconds != null
+                ? Number(lesson.activeVideoAsset.durationSeconds)
+                : null,
+          }
+        : null,
+      // Never expose raw private media paths or signed URLs in this payload.
+      previewAvailable: false,
+      hasMediaReference: hasDxAsset || hasLegacyAsset,
+      previewNote: hasDxAsset
+        ? "دارایی DX VOD پیوست است؛ پخش امن فقط از مسیر OWNER VOD موجود. پیش‌نمایش آزاد در این استودیو ارائه نمی‌شود."
+        : hasLegacyAsset
+          ? "مسیر legacy ثبت شده؛ URL خصوصی در این پاسخ برنمی‌گردد. بازبینی متادیتا و تصمیم تأیید/رد در دسترس است."
+          : "رسانه‌ای پیوست نشده — فقط بازبینی متادیتا.",
+    };
   }
 
   /** Move SUBMITTED → UNDER_REVIEW when OWNER opens the item (uses APPROVED only as unused terminal; publish stays PUBLISHED). */
@@ -251,46 +366,58 @@ export class InstructorContentService {
       throw new BadRequestException("جلسه در صف بررسی نیست.");
     }
 
-    if (input.decision === "reject") {
-      const updated = await this.prisma.lesson.update({
-        where: { id: lessonId },
-        data: {
-          reviewStatus: LessonReviewStatus.REJECTED,
-          reviewNote: input.reviewNote?.trim() || null,
-          reviewedByUserId: ownerUserId,
-          reviewedAt: new Date(),
+    const note = input.reviewNote?.trim() || null;
+    const nextStatus =
+      input.decision === "reject"
+        ? LessonReviewStatus.REJECTED
+        : LessonReviewStatus.PUBLISHED;
+    const now = new Date();
+
+    // Conditional write prevents silent overwrite under concurrent OWNER decisions.
+    const result = await this.prisma.lesson.updateMany({
+      where: {
+        id: lessonId,
+        reviewStatus: {
+          in: [LessonReviewStatus.SUBMITTED, LessonReviewStatus.UNDER_REVIEW],
         },
-      });
-      await this.audit.record({
-        actorId: ownerUserId,
-        action: "instructor.session.reject",
-        entityType: "Lesson",
-        entityId: lessonId,
-        summary: `رد جلسه ${lesson.title}`,
-      });
-      return updated;
+      },
+      data: {
+        reviewStatus: nextStatus,
+        reviewNote: note,
+        reviewedByUserId: ownerUserId,
+        reviewedAt: now,
+        ...(input.decision === "approve" ? { publishedAt: now } : {}),
+      },
+    });
+    if (result.count === 0) {
+      throw new ConflictException(
+        "تصمیم دیگری هم‌زمان ثبت شده؛ وضعیت فعلی دیگر قابل بازبینی نیست.",
+      );
     }
 
-    const updated = await this.prisma.lesson.update({
+    const updated = await this.prisma.lesson.findUniqueOrThrow({
       where: { id: lessonId },
-      data: {
-        reviewStatus: LessonReviewStatus.PUBLISHED,
-        reviewNote: input.reviewNote?.trim() || null,
-        reviewedByUserId: ownerUserId,
-        reviewedAt: new Date(),
-        publishedAt: new Date(),
-      },
     });
 
     await this.audit.record({
       actorId: ownerUserId,
-      action: "instructor.session.publish",
+      action:
+        input.decision === "reject"
+          ? "instructor.session.reject"
+          : "instructor.session.publish",
       entityType: "Lesson",
       entityId: lessonId,
-      summary: `تأیید و انتشار جلسه ${lesson.title}`,
+      summary:
+        input.decision === "reject"
+          ? `رد جلسه ${lesson.title}`
+          : `تأیید و انتشار جلسه ${lesson.title}`,
       metadata: {
         courseId: lesson.courseId,
-        note: "Paid delivery remains SpotPlayer course mapping; instructor cannot publish directly.",
+        decision: input.decision,
+        note:
+          input.decision === "approve"
+            ? "Paid delivery remains SpotPlayer course mapping; instructor cannot publish directly."
+            : note,
       },
     });
 

@@ -1106,3 +1106,79 @@
   --dxc-text-secondary: #475569;
   --dxc-text-muted: #64748b;
 }
+
+/* Wave 4 — instructor workspace facts + review studio */
+.dxc-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  margin: 0;
+}
+
+.dxc-facts > div {
+  min-width: 0;
+}
+
+.dxc-facts dt {
+  margin: 0 0 4px;
+  color: var(--dxc-text-muted);
+  font-size: 0.75rem;
+}
+
+.dxc-facts dd {
+  margin: 0;
+  color: var(--dxc-text);
+  font-size: 0.92rem;
+  word-break: break-word;
+}
+
+.dxc-review-studio__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.9fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.dxc-review-studio__side {
+  display: grid;
+  gap: 16px;
+}
+
+.dxc-review-note {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dxc-review-note textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  border-radius: 12px;
+  border: 1px solid var(--dxc-border);
+  background: var(--dxc-panel);
+  color: var(--dxc-text);
+  padding: 10px 12px;
+  font: inherit;
+}
+
+.dxc-confirm-strip {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--dxc-border-strong);
+  background: var(--dxc-elevated);
+}
+
+.dxc-review-studio-actions {
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 960px) {
+  .dxc-review-studio__grid,
+  .dxc-facts {
+    grid-template-columns: 1fr;
+  }
+}

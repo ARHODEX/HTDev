@@ -1126,6 +1126,7 @@ export type AdminInstructorListItem = {
   commissionBps: number;
   publicProfileVisible: boolean;
   createdAt: string;
+  pendingReviewCount?: number;
   user: {
     id: string;
     phone: string | null;
@@ -1144,10 +1145,32 @@ export type AdminInstructorListItem = {
   _count: { courses: number; withdrawals: number };
 };
 
-export async function fetchAdminInstructors(q?: string) {
-  const qs = q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
-  return adminFetch<{ items: AdminInstructorListItem[] }>(
-    `/admin/instructors${qs}`,
+export type AdminInstructorListResponse = {
+  items: AdminInstructorListItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+};
+
+export async function fetchAdminInstructors(params?: {
+  q?: string;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortDir?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.q?.trim()) qs.set("q", params.q.trim());
+  if (params?.status) qs.set("status", params.status);
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  if (params?.sortBy) qs.set("sortBy", params.sortBy);
+  if (params?.sortDir) qs.set("sortDir", params.sortDir);
+  const suffix = qs.toString();
+  return adminFetch<AdminInstructorListResponse>(
+    `/admin/instructors${suffix ? `?${suffix}` : ""}`,
   );
 }
 
@@ -1161,17 +1184,87 @@ export async function fetchAdminInstructor(id: string) {
   );
 }
 
-export async function fetchInstructorSessionQueue() {
-  return adminFetch<{
-    items: Array<{
-      id: string;
-      title: string;
-      reviewStatus: string;
-      submittedAt: string | null;
-      course: { id: string; slug: string; title: string };
-      submittedByProfile: { id: string; publicName: string } | null;
-    }>;
-  }>("/admin/instructor-sessions");
+export type InstructorSessionQueueItem = {
+  id: string;
+  title: string;
+  reviewStatus: string;
+  submittedAt: string | null;
+  course: { id: string; slug: string; title: string };
+  submittedByProfile: { id: string; publicName: string } | null;
+};
+
+export type InstructorSessionQueueResponse = {
+  items: InstructorSessionQueueItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  counts: {
+    submitted: number;
+    underReview: number;
+    queue: number;
+  };
+};
+
+export async function fetchInstructorSessionQueue(params?: {
+  q?: string;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.q?.trim()) qs.set("q", params.q.trim());
+  if (params?.status) qs.set("status", params.status);
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  const suffix = qs.toString();
+  return adminFetch<InstructorSessionQueueResponse>(
+    `/admin/instructor-sessions${suffix ? `?${suffix}` : ""}`,
+  );
+}
+
+export type InstructorSessionReviewItem = {
+  id: string;
+  title: string;
+  summary: string | null;
+  reviewStatus: string;
+  reviewNote: string | null;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  isPreview: boolean;
+  durationMinutes: number | null;
+  playbackProvider: string;
+  course: {
+    id: string;
+    slug: string;
+    title: string;
+    offerKind: string;
+    publicationStatus: string;
+  };
+  submittedByProfile: {
+    id: string;
+    publicName: string;
+    user: { id: string; phone: string | null; email: string | null };
+  } | null;
+  reviewedBy: {
+    id: string;
+    displayName: string | null;
+    username: string;
+  } | null;
+  activeVideoAsset: {
+    id: string;
+    status: string;
+    durationSeconds: number | null;
+  } | null;
+  previewAvailable: boolean;
+  hasMediaReference: boolean;
+  previewNote: string;
+};
+
+export async function fetchInstructorSessionReviewItem(id: string) {
+  return adminFetch<InstructorSessionReviewItem>(
+    `/admin/instructor-sessions/${encodeURIComponent(id)}`,
+  );
 }
 
 export type VodOpsOverview = {

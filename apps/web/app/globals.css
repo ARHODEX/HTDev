@@ -23383,7 +23383,12 @@ a.home-announcement__plate.disinab-home-announcement__plate:focus-visible {
 .admin-course-workspace[data-active-tab="orders"] [data-tab-panel="orders"],
 .admin-course-workspace[data-active-tab="enrollments"] [data-tab-panel="enrollments"],
 .admin-course-workspace[data-active-tab="tickets"] [data-tab-panel="tickets"],
-.admin-course-workspace[data-active-tab="activity"] [data-tab-panel="activity"] {
+.admin-course-workspace[data-active-tab="activity"] [data-tab-panel="activity"],
+.admin-course-workspace[data-active-tab="profile"] [data-tab-panel="profile"],
+.admin-course-workspace[data-active-tab="reviews"] [data-tab-panel="reviews"],
+.admin-course-workspace[data-active-tab="finance"] [data-tab-panel="finance"],
+.admin-course-workspace[data-active-tab="withdrawals"] [data-tab-panel="withdrawals"],
+.admin-course-workspace[data-active-tab="ledger"] [data-tab-panel="ledger"] {
   display: grid;
 }
 

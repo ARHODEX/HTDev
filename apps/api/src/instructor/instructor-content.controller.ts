@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from "@nestjs/common";
@@ -146,8 +147,24 @@ export class InstructorContentController {
 
   @Get("admin/instructor-sessions")
   @UseGuards(OwnerGuard)
-  queue() {
-    return this.content.listReviewQueue();
+  queue(
+    @Query("q") q?: string,
+    @Query("status") status?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ) {
+    return this.content.listReviewQueue({
+      q,
+      status,
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+    });
+  }
+
+  @Get("admin/instructor-sessions/:id")
+  @UseGuards(OwnerGuard)
+  reviewItem(@Param("id") id: string) {
+    return this.content.getReviewItem(id);
   }
 
   @Post("admin/instructor-sessions/:id/claim")
