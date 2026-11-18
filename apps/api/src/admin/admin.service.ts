@@ -562,20 +562,106 @@ export class AdminService {
     return { ok: true };
   }
 
-  async listArticles() {
-    const rows = await this.prisma.article.findMany({
-      orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
-    });
-    return rows.map((article) => ({
-      id: article.id,
-      slug: article.slug,
-      title: article.title,
-      summary: article.summary,
-      published: article.published,
-      publishedAt: article.publishedAt?.toISOString() ?? null,
-      sortOrder: article.sortOrder,
-      updatedAt: article.updatedAt.toISOString(),
-    }));
+  async listArticles(query?: {
+    q?: string;
+    status?: "published" | "draft" | "all";
+    page?: number;
+    pageSize?: number;
+    sortBy?: "updatedAt" | "createdAt" | "title" | "publishedAt" | "sortOrder";
+    sortDir?: "asc" | "desc";
+  }) {
+    const page = query?.page ?? 1;
+    const pageSize = Math.min(query?.pageSize ?? 30, 100);
+    const sortBy = query?.sortBy ?? "updatedAt";
+    const sortDir = query?.sortDir ?? "desc";
+    const where: Prisma.ArticleWhereInput = {};
+    if (query?.status === "published") where.published = true;
+    if (query?.status === "draft") where.published = false;
+    if (query?.q?.trim()) {
+      const q = query.q.trim();
+      where.OR = [
+        { title: { contains: q, mode: "insensitive" } },
+        { slug: { contains: q, mode: "insensitive" } },
+        { summary: { contains: q, mode: "insensitive" } },
+      ];
+    }
+
+    const [total, rows, publishedCount, draftCount] =
+      await this.prisma.$transaction([
+        this.prisma.article.count({ where }),
+        this.prisma.article.findMany({
+          where,
+          orderBy:
+            sortBy === "sortOrder"
+              ? [{ sortOrder: sortDir }, { updatedAt: "desc" }]
+              : { [sortBy]: sortDir },
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            summary: true,
+            published: true,
+            publishedAt: true,
+            sortOrder: true,
+            createdAt: true,
+            updatedAt: true,
+            seoTitle: true,
+            seoDescription: true,
+            coverAsset: true,
+            noIndex: true,
+            _count: { select: { topicLinks: true } },
+          },
+        }),
+        this.prisma.article.count({ where: { published: true } }),
+        this.prisma.article.count({ where: { published: false } }),
+      ]);
+
+    return {
+      items: rows.map((article) => {
+        const seoIssues: string[] = [];
+        if (!article.seoTitle?.trim() && !article.title.trim()) {
+          seoIssues.push("missing_title");
+        }
+        if (!article.seoDescription?.trim() && !article.summary?.trim()) {
+          seoIssues.push("missing_description");
+        }
+        if (article.published && article.noIndex) {
+          seoIssues.push("published_noindex");
+        }
+        return {
+          id: article.id,
+          slug: article.slug,
+          title: article.title,
+          summary: article.summary,
+          published: article.published,
+          publishedAt: article.publishedAt?.toISOString() ?? null,
+          sortOrder: article.sortOrder,
+          createdAt: article.createdAt.toISOString(),
+          updatedAt: article.updatedAt.toISOString(),
+          topicCount: article._count.topicLinks,
+          hasCover: Boolean(article.coverAsset),
+          seo: {
+            hasTitle: Boolean(article.seoTitle?.trim() || article.title.trim()),
+            hasDescription: Boolean(
+              article.seoDescription?.trim() || article.summary?.trim(),
+            ),
+            noIndex: article.noIndex,
+            issues: seoIssues,
+          },
+        };
+      }),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      counts: {
+        published: publishedCount,
+        draft: draftCount,
+        all: publishedCount + draftCount,
+      },
+    };
   }
 
   async getArticle(id: string) {

@@ -20,7 +20,7 @@ export default async function AdminTopicEditPage({
     fetchAdminTopic(id),
     fetchAdminTopics({ page: 1 }),
     fetchAdminCourses(),
-    fetchAdminArticles(),
+    fetchAdminArticles({ page: 1, pageSize: 100 }),
   ]);
 
   if (!topic) notFound();
@@ -78,7 +78,7 @@ export default async function AdminTopicEditPage({
           label: c.title,
           slug: c.slug,
         }))}
-        articleOptions={articles.map((a) => ({
+        articleOptions={articles.items.map((a) => ({
           id: a.id,
           label: a.title,
           slug: a.slug,

@@ -18,6 +18,7 @@ import { AdminService } from "./admin.service";
 import { AnalyticsService } from "./analytics.service";
 import { AuditService } from "./audit.service";
 import {
+  AdminArticlesQueryDto,
   AdminCustomersQueryDto,
   AdminCourseListQueryDto,
   AdminListQueryDto,
@@ -400,8 +401,8 @@ export class AdminController {
 
   // Journal
   @Get("articles")
-  articles() {
-    return this.admin.listArticles();
+  articles(@Query() query: AdminArticlesQueryDto) {
+    return this.admin.listArticles(query);
   }
 
   @Get("articles/:id")

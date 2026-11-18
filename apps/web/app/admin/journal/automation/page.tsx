@@ -1,11 +1,167 @@
 import Link from "next/link";
-import { Badge, Button, Notice } from "@zharfa/ui";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminKpiStat,
+  AdminPageHeader,
+  AdminStatusIndicator,
+  AdminSurface,
+  AdminSectionHeader,
+} from "../../../../components/admin/control/primitives";
+import {
+  AdminDataTable,
+  type DataTableColumn,
+} from "../../../../components/admin/control/data-table";
+import { ContentAutomationRunForm } from "../../../../components/admin/content-automation-run-form";
 import {
   fetchContentAutomationKeywords,
   fetchContentAutomationStatus,
   formatDateFa,
 } from "../../../../lib/admin";
-import { ContentAutomationRunForm } from "../../../../components/admin/content-automation-run-form";
+
+type RunRow = {
+  id: string;
+  status: string;
+  articleId?: string | null;
+  articleSlug: string | null;
+  published: boolean;
+  model: string | null;
+  error: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+  keyword: { key: string; keyword: string; cluster: string };
+};
+
+type KeywordRow = {
+  id: string;
+  key: string;
+  keyword: string;
+  cluster: string;
+  priority: number;
+  suggestedSlug: string;
+  status: string;
+  lastUsedAt: string | null;
+};
+
+function runStatusTone(
+  status: string,
+): "ok" | "attention" | "critical" | "unknown" | "unavailable" {
+  switch (status) {
+    case "PUBLISHED":
+      return "ok";
+    case "FAILED":
+      return "critical";
+    case "RUNNING":
+    case "PENDING":
+      return "attention";
+    case "SKIPPED":
+      return "unavailable";
+    default:
+      return "unknown";
+  }
+}
+
+const runColumns: DataTableColumn<RunRow>[] = [
+  {
+    id: "keyword",
+    header: "کیورد",
+    cell: (run) => (
+      <div>
+        <div>{run.keyword.keyword}</div>
+        <div className="dxc-table__muted" dir="ltr">
+          {run.keyword.cluster} · {run.keyword.key}
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "status",
+    header: "وضعیت اجرا",
+    cell: (run) => (
+      <div>
+        <AdminStatusIndicator
+          status={runStatusTone(run.status)}
+          label={run.status}
+        />
+        {run.error ? (
+          <div className="dxc-table__muted">{run.error}</div>
+        ) : null}
+      </div>
+    ),
+  },
+  {
+    id: "article",
+    header: "مقاله",
+    cell: (run) =>
+      run.articleSlug ? (
+        <div className="dxc-row-actions">
+          <Link
+            href={`/journal/${run.articleSlug}`}
+            className="dxc-row-actions__btn"
+            target="_blank"
+            rel="noreferrer"
+          >
+            /journal/{run.articleSlug}
+          </Link>
+          {run.articleId ? (
+            <Link
+              href={`/admin/journal/${run.articleId}`}
+              className="dxc-row-actions__btn"
+            >
+              ویرایش
+            </Link>
+          ) : null}
+        </div>
+      ) : (
+        "—"
+      ),
+  },
+  {
+    id: "published",
+    header: "انتشار",
+    cell: (run) => (run.published ? "منتشر شده" : "پیش‌نویس / منتشر نشده"),
+  },
+  {
+    id: "time",
+    header: "زمان",
+    cell: (run) => formatDateFa(run.finishedAt ?? run.createdAt),
+  },
+];
+
+const keywordColumns: DataTableColumn<KeywordRow>[] = [
+  {
+    id: "keyword",
+    header: "کیورد",
+    cell: (kw) => (
+      <div>
+        <div>{kw.keyword}</div>
+        <div className="dxc-table__muted" dir="ltr">
+          {kw.cluster} · {kw.suggestedSlug}
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "status",
+    header: "وضعیت",
+    cell: (kw) => (
+      <AdminStatusIndicator
+        status={kw.status === "ACTIVE" ? "ok" : "unavailable"}
+        label={kw.status}
+      />
+    ),
+  },
+  {
+    id: "priority",
+    header: "اولویت",
+    cell: (kw) => kw.priority.toLocaleString("fa-IR"),
+  },
+  {
+    id: "lastUsed",
+    header: "آخرین استفاده",
+    cell: (kw) => (kw.lastUsedAt ? formatDateFa(kw.lastUsedAt) : "هنوز نه"),
+  },
+];
 
 export default async function AdminJournalAutomationPage() {
   const [status, keywords] = await Promise.all([
@@ -15,167 +171,107 @@ export default async function AdminJournalAutomationPage() {
 
   return (
     <section className="admin-page" aria-labelledby="admin-content-auto-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">انتشار</p>
-          <h1 id="admin-content-auto-heading" className="admin-page__title">
-            اتوماسیون هفتگی مقالات
-          </h1>
-          <p className="admin-page__subtitle">
-            تا ۳ مقاله در هفته از بانک کیورد پایتون / فلاتر / امنیت؛ با QA و
-            انتشار خودکار.
-          </p>
-        </div>
-        <Button href="/admin/journal" variant="secondary">
-          بازگشت به مقالات
-        </Button>
-      </header>
+      <AdminPageHeader
+        eyebrow="انتشار · اتوماسیون"
+        title="مرکز کنترل اتوماسیون محتوا"
+        description="وضعیت واقعی صف و اجراها از پایگاه داده. تولید انبوه بدون تأیید صریح انجام نمی‌شود."
+        actions={
+          <Link href="/admin/journal" className="dxc-row-actions__btn">
+            بازگشت به مقالات
+          </Link>
+        }
+      />
 
       {!status ? (
-        <Notice tone="error" title="خطا">
-          دریافت وضعیت اتوماسیون ممکن نشد.
-        </Notice>
+        <AdminErrorState
+          title="خطا"
+          description="دریافت وضعیت اتوماسیون ممکن نشد."
+        />
       ) : (
         <>
-          <div className="admin-kpis__grid" style={{ marginBottom: "1.5rem" }}>
-            <div className="admin-kpi">
-              <p className="admin-kpi__label">وضعیت</p>
-              <p className="admin-kpi__value">
-                {status.enabled ? "فعال" : "خاموش"}
-              </p>
-            </div>
-            <div className="admin-kpi">
-              <p className="admin-kpi__label">سقف هفتگی</p>
-              <p className="admin-kpi__value">{status.weeklyLimit}</p>
-            </div>
-            <div className="admin-kpi">
-              <p className="admin-kpi__label">OpenAI</p>
-              <p className="admin-kpi__value">
-                {status.aiConfigured ? "آماده" : "Fallback"}
-              </p>
-            </div>
-            <div className="admin-kpi">
-              <p className="admin-kpi__label">Cron</p>
-              <p className="admin-kpi__value" dir="ltr" style={{ fontSize: "0.95rem" }}>
-                {status.cron}
-              </p>
-            </div>
+          <div className="dxc-kpi-grid" style={{ marginBottom: "1rem" }}>
+            <AdminKpiStat
+              label="گردش‌کار"
+              value={status.enabled ? "فعال" : "خاموش"}
+              tone={status.enabled ? "success" : "warning"}
+            />
+            <AdminKpiStat
+              label="سقف هفتگی"
+              value={status.weeklyLimit.toLocaleString("fa-IR")}
+            />
+            <AdminKpiStat
+              label="OpenAI"
+              value={status.aiConfigured ? "آماده" : "Fallback"}
+              tone={status.aiConfigured ? "cobalt" : "warning"}
+            />
+            <AdminKpiStat label="Cron" value={status.cron} hint="نیاز به ری‌استارت برای تغییر زمان‌بندی" />
+            <AdminKpiStat
+              label="در صف / در حال اجرا"
+              value={`${(status.runCounts?.pending ?? 0).toLocaleString("fa-IR")} / ${(status.runCounts?.running ?? 0).toLocaleString("fa-IR")}`}
+              tone="cyan"
+            />
+            <AdminKpiStat
+              label="موفق / ناموفق"
+              value={`${(status.runCounts?.succeeded ?? 0).toLocaleString("fa-IR")} / ${(status.runCounts?.failed ?? 0).toLocaleString("fa-IR")}`}
+            />
           </div>
 
-          <Notice
-            tone={status.aiConfigured ? "success" : "information"}
-            title={status.aiConfigured ? "مدل آماده است" : "بدون کلید OpenAI"}
-          >
-            {status.aiConfigured
-              ? "مقالات با مدل پیکربندی‌شده نوشته می‌شوند."
-              : "تا وقتی OPENAI_API_KEY یا کلید ادمین تنظیم نشود، نسخهٔ editorial fallback منتشر می‌شود."}{" "}
-            انتشار خودکار: {status.autoPublish ? "روشن" : "خاموش"}. کیورد فعال:{" "}
-            {status.activeKeywords} — منبع: {status.enabledSources}.
-          </Notice>
+          <AdminSurface className="dxc-orders-panel">
+            <AdminSectionHeader
+              title="پیکربندی عملیاتی"
+              description={`انتشار خودکار: ${status.autoPublish ? "روشن" : "خاموش"} · کیورد فعال: ${status.activeKeywords.toLocaleString("fa-IR")} · منبع: ${status.enabledSources.toLocaleString("fa-IR")}`}
+            />
+            <p className="dxc-page-desc">
+              {status.aiConfigured
+                ? "مقالات با مدل پیکربندی‌شده نوشته می‌شوند."
+                : "تا وقتی OPENAI_API_KEY یا کلید ادمین تنظیم نشود، نسخهٔ editorial fallback استفاده می‌شود."}{" "}
+              آخرین اجرا:{" "}
+              {status.lastExecutionAt
+                ? `${formatDateFa(status.lastExecutionAt)} (${status.lastExecutionStatus ?? "UNKNOWN"})`
+                : "هنوز ثبت نشده"}
+              .
+            </p>
+            <ContentAutomationRunForm />
+          </AdminSurface>
 
-          <ContentAutomationRunForm />
-
-          <h2 className="admin-page__title" style={{ fontSize: "1.15rem", marginTop: "1.5rem" }}>
-            اجراهای اخیر
-          </h2>
-          {status.recentRuns.length === 0 ? (
-            <Notice tone="information" title="خالی">
-              هنوز اجرایی ثبت نشده. از دکمهٔ «اجرای الآن» استفاده کنید.
-            </Notice>
-          ) : (
-            <div className="admin-table-wrap">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>کیورد</th>
-                    <th>وضعیت</th>
-                    <th>مقاله</th>
-                    <th>زمان</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {status.recentRuns.map((run) => (
-                    <tr key={run.id}>
-                      <td>
-                        <div>{run.keyword.keyword}</div>
-                        <div className="admin-table__muted" dir="ltr">
-                          {run.keyword.cluster} · {run.keyword.key}
-                        </div>
-                      </td>
-                      <td>
-                        <Badge
-                          status={
-                            run.status === "PUBLISHED"
-                              ? "success"
-                              : run.status === "FAILED"
-                                ? "failure"
-                                : "information"
-                          }
-                        >
-                          {run.status}
-                        </Badge>
-                        {run.error ? (
-                          <div className="admin-table__muted">{run.error}</div>
-                        ) : null}
-                      </td>
-                      <td>
-                        {run.articleSlug ? (
-                          <Link
-                            href={`/journal/${run.articleSlug}`}
-                            className="admin-table__primary"
-                          >
-                            /journal/{run.articleSlug}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td>{formatDateFa(run.finishedAt ?? run.createdAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <AdminSurface className="dxc-orders-panel">
+            <AdminSectionHeader title="اجراهای اخیر" />
+            <AdminDataTable
+              columns={runColumns}
+              rows={status.recentRuns}
+              caption="اجراهای اتوماسیون"
+              empty={
+                <AdminEmptyState
+                  title="اجرایی ثبت نشده"
+                  description="از دکمهٔ «اجرای الآن» با تأیید صریح استفاده کنید. تست‌ها نباید درخواست پولی واقعی بزنند."
+                />
+              }
+            />
+          </AdminSurface>
         </>
       )}
 
-      <h2 className="admin-page__title" style={{ fontSize: "1.15rem", marginTop: "1.5rem" }}>
-        بانک کیورد
-      </h2>
-      {!keywords ? (
-        <Notice tone="error" title="خطا">
-          دریافت کیوردها ممکن نشد.
-        </Notice>
-      ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>کیورد</th>
-                <th>اولویت</th>
-                <th>آخرین استفاده</th>
-              </tr>
-            </thead>
-            <tbody>
-              {keywords.map((kw) => (
-                <tr key={kw.id}>
-                  <td>
-                    <div>{kw.keyword}</div>
-                    <div className="admin-table__muted" dir="ltr">
-                      {kw.cluster} · {kw.suggestedSlug}
-                    </div>
-                  </td>
-                  <td>{kw.priority}</td>
-                  <td>
-                    {kw.lastUsedAt ? formatDateFa(kw.lastUsedAt) : "هنوز نه"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <AdminSurface>
+        <AdminSectionHeader title="بانک کیورد" />
+        {!keywords ? (
+          <AdminErrorState
+            title="خطا"
+            description="دریافت کیوردها ممکن نشد."
+          />
+        ) : (
+          <AdminDataTable
+            columns={keywordColumns}
+            rows={keywords as KeywordRow[]}
+            caption="کیوردهای اتوماسیون"
+            empty={
+              <AdminEmptyState
+                title="کیوردی نیست"
+                description="بانک کیورد خالی است."
+              />
+            }
+          />
+        )}
+      </AdminSurface>
     </section>
   );
 }

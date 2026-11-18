@@ -17,6 +17,13 @@ export function ContentAutomationRunForm() {
   const [error, setError] = useState<string | null>(null);
 
   async function runNow(enqueue: boolean) {
+    const confirmText = enqueue
+      ? "صف BullMQ حداکثر ۳ مقاله تولید می‌کند. ادامه می‌دهید؟"
+      : "اجرای هم‌زمان حداکثر ۳ مقاله تولید می‌کند و ممکن است هزینهٔ مدل داشته باشد. ادامه می‌دهید؟";
+    if (typeof window !== "undefined" && !window.confirm(confirmText)) {
+      return;
+    }
+
     setBusy(true);
     setMessage(null);
     setError(null);
@@ -29,13 +36,15 @@ export function ContentAutomationRunForm() {
         },
       );
       if (enqueue) {
-        setMessage(`در صف قرار گرفت (jobId: ${data.jobId ?? "—"}).`);
+        setMessage(
+          `در صف قرار گرفت (jobId: ${data.jobId ?? "—"}). وضعیت QUEUED به معنای موفقیت تولید نیست.`,
+        );
       } else {
         const okCount = Array.isArray(data.results)
           ? data.results.filter((r) => r.ok).length
           : 0;
         setMessage(
-          `اجرا تمام شد: ${okCount} مقاله موفق از ${data.results?.length ?? 0}.`,
+          `اجرا تمام شد: ${okCount} نتیجهٔ موفق از ${data.results?.length ?? 0}.`,
         );
         router.refresh();
       }

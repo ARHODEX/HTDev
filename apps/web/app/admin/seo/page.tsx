@@ -1,5 +1,18 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminKpiStat,
+  AdminPageHeader,
+  AdminSectionHeader,
+  AdminStatusIndicator,
+  AdminSurface,
+} from "../../../components/admin/control/primitives";
+import {
+  AdminDataTable,
+  type DataTableColumn,
+} from "../../../components/admin/control/data-table";
 import { apiBaseUrl, SESSION_COOKIE_NAME } from "../../../lib/auth-constants";
 
 async function adminGet<T>(path: string): Promise<T | null> {
@@ -20,6 +33,16 @@ async function adminGet<T>(path: string): Promise<T | null> {
     return null;
   }
 }
+
+type AuditRow = {
+  id: string;
+  title: string;
+  slug: string;
+  href: string;
+  score: number;
+  critical: number;
+  kind: "course" | "article";
+};
 
 export default async function SeoCenterPage() {
   const [overview, audit, ai, security, google] = await Promise.all([
@@ -62,59 +85,100 @@ export default async function SeoCenterPage() {
     }>("/admin/seo/google/status"),
   ]);
 
-  const rows = [
-    ...(audit?.courses ?? []),
-    ...(audit?.articles ?? []),
+  const rows: AuditRow[] = [
+    ...(audit?.courses ?? []).map((r) => ({ ...r, kind: "course" as const })),
+    ...(audit?.articles ?? []).map((r) => ({ ...r, kind: "article" as const })),
   ].sort((a, b) => a.score - b.score);
 
-  return (
-    <section className="admin-page">
-      <header className="admin-page__header">
+  const columns: DataTableColumn<AuditRow>[] = [
+    {
+      id: "title",
+      header: "محتوا",
+      cell: (row) => (
         <div>
-          <p className="admin-page__eyebrow">سئو</p>
-          <h1 className="admin-page__title">مرکز سئو</h1>
-          <p className="admin-page__subtitle">
-            سلامت فنی، محتوای نیازمند بهینه‌سازی، وضعیت AI و امنیت. دادهٔ گوگل
-            فقط پس از اتصال واقعی.
-          </p>
+          <Link href={row.href} className="dxc-table__primary">
+            {row.title}
+          </Link>
+          <div className="dxc-table__muted">
+            {row.kind === "course" ? "دوره" : "مقاله"} · {row.slug}
+          </div>
         </div>
-      </header>
+      ),
+    },
+    {
+      id: "score",
+      header: "امتیاز بررسی",
+      cell: (row) => (
+        <AdminStatusIndicator
+          status={
+            row.critical > 0
+              ? "critical"
+              : row.score < 70
+                ? "attention"
+                : "ok"
+          }
+          label={row.score.toLocaleString("fa-IR")}
+        />
+      ),
+    },
+    {
+      id: "critical",
+      header: "بحرانی",
+      cell: (row) => row.critical.toLocaleString("fa-IR"),
+    },
+  ];
 
-      <div className="admin-kpis">
-        <div className="admin-kpis__grid">
-          <article className="admin-kpi" data-tone="sale">
-            <p className="admin-kpi__label">دوره‌ها بدون متای کامل</p>
-            <p className="admin-kpi__value">
-              {(overview?.coursesMissingMeta ?? 0).toLocaleString("fa-IR")}
-            </p>
-          </article>
-          <article className="admin-kpi" data-tone="pending">
-            <p className="admin-kpi__label">مقالات بدون متای کامل</p>
-            <p className="admin-kpi__value">
-              {(overview?.articlesMissingMeta ?? 0).toLocaleString("fa-IR")}
-            </p>
-          </article>
-          <article className="admin-kpi" data-tone="warning">
-            <p className="admin-kpi__label">منتشر + noIndex</p>
-            <p className="admin-kpi__value">
-              {(overview?.publishedNoIndex ?? 0).toLocaleString("fa-IR")}
-            </p>
-          </article>
-          <article
-            className="admin-kpi"
-            data-tone={ai?.configured ? "success" : "pending"}
-          >
-            <p className="admin-kpi__label">دستیار AI</p>
-            <p className="admin-kpi__value">
-              {ai?.configured ? "فعال" : "بدون کلید"}
-            </p>
-          </article>
+  return (
+    <section className="admin-page" aria-labelledby="admin-seo-heading">
+      <AdminPageHeader
+        eyebrow="سئو · Wave 6"
+        title="مرکز عملیات سئو"
+        description="بررسی‌های قابل توضیح روی متای دوره و مقاله. امتیاز رتبه‌بندی گوگل تضمین نمی‌شود و دادهٔ Analytics فقط پس از اتصال واقعی نمایش داده می‌شود."
+        actions={
+          <>
+            <Link href="/admin/seo/google" className="dxc-row-actions__btn">
+              Google
+            </Link>
+            <Link href="/admin/journal" className="dxc-row-actions__btn">
+              مقالات
+            </Link>
+          </>
+        }
+      />
+
+      {!overview ? (
+        <AdminErrorState
+          title="خطا"
+          description="دریافت نمای کلی سئو ممکن نشد."
+        />
+      ) : (
+        <div className="dxc-kpi-grid" style={{ marginBottom: "1rem" }}>
+          <AdminKpiStat
+            label="دوره بدون متای کامل"
+            value={overview.coursesMissingMeta.toLocaleString("fa-IR")}
+            tone="warning"
+          />
+          <AdminKpiStat
+            label="مقاله بدون متای کامل"
+            value={overview.articlesMissingMeta.toLocaleString("fa-IR")}
+            tone="warning"
+          />
+          <AdminKpiStat
+            label="منتشر + noIndex"
+            value={overview.publishedNoIndex.toLocaleString("fa-IR")}
+            tone="danger"
+          />
+          <AdminKpiStat
+            label="دستیار AI"
+            value={ai?.configured ? "فعال" : "بدون کلید"}
+            tone={ai?.configured ? "success" : "warning"}
+          />
         </div>
-      </div>
+      )}
 
-      <div className="admin-panel" style={{ marginTop: 20 }}>
-        <h2>فنی</h2>
-        <ul>
+      <AdminSurface className="dxc-orders-panel">
+        <AdminSectionHeader title="فنی و ایندکس" />
+        <ul className="dxc-page-desc">
           <li>
             Sitemap:{" "}
             <Link href={overview?.sitemapPath ?? "/sitemap.xml"}>
@@ -128,58 +192,61 @@ export default async function SeoCenterPage() {
             </Link>
           </li>
           <li>
-            Google: {google?.message ?? "وضعیت نامشخص"} —{" "}
+            Google:{" "}
+            <AdminStatusIndicator
+              status={
+                google?.connected
+                  ? "ok"
+                  : google?.credentialsPresent
+                    ? "attention"
+                    : "unavailable"
+              }
+              label={google?.code ?? "UNKNOWN"}
+            />{" "}
+            — {google?.message ?? "وضعیت نامشخص"} —{" "}
             <Link href="/admin/seo/google">صفحه اتصال</Link>
           </li>
           <li>
             یکپارچه‌سازی‌ها: <Link href="/admin/integrations">تنظیم کلیدها</Link>
           </li>
         </ul>
-      </div>
+      </AdminSurface>
 
-      <div className="admin-panel" style={{ marginTop: 20 }}>
-        <h2>محتوای نیازمند توجه</h2>
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>عنوان</th>
-                <th>امتیاز</th>
-                <th>بحرانی</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.slice(0, 25).map((row) => (
-                <tr key={`${row.href}-${row.id}`}>
-                  <td>
-                    <Link href={row.href} className="admin-table__primary">
-                      {row.title}
-                    </Link>
-                    <div className="admin-table__muted">{row.slug}</div>
-                  </td>
-                  <td>{row.score.toLocaleString("fa-IR")}</td>
-                  <td>{row.critical.toLocaleString("fa-IR")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <AdminSurface className="dxc-orders-panel">
+        <AdminSectionHeader
+          title="محتوای نیازمند توجه"
+          description="امتیاز از بررسی‌های داخلی (متا، توضیح، noIndex و …) محاسبه می‌شود — نه رتبهٔ واقعی SERP."
+        />
+        <AdminDataTable
+          columns={columns}
+          rows={rows.slice(0, 25)}
+          caption="ممیزی محتوا"
+          empty={
+            <AdminEmptyState
+              title="موردی نیست"
+              description="ممیزی محتوا خالی است یا API در دسترس نبود."
+            />
+          }
+        />
+      </AdminSurface>
 
-      <div className="admin-panel" style={{ marginTop: 20 }}>
-        <h2>امنیت (۷ روز)</h2>
-        <ul>
-          {Object.entries(security?.counts ?? {}).length === 0 ? (
-            <li>رویداد مشکوکی ثبت نشده است.</li>
-          ) : (
-            Object.entries(security?.counts ?? {}).map(([type, count]) => (
+      <AdminSurface className="dxc-orders-panel">
+        <AdminSectionHeader title="امنیت (۷ روز)" />
+        {Object.entries(security?.counts ?? {}).length === 0 ? (
+          <AdminEmptyState
+            title="رویداد مشکوکی ثبت نشده"
+            description="خلاصهٔ امنیتی ۷ روز اخیر خالی است."
+          />
+        ) : (
+          <ul className="dxc-page-desc">
+            {Object.entries(security?.counts ?? {}).map(([type, count]) => (
               <li key={type}>
                 {type}: {count.toLocaleString("fa-IR")}
               </li>
-            ))
-          )}
-        </ul>
-      </div>
+            ))}
+          </ul>
+        )}
+      </AdminSurface>
     </section>
   );
 }

@@ -177,20 +177,46 @@ export class ContentAutomationService implements OnModuleInit, OnModuleDestroy {
 
   async status() {
     const cfg = await this.resolveConfig();
-    const [keywords, sources, recentRuns, aiConfigured] = await Promise.all([
+    const [
+      keywords,
+      sources,
+      recentRuns,
+      aiConfigured,
+      pending,
+      running,
+      published,
+      failed,
+      skipped,
+    ] = await Promise.all([
       this.prisma.contentKeyword.count({
         where: { status: ContentKeywordStatus.ACTIVE },
       }),
       this.prisma.contentSource.count({ where: { enabled: true } }),
       this.prisma.contentAutomationRun.findMany({
         orderBy: { createdAt: "desc" },
-        take: 12,
+        take: 20,
         include: {
           keyword: { select: { key: true, keyword: true, cluster: true } },
         },
       }),
       this.ai.isConfigured(),
+      this.prisma.contentAutomationRun.count({
+        where: { status: ContentRunStatus.PENDING },
+      }),
+      this.prisma.contentAutomationRun.count({
+        where: { status: ContentRunStatus.RUNNING },
+      }),
+      this.prisma.contentAutomationRun.count({
+        where: { status: ContentRunStatus.PUBLISHED },
+      }),
+      this.prisma.contentAutomationRun.count({
+        where: { status: ContentRunStatus.FAILED },
+      }),
+      this.prisma.contentAutomationRun.count({
+        where: { status: ContentRunStatus.SKIPPED },
+      }),
     ]);
+    const lastRun = recentRuns[0] ?? null;
     return {
       enabled: cfg.enabled,
       weeklyLimit: cfg.weeklyLimit,
@@ -201,7 +227,29 @@ export class ContentAutomationService implements OnModuleInit, OnModuleDestroy {
       aiConfigured,
       activeKeywords: keywords,
       enabledSources: sources,
-      recentRuns,
+      runCounts: {
+        pending,
+        running,
+        published,
+        failed,
+        skipped,
+        succeeded: published,
+      },
+      lastExecutionAt: lastRun?.finishedAt?.toISOString() ?? lastRun?.createdAt?.toISOString() ?? null,
+      lastExecutionStatus: lastRun?.status ?? null,
+      recentRuns: recentRuns.map((run) => ({
+        id: run.id,
+        status: run.status,
+        articleId: run.articleId,
+        articleSlug: run.articleSlug,
+        published: run.published,
+        model: run.model,
+        error: run.error,
+        startedAt: run.startedAt?.toISOString() ?? null,
+        finishedAt: run.finishedAt?.toISOString() ?? null,
+        createdAt: run.createdAt.toISOString(),
+        keyword: run.keyword,
+      })),
     };
   }
 

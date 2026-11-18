@@ -329,19 +329,54 @@ export type AdminArticleDraft = {
   }>;
 };
 
-export async function fetchAdminArticles() {
-  return adminFetch<
-    Array<{
-      id: string;
-      slug: string;
-      title: string;
-      summary: string | null;
-      published: boolean;
-      publishedAt: string | null;
-      sortOrder: number;
-      updatedAt: string;
-    }>
-  >("/admin/articles");
+export type AdminArticleListItem = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  published: boolean;
+  publishedAt: string | null;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+  topicCount: number;
+  hasCover: boolean;
+  seo: {
+    hasTitle: boolean;
+    hasDescription: boolean;
+    noIndex: boolean;
+    issues: string[];
+  };
+};
+
+export type AdminArticlesPage = {
+  items: AdminArticleListItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  counts: { published: number; draft: number; all: number };
+};
+
+export async function fetchAdminArticles(params?: {
+  q?: string;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortDir?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.q) qs.set("q", params.q);
+  if (params?.status && params.status !== "all") qs.set("status", params.status);
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  if (params?.sortBy) qs.set("sortBy", params.sortBy);
+  if (params?.sortDir) qs.set("sortDir", params.sortDir);
+  const suffix = qs.toString();
+  return adminFetch<AdminArticlesPage>(
+    `/admin/articles${suffix ? `?${suffix}` : ""}`,
+  );
 }
 
 export type ContentAutomationStatus = {
@@ -352,14 +387,26 @@ export type ContentAutomationStatus = {
   aiConfigured: boolean;
   activeKeywords: number;
   enabledSources: number;
+  runCounts?: {
+    pending: number;
+    running: number;
+    published: number;
+    failed: number;
+    skipped: number;
+    succeeded: number;
+  };
+  lastExecutionAt?: string | null;
+  lastExecutionStatus?: string | null;
   recentRuns: Array<{
     id: string;
     status: string;
+    articleId?: string | null;
     articleSlug: string | null;
     published: boolean;
     model: string | null;
     error: string | null;
     createdAt: string;
+    startedAt?: string | null;
     finishedAt: string | null;
     keyword: { key: string; keyword: string; cluster: string };
   }>;

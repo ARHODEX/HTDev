@@ -23,10 +23,11 @@ export default async function EditArticlePage({ params }: { params: Params }) {
     <section className="admin-page admin-course-editor-page admin-article-editor-page">
       <header className="admin-course-workspace__hero">
         <div className="admin-course-workspace__hero-copy">
-          <p className="admin-page__eyebrow">ژورنال · ویرایش مقاله</p>
+          <p className="admin-page__eyebrow">ژورنال · فضای کاری پرمیوم · Wave 6</p>
           <h1 className="admin-page__title">{article.title}</h1>
           <p className="admin-page__subtitle">
-            محتوا، موضوعات، انتشار، رسانه و سئو را جداگانه مدیریت کنید.
+            محتوا، موضوعات، انتشار، رسانه و سئو را جداگانه مدیریت کنید. انتشار
+            تصادفی نکنید — وضعیت پیش‌نویس را تا تأیید نهایی حفظ کنید.
           </p>
           <div
             className="admin-course-workspace__meta"

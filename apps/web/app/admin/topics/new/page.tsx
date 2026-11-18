@@ -10,7 +10,7 @@ export default async function AdminNewTopicPage() {
   const [topics, courses, articles] = await Promise.all([
     fetchAdminTopics({ page: 1 }),
     fetchAdminCourses(),
-    fetchAdminArticles(),
+    fetchAdminArticles({ page: 1, pageSize: 100 }),
   ]);
 
   if (!topics || !courses || !articles) {
@@ -49,7 +49,7 @@ export default async function AdminNewTopicPage() {
           label: c.title,
           slug: c.slug,
         }))}
-        articleOptions={articles.map((a) => ({
+        articleOptions={articles.items.map((a) => ({
           id: a.id,
           label: a.title,
           slug: a.slug,

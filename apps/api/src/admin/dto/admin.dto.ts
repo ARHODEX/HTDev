@@ -56,6 +56,20 @@ export class AdminListQueryDto {
   pageSize?: number;
 }
 
+export class AdminArticlesQueryDto extends AdminListQueryDto {
+  @IsOptional()
+  @IsIn(["published", "draft", "all"])
+  status?: "published" | "draft" | "all";
+
+  @IsOptional()
+  @IsIn(["updatedAt", "createdAt", "title", "publishedAt", "sortOrder"])
+  sortBy?: "updatedAt" | "createdAt" | "title" | "publishedAt" | "sortOrder";
+
+  @IsOptional()
+  @IsIn(["asc", "desc"])
+  sortDir?: "asc" | "desc";
+}
+
 /** Course list filters — additive; existing clients ignore unknown query keys. */
 export class AdminCourseListQueryDto extends AdminListQueryDto {
   @IsOptional()

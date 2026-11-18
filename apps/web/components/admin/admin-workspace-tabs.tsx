@@ -20,7 +20,7 @@ export const COURSE_WORKSPACE_TABS = [
 
 export const ARTICLE_WORKSPACE_TABS = [
   { id: "content", label: "محتوا" },
-  { id: "taxonomy", label: "موضوعات" },
+  { id: "taxonomy", label: "طبقه‌بندی" },
   { id: "publish", label: "انتشار" },
   { id: "media", label: "رسانه" },
   { id: "seo", label: "سئو" },

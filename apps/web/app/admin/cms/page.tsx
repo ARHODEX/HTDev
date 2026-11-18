@@ -1,9 +1,14 @@
 import Link from "next/link";
-import { Notice } from "@zharfa/ui";
 import { CourseNotesEditor } from "../../../components/admin/course-notes-editor";
 import { FooterCmsEditorForm } from "../../../components/admin/footer-cms-editor-form";
 import { HomeCmsEditorForm } from "../../../components/admin/home-cms-editor-form";
 import { PathsCmsEditorForm } from "../../../components/admin/paths-cms-editor-form";
+import {
+  AdminErrorState,
+  AdminPageHeader,
+  AdminSectionHeader,
+  AdminSurface,
+} from "../../../components/admin/control/primitives";
 import {
   fetchAdminFooterCms,
   fetchAdminHomeCms,
@@ -19,26 +24,33 @@ export default async function AdminCmsPage() {
 
   return (
     <section className="admin-page" aria-labelledby="admin-cms-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">محتوا</p>
-          <h1 id="admin-cms-heading" className="admin-page__title">
-            CMS پایه
-          </h1>
-          <p className="admin-page__subtitle">
-            اطلاعیهٔ صفحهٔ اصلی، هیرو خانه، نقشهٔ راه، هدر و فوتر، نشان‌های
-            اعتماد و نکات قبل از خرید.
-          </p>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow="محتوا · Wave 6"
+        title="فضای کاری CMS پرمیوم"
+        description="پیکربندی خانه، نقشهٔ راه، هدر/فوتر و نکات خرید. فیلد خالی طبق قواعد فعلی سایت عمومی نمایش داده نمی‌شود."
+        actions={
+          <>
+            <Link href="/" className="dxc-row-actions__btn" target="_blank">
+              پیش‌نمایش خانه
+            </Link>
+            <Link href="/paths" className="dxc-row-actions__btn" target="_blank">
+              پیش‌نمایش مسیرها
+            </Link>
+          </>
+        }
+      />
 
-      {!home ? (
-        <Notice tone="error" title="خطا">
-          خواندن محتوای خانه ممکن نشد.
-        </Notice>
-      ) : (
-        <article className="admin-panel">
-          <h2>صفحهٔ خانه</h2>
+      <AdminSurface className="dxc-orders-panel">
+        <AdminSectionHeader
+          title="صفحهٔ خانه"
+          description="هیرو، CTA و اطلاعیه. پیش‌نمایش لینک‌شده تقریبی است و رندر نهایی از قوانین عمومی سایت پیروی می‌کند."
+        />
+        {!home ? (
+          <AdminErrorState
+            title="خطا"
+            description="خواندن محتوای خانه ممکن نشد."
+          />
+        ) : (
           <HomeCmsEditorForm
             initial={{
               heroEyebrow: home.heroEyebrow ?? "",
@@ -54,23 +66,23 @@ export default async function AdminCmsPage() {
               announcementCtaLabel: home.announcementCtaLabel ?? "",
             }}
           />
-        </article>
-      )}
+        )}
+      </AdminSurface>
 
-      <article
-        className="admin-panel"
-        style={{ marginTop: "var(--zharfa-space-24)" }}
-      >
-        <h2>صفحهٔ نقشهٔ راه</h2>
-        <p className="admin-table__muted">
-          عنوان و متن معرفی بالای صفحهٔ{" "}
-          <Link href="/paths">/paths</Link>. خود مسیرها و جدول دوره‌ها را از{" "}
-          <Link href="/admin/paths">مدیریت مسیرها</Link> ویرایش کنید.
+      <AdminSurface className="dxc-orders-panel">
+        <AdminSectionHeader
+          title="صفحهٔ نقشهٔ راه"
+          description="عنوان و متن معرفی بالای /paths. خود مسیرها را از مدیریت مسیرها ویرایش کنید."
+        />
+        <p className="dxc-page-desc">
+          لینک‌ها: <Link href="/paths">/paths</Link> ·{" "}
+          <Link href="/admin/paths">مدیریت مسیرها</Link>
         </p>
         {!pathsCms ? (
-          <Notice tone="error" title="خطا">
-            خواندن محتوای نقشهٔ راه ممکن نشد.
-          </Notice>
+          <AdminErrorState
+            title="خطا"
+            description="خواندن محتوای نقشهٔ راه ممکن نشد."
+          />
         ) : (
           <PathsCmsEditorForm
             initial={{
@@ -81,21 +93,18 @@ export default async function AdminCmsPage() {
             }}
           />
         )}
-      </article>
+      </AdminSurface>
 
-      <article
-        className="admin-panel"
-        style={{ marginTop: "var(--zharfa-space-24)" }}
-      >
-        <h2>هدر و فوتر سایت</h2>
-        <p className="admin-table__muted">
-          برند، منوی هدر، منوی موبایل، ستون‌های فوتر، دکمه‌های حساب، و نماد
-          اینماد/درگاه — همه از اینجا کنترل می‌شود.
-        </p>
+      <AdminSurface className="dxc-orders-panel">
+        <AdminSectionHeader
+          title="هدر و فوتر سایت"
+          description="برند، منوی هدر، منوی موبایل، ستون‌های فوتر، دکمه‌های حساب و نماد اعتماد."
+        />
         {!footer ? (
-          <Notice tone="error" title="خطا">
-            خواندن تنظیمات هدر و فوتر ممکن نشد.
-          </Notice>
+          <AdminErrorState
+            title="خطا"
+            description="خواندن تنظیمات هدر و فوتر ممکن نشد."
+          />
         ) : (
           <FooterCmsEditorForm
             initial={{
@@ -120,18 +129,14 @@ export default async function AdminCmsPage() {
             }}
           />
         )}
-      </article>
+      </AdminSurface>
 
-      <article
-        className="admin-panel"
-        style={{ marginTop: "var(--zharfa-space-24)" }}
-      >
+      <AdminSurface className="dxc-orders-panel">
         <CourseNotesEditor
           title="نکات عمومی قبل از خرید"
           hint="این نکات روی همهٔ صفحات دوره نمایش داده می‌شوند. برای نکتهٔ اختصاصی، از ویرایش همان دوره استفاده کنید."
         />
-      </article>
-
+      </AdminSurface>
     </section>
   );
 }
