@@ -813,6 +813,7 @@ export class AdminService {
   async listLearningPaths() {
     return this.prisma.learningPath.findMany({
       orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
+      take: 500,
       include: {
         steps: {
           orderBy: { sortOrder: "asc" },
@@ -1449,6 +1450,7 @@ export class AdminService {
   async listCategories() {
     const rows = await this.prisma.category.findMany({
       orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
+      take: 500,
       include: { _count: { select: { courses: true } } },
     });
     return rows.map((c) => ({
@@ -2169,7 +2171,8 @@ export class AdminService {
         ? { createdAt: "desc" }
         : { [sortBy === "displayName" ? "displayName" : "createdAt"]: sortDir },
       skip: needsSpendSort ? 0 : (page - 1) * pageSize,
-      take: needsSpendSort ? Math.min(Math.max(total, pageSize), 2000) : pageSize,
+      // Hard cap: in-memory spend sort must stay bounded (Wave 9 hardening).
+      take: needsSpendSort ? Math.min(Math.max(total, pageSize), 500) : pageSize,
     });
 
     const paidSpend = await this.prisma.order.groupBy({
@@ -2709,28 +2712,54 @@ export class AdminService {
   async listCoupons() {
     const rows = await this.prisma.coupon.findMany({
       orderBy: { createdAt: "desc" },
+      take: 500,
     });
-    return rows.map((c) => ({
+    return rows.map((c) => this.mapCoupon(c));
+  }
+
+  async getCoupon(id: string) {
+    const c = await this.prisma.coupon.findUnique({ where: { id } });
+    if (!c) {
+      throw new NotFoundException("کوپن یافت نشد.");
+    }
+    return this.mapCoupon(c);
+  }
+
+  private mapCoupon(c: {
+    id: string;
+    code: string;
+    discountType: string;
+    percentOff: Parameters<typeof decimalToNumber>[0] | null;
+    amountOffToman: Parameters<typeof decimalToNumber>[0] | null;
+    minOrderToman: Parameters<typeof decimalToNumber>[0] | null;
+    maxDiscountToman: Parameters<typeof decimalToNumber>[0] | null;
+    maxRedemptions: number | null;
+    redemptionCount: number;
+    active: boolean;
+    startsAt: Date | null;
+    endsAt: Date | null;
+    updatedAt: Date;
+  }) {
+    return {
       id: c.id,
       code: c.code,
       discountType: c.discountType,
-      percentOff: c.percentOff ? decimalToNumber(c.percentOff) : null,
-      amountOffToman: c.amountOffToman
-        ? decimalToNumber(c.amountOffToman)
-        : null,
-      minOrderToman: c.minOrderToman
-        ? decimalToNumber(c.minOrderToman)
-        : null,
-      maxDiscountToman: c.maxDiscountToman
-        ? decimalToNumber(c.maxDiscountToman)
-        : null,
+      percentOff: c.percentOff != null ? decimalToNumber(c.percentOff) : null,
+      amountOffToman:
+        c.amountOffToman != null ? decimalToNumber(c.amountOffToman) : null,
+      minOrderToman:
+        c.minOrderToman != null ? decimalToNumber(c.minOrderToman) : null,
+      maxDiscountToman:
+        c.maxDiscountToman != null
+          ? decimalToNumber(c.maxDiscountToman)
+          : null,
       maxRedemptions: c.maxRedemptions,
       redemptionCount: c.redemptionCount,
       active: c.active,
       startsAt: c.startsAt?.toISOString() ?? null,
       endsAt: c.endsAt?.toISOString() ?? null,
       updatedAt: c.updatedAt.toISOString(),
-    }));
+    };
   }
 
   async upsertCoupon(actorId: string, dto: UpsertCouponDto, id?: string) {

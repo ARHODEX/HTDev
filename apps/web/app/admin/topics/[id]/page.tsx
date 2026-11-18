@@ -3,9 +3,9 @@ import { Notice } from "@zharfa/ui";
 import { TopicEditorForm } from "../../../../components/admin/topic-editor-form";
 import {
   fetchAdminArticles,
-  fetchAdminCourses,
+  fetchAdminCourseOptions,
   fetchAdminTopic,
-  fetchAdminTopics,
+  fetchAdminTopicOptions,
 } from "../../../../lib/admin";
 
 type Params = Promise<{ id: string }>;
@@ -18,8 +18,8 @@ export default async function AdminTopicEditPage({
   const { id } = await params;
   const [topic, topics, courses, articles] = await Promise.all([
     fetchAdminTopic(id),
-    fetchAdminTopics({ page: 1 }),
-    fetchAdminCourses(),
+    fetchAdminTopicOptions(),
+    fetchAdminCourseOptions(),
     fetchAdminArticles({ page: 1, pageSize: 100 }),
   ]);
 
@@ -68,12 +68,12 @@ export default async function AdminTopicEditPage({
           courseIds: topic.courseIds,
           articleIds: topic.articleIds,
         }}
-        parentOptions={topics.items.map((t) => ({
+        parentOptions={topics.map((t) => ({
           id: t.id,
           label: t.name,
           slug: t.slug,
         }))}
-        courseOptions={courses.items.map((c) => ({
+        courseOptions={courses.map((c) => ({
           id: c.id,
           label: c.title,
           slug: c.slug,
@@ -83,7 +83,7 @@ export default async function AdminTopicEditPage({
           label: a.title,
           slug: a.slug,
         }))}
-        relationOptions={topics.items.map((t) => ({
+        relationOptions={topics.map((t) => ({
           id: t.id,
           label: t.name,
           slug: t.slug,

@@ -353,6 +353,11 @@ export class AdminController {
     return this.admin.listCoupons();
   }
 
+  @Get("coupons/:id")
+  coupon(@Param("id") id: string) {
+    return this.admin.getCoupon(id);
+  }
+
   @Post("coupons")
   createCoupon(@Req() req: AuthedRequest, @Body() body: UpsertCouponDto) {
     return this.admin.upsertCoupon(req.user!.id, body);

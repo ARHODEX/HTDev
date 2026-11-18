@@ -1087,6 +1087,10 @@ export async function fetchAdminCoupons() {
   return adminFetch<AdminCoupon[]>("/admin/coupons");
 }
 
+export async function fetchAdminCoupon(id: string) {
+  return adminFetch<AdminCoupon>(`/admin/coupons/${encodeURIComponent(id)}`);
+}
+
 export type AdminGateway = {
   provider: string;
   technicalEnabled: boolean;

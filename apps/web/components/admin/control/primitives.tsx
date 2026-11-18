@@ -46,7 +46,7 @@ export function AdminPageHeader({
 }: {
   eyebrow?: string;
   title: string;
-  description?: string;
+  description?: ReactNode;
   meta?: ReactNode;
   actions?: ReactNode;
 }) {

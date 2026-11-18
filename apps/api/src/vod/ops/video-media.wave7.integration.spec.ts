@@ -19,7 +19,7 @@ import { SpotPlayerService } from "../../spotplayer/spotplayer.service";
 
 const url = process.env.DATABASE_URL ?? "";
 const isolated =
-  /zharfa_wave3_test|zharfa_wave5_test|zharfa_wave6_test|zharfa_wave7_test|zharfa_wave8_test|zharfa_wave_a_test/.test(
+  /zharfa_wave3_test|zharfa_wave5_test|zharfa_wave6_test|zharfa_wave7_test|zharfa_wave8_test|zharfa_wave9_test|zharfa_wave_a_test/.test(
     url,
   );
 

@@ -1,6 +1,20 @@
 import Link from "next/link";
-import { Button, Notice } from "@zharfa/ui";
-import { fetchAdminTopics } from "../../../lib/admin";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminPageHeader,
+  AdminSurface,
+} from "../../../components/admin/control/primitives";
+import {
+  AdminDataTable,
+  AdminFilterBar,
+  AdminPagination,
+  type DataTableColumn,
+} from "../../../components/admin/control/data-table";
+import {
+  fetchAdminTopics,
+  type AdminTopicListItem,
+} from "../../../lib/admin";
 
 const STATUS_LABEL: Record<string, string> = {
   DRAFT: "پیش‌نویس",
@@ -8,103 +22,147 @@ const STATUS_LABEL: Record<string, string> = {
   ARCHIVED: "بایگانی",
 };
 
+function buildHref(
+  params: Record<string, string | undefined>,
+  page: number,
+) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v) qs.set(k, v);
+  }
+  qs.set("page", String(page));
+  return `/admin/topics?${qs.toString()}`;
+}
+
+const columns: DataTableColumn<AdminTopicListItem>[] = [
+  {
+    id: "name",
+    header: "نام",
+    cell: (topic) => (
+      <Link href={`/admin/topics/${topic.id}`} className="dxc-table__primary">
+        {topic.name}
+      </Link>
+    ),
+  },
+  {
+    id: "slug",
+    header: "اسلاگ",
+    cell: (topic) => (
+      <span className="dxc-table__muted" dir="ltr">
+        {topic.slug}
+      </span>
+    ),
+  },
+  {
+    id: "parent",
+    header: "والد",
+    cell: (topic) => topic.parent?.name ?? "—",
+  },
+  {
+    id: "status",
+    header: "وضعیت",
+    cell: (topic) => STATUS_LABEL[topic.status] ?? topic.status,
+  },
+  {
+    id: "indexable",
+    header: "ایندکس",
+    cell: (topic) => (topic.indexable ? "بله" : "خیر"),
+  },
+  {
+    id: "courses",
+    header: "دوره",
+    cell: (topic) => topic.courseCount.toLocaleString("fa-IR"),
+  },
+  {
+    id: "articles",
+    header: "مقاله",
+    cell: (topic) => topic.articleCount.toLocaleString("fa-IR"),
+  },
+  {
+    id: "sort",
+    header: "ترتیب",
+    cell: (topic) => topic.sortOrder.toLocaleString("fa-IR"),
+  },
+];
+
 export default async function AdminTopicsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
 }) {
   const sp = await searchParams;
+  const q = sp.q?.trim() || undefined;
+  const status = sp.status?.trim() || undefined;
+  const page = Math.max(1, Number(sp.page) || 1);
   const data = await fetchAdminTopics({
-    q: sp.q,
-    status: sp.status,
+    q,
+    status,
+    page,
+    pageSize: 30,
   });
 
   return (
     <section className="admin-page" aria-labelledby="admin-topics-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">کاتالوگ</p>
-          <h1 id="admin-topics-heading" className="admin-page__title">
-            موضوعات (هاب سئو)
-          </h1>
-          <p className="admin-page__subtitle">
-            هاب‌های موضوعی مستقل از دستهٔ تخت دوره‌ها — URL عمومی{" "}
-            <code dir="ltr">/topics/&#123;slug&#125;</code>
-          </p>
-        </div>
-        <Button href="/admin/topics/new">موضوع جدید</Button>
-      </header>
-
-      <form className="admin-filters" method="get">
-        <input
-          name="q"
-          defaultValue={sp.q ?? ""}
-          placeholder="جست‌وجوی نام یا اسلاگ"
-          className="field__control"
-        />
-        <select
-          name="status"
-          defaultValue={sp.status ?? ""}
-          className="field__control"
-        >
-          <option value="">همه وضعیت‌ها</option>
-          <option value="DRAFT">پیش‌نویس</option>
-          <option value="PUBLISHED">منتشرشده</option>
-          <option value="ARCHIVED">بایگانی</option>
-        </select>
-        <Button type="submit" variant="secondary">
-          فیلتر
-        </Button>
-      </form>
+      <AdminPageHeader
+        eyebrow="کاتالوگ · Wave 9"
+        title="موضوعات (هاب سئو)"
+        description="هاب‌های موضوعی مستقل از دستهٔ تخت دوره‌ها. صفحه‌بندی سمت سرور — بدون برش خاموش در ۳۰ ردیف اول."
+        actions={
+          <Link
+            href="/admin/topics/new"
+            className="dxc-row-actions__btn dxc-row-actions__btn--primary"
+          >
+            موضوع جدید
+          </Link>
+        }
+      />
 
       {!data ? (
-        <Notice tone="error" title="خطا">
-          دریافت موضوعات ممکن نشد.
-        </Notice>
-      ) : data.items.length === 0 ? (
-        <Notice tone="information" title="خالی">
-          موضوعی ثبت نشده.
-        </Notice>
+        <AdminErrorState
+          title="خطا"
+          description="دریافت موضوعات ممکن نشد."
+        />
       ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>نام</th>
-                <th>اسلاگ</th>
-                <th>والد</th>
-                <th>وضعیت</th>
-                <th>ایندکس</th>
-                <th>دوره</th>
-                <th>مقاله</th>
-                <th>ترتیب</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((topic) => (
-                <tr key={topic.id}>
-                  <td>
-                    <Link
-                      href={`/admin/topics/${topic.id}`}
-                      className="admin-table__primary"
-                    >
-                      {topic.name}
-                    </Link>
-                  </td>
-                  <td className="admin-table__muted" dir="ltr">
-                    {topic.slug}
-                  </td>
-                  <td>{topic.parent?.name ?? "—"}</td>
-                  <td>{STATUS_LABEL[topic.status] ?? topic.status}</td>
-                  <td>{topic.indexable ? "بله" : "خیر"}</td>
-                  <td>{topic.courseCount.toLocaleString("fa-IR")}</td>
-                  <td>{topic.articleCount.toLocaleString("fa-IR")}</td>
-                  <td>{topic.sortOrder}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminSurface className="dxc-orders-panel">
+          <AdminFilterBar>
+            <label>
+              <span>جستجو</span>
+              <input
+                name="q"
+                defaultValue={q ?? ""}
+                placeholder="نام یا اسلاگ"
+              />
+            </label>
+            <label>
+              <span>وضعیت</span>
+              <select name="status" defaultValue={status ?? ""}>
+                <option value="">همه وضعیت‌ها</option>
+                <option value="DRAFT">پیش‌نویس</option>
+                <option value="PUBLISHED">منتشرشده</option>
+                <option value="ARCHIVED">بایگانی</option>
+              </select>
+            </label>
+            <button type="submit">اعمال</button>
+          </AdminFilterBar>
+
+          <AdminDataTable
+            columns={columns}
+            rows={data.items}
+            caption="فهرست موضوعات"
+            empty={
+              <AdminEmptyState
+                title="موضوعی ثبت نشده"
+                description="با فیلتر فعلی ردیفی نیست."
+              />
+            }
+          />
+          <AdminPagination
+            page={data.page}
+            totalPages={data.totalPages}
+            total={data.total}
+            buildHref={(p) => buildHref({ q, status }, p)}
+          />
+        </AdminSurface>
       )}
     </section>
   );

@@ -11,6 +11,7 @@ import {
   type DataTableColumn,
 } from "./control/data-table";
 import { AdminEmptyState, AdminStatusIndicator } from "./control/primitives";
+import { useFocusTrap } from "./control/use-focus-trap";
 
 function playbackPolicyHint(offerKind: string): string {
   if (offerKind === "FREE") return "DX VOD";
@@ -61,20 +62,16 @@ export function CoursesOperationsTable({
 }) {
   const [selected, setSelected] = useState<CourseOperationsRow | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(Boolean(selected), drawerRef, closeRef);
 
   useEffect(() => {
     if (!selected) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setSelected(null);
     };
-    closeRef.current?.focus();
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [selected]);
 
   const columns = useMemo<DataTableColumn<CourseOperationsRow>[]>(
@@ -185,6 +182,7 @@ export function CoursesOperationsTable({
 
       {selected ? (
         <div
+          ref={drawerRef}
           className="dxc-drawer"
           role="dialog"
           aria-modal="true"

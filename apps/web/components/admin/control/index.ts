@@ -4,3 +4,4 @@ export * from "./signal-rail";
 export * from "./signals";
 export * from "./breadcrumb";
 export * from "./data-table";
+export * from "./use-focus-trap";

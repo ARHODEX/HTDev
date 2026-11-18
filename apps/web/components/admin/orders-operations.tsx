@@ -10,6 +10,7 @@ import {
   type DataTableColumn,
 } from "./control/data-table";
 import { AdminEmptyState, AdminStatusIndicator } from "./control/primitives";
+import { useFocusTrap } from "./control/use-focus-trap";
 
 function formatDateFa(iso: string): string {
   try {
@@ -57,20 +58,16 @@ export function OrdersOperationsTable({
 }) {
   const [selected, setSelected] = useState<AdminOrderListItem | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(Boolean(selected), drawerRef, closeRef);
 
   useEffect(() => {
     if (!selected) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setSelected(null);
     };
-    closeRef.current?.focus();
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [selected]);
 
   const columns = useMemo<DataTableColumn<AdminOrderListItem>[]>(
@@ -220,7 +217,13 @@ export function OrdersOperationsTable({
     <>
       <AdminDataTable columns={columns} rows={items} />
       {selected ? (
-        <div className="dxc-drawer" role="dialog" aria-modal="true">
+        <div
+          ref={drawerRef}
+          className="dxc-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="order-quick-view-title"
+        >
           <button
             type="button"
             className="dxc-drawer__backdrop"
@@ -231,7 +234,11 @@ export function OrdersOperationsTable({
             <header className="dxc-drawer__head">
               <div>
                 <p className="dxc-drawer__eyebrow">نمای سریع سفارش</p>
-                <h2 className="dxc-drawer__title" dir="ltr">
+                <h2
+                  id="order-quick-view-title"
+                  className="dxc-drawer__title"
+                  dir="ltr"
+                >
                   {selected.id.slice(0, 14)}…
                 </h2>
               </div>

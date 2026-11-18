@@ -1,23 +1,22 @@
 import { notFound } from "next/navigation";
 import { CouponEditorForm } from "../../../../components/admin/coupon-editor-form";
-import { fetchAdminCoupons } from "../../../../lib/admin";
+import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import { fetchAdminCoupon } from "../../../../lib/admin";
 
 type Params = Promise<{ id: string }>;
 
 export default async function EditCouponPage({ params }: { params: Params }) {
   const { id } = await params;
-  const coupons = await fetchAdminCoupons();
-  const coupon = coupons?.find((item) => item.id === id);
+  const coupon = await fetchAdminCoupon(id);
   if (!coupon) notFound();
 
   return (
     <section className="admin-page">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">تجارت</p>
-          <h1 className="admin-page__title">{coupon.code}</h1>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow="تجارت · Wave 9"
+        title={coupon.code}
+        description="ویرایش کوپن از GET /admin/coupons/:id — بدون بارگذاری کل فهرست."
+      />
       <CouponEditorForm
         couponId={coupon.id}
         initial={{

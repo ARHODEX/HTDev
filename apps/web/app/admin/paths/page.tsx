@@ -1,70 +1,93 @@
 import Link from "next/link";
-import { Badge, Button, Notice } from "@zharfa/ui";
-import { fetchAdminPaths } from "../../../lib/admin";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminPageHeader,
+  AdminStatusIndicator,
+  AdminSurface,
+} from "../../../components/admin/control/primitives";
+import {
+  AdminDataTable,
+  type DataTableColumn,
+} from "../../../components/admin/control/data-table";
+import { fetchAdminPaths, type AdminPath } from "../../../lib/admin";
+
+const columns: DataTableColumn<AdminPath>[] = [
+  {
+    id: "title",
+    header: "مسیر",
+    cell: (path) => (
+      <div>
+        <Link href={`/admin/paths/${path.id}`} className="dxc-table__primary">
+          {path.title}
+        </Link>
+        <div className="dxc-table__muted" dir="ltr">
+          /paths/{path.slug}
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "steps",
+    header: "گام‌ها",
+    cell: (path) => path.steps.length.toLocaleString("fa-IR"),
+  },
+  {
+    id: "status",
+    header: "وضعیت",
+    cell: (path) => (
+      <AdminStatusIndicator
+        status={path.published ? "ok" : "attention"}
+        label={path.published ? "منتشر" : "پیش‌نویس"}
+      />
+    ),
+  },
+];
 
 export default async function AdminPathsPage() {
   const paths = await fetchAdminPaths();
 
   return (
     <section className="admin-page" aria-labelledby="admin-paths-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">نقشهٔ راه</p>
-          <h1 id="admin-paths-heading" className="admin-page__title">
-            مسیرها
-          </h1>
-          <p className="admin-page__subtitle">
-            هر مسیر منتشرشده یک بخش در{" "}
-            <Link href="/paths">صفحهٔ نقشهٔ راه</Link> می‌شود (عنوان، توضیح، جدول
-            دوره‌ها). عنوان و لید خود صفحه را از{" "}
-            <Link href="/admin/cms">CMS پایه</Link> ویرایش کنید.
-          </p>
-        </div>
-        <Button href="/admin/paths/new">مسیر جدید</Button>
-      </header>
+      <AdminPageHeader
+        eyebrow="نقشهٔ راه · Wave 9"
+        title="مسیرها"
+        description={
+          <>
+            هر مسیر منتشرشده در{" "}
+            <Link href="/paths">صفحهٔ نقشهٔ راه</Link> دیده می‌شود. عنوان و لید
+            صفحه را از <Link href="/admin/cms">CMS پایه</Link> ویرایش کنید.
+          </>
+        }
+        actions={
+          <Link
+            href="/admin/paths/new"
+            className="dxc-row-actions__btn dxc-row-actions__btn--primary"
+          >
+            مسیر جدید
+          </Link>
+        }
+      />
+
       {!paths ? (
-        <Notice tone="error" title="خطا">
-          دریافت مسیرها ممکن نشد.
-        </Notice>
-      ) : paths.length === 0 ? (
-        <Notice tone="information" title="خالی">
-          مسیری ثبت نشده است. با «مسیر جدید» شروع کنید.
-        </Notice>
+        <AdminErrorState title="خطا" description="دریافت مسیرها ممکن نشد." />
       ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>مسیر</th>
-                <th>گام‌ها</th>
-                <th>وضعیت</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paths.map((path) => (
-                <tr key={path.id}>
-                  <td>
-                    <Link
-                      href={`/admin/paths/${path.id}`}
-                      className="admin-table__primary"
-                    >
-                      {path.title}
-                    </Link>
-                    <div className="admin-table__muted" dir="ltr">
-                      /paths/{path.slug}
-                    </div>
-                  </td>
-                  <td>{path.steps.length.toLocaleString("fa-IR")}</td>
-                  <td>
-                    <Badge status={path.published ? "success" : "information"}>
-                      {path.published ? "منتشر" : "پیش‌نویس"}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminSurface className="dxc-orders-panel">
+          <AdminDataTable
+            columns={columns}
+            rows={paths}
+            caption="مسیرهای یادگیری"
+            empty={
+              <AdminEmptyState
+                title="مسیری ثبت نشده"
+                description="با «مسیر جدید» شروع کنید."
+              />
+            }
+          />
+          <p className="dxc-pagination__meta">
+            {paths.length.toLocaleString("fa-IR")} مسیر
+          </p>
+        </AdminSurface>
       )}
     </section>
   );

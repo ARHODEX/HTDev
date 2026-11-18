@@ -1,56 +1,99 @@
 import Link from "next/link";
-import { Button, Notice } from "@zharfa/ui";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminPageHeader,
+  AdminSurface,
+} from "../../../components/admin/control/primitives";
+import {
+  AdminDataTable,
+  type DataTableColumn,
+} from "../../../components/admin/control/data-table";
 import { fetchAdminCategories } from "../../../lib/admin";
+
+type CategoryRow = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  sortOrder: number;
+  courseCount: number;
+};
+
+const columns: DataTableColumn<CategoryRow>[] = [
+  {
+    id: "title",
+    header: "عنوان",
+    cell: (c) => (
+      <Link href={`/admin/categories/${c.id}`} className="dxc-table__primary">
+        {c.title}
+      </Link>
+    ),
+  },
+  {
+    id: "slug",
+    header: "اسلاگ",
+    cell: (c) => (
+      <span className="dxc-table__muted" dir="ltr">
+        {c.slug}
+      </span>
+    ),
+  },
+  {
+    id: "sort",
+    header: "ترتیب",
+    cell: (c) => c.sortOrder.toLocaleString("fa-IR"),
+  },
+  {
+    id: "courses",
+    header: "تعداد دوره",
+    cell: (c) => c.courseCount.toLocaleString("fa-IR"),
+  },
+  {
+    id: "summary",
+    header: "خلاصه",
+    cell: (c) => c.summary ?? "—",
+  },
+];
 
 export default async function AdminCategoriesPage() {
   const data = await fetchAdminCategories();
 
   return (
     <section className="admin-page" aria-labelledby="admin-cats-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">کاتالوگ</p>
-          <h1 id="admin-cats-heading" className="admin-page__title">
-            دسته‌بندی‌ها
-          </h1>
-          <p className="admin-page__subtitle">ساختار موضوعی دوره‌ها.</p>
-        </div>
-        <Button href="/admin/categories/new">دسته جدید</Button>
-      </header>
+      <AdminPageHeader
+        eyebrow="کاتالوگ · Wave 9"
+        title="دسته‌بندی‌ها"
+        description="ساختار موضوعی دوره‌ها. فهرست فعلی بدون صفحه‌بندی API است؛ حجم کاتالوگ معمولاً کوچک می‌ماند."
+        actions={
+          <Link
+            href="/admin/categories/new"
+            className="dxc-row-actions__btn dxc-row-actions__btn--primary"
+          >
+            دسته جدید
+          </Link>
+        }
+      />
 
       {!data ? (
-        <Notice tone="error" title="خطا">دریافت دسته‌ها ممکن نشد.</Notice>
-      ) : data.length === 0 ? (
-        <Notice tone="information" title="خالی">دسته‌ای ثبت نشده.</Notice>
+        <AdminErrorState title="خطا" description="دریافت دسته‌ها ممکن نشد." />
       ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>عنوان</th>
-                <th>اسلاگ</th>
-                <th>ترتیب</th>
-                <th>تعداد دوره</th>
-                <th>خلاصه</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((c) => (
-                <tr key={c.id}>
-                  <td>
-                    <Link href={`/admin/categories/${c.id}`} className="admin-table__primary">
-                      {c.title}
-                    </Link>
-                  </td>
-                  <td className="admin-table__muted">{c.slug}</td>
-                  <td>{c.sortOrder}</td>
-                  <td>{c.courseCount.toLocaleString("fa-IR")}</td>
-                  <td>{c.summary ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminSurface className="dxc-orders-panel">
+          <AdminDataTable
+            columns={columns}
+            rows={data}
+            caption="دسته‌بندی‌ها"
+            empty={
+              <AdminEmptyState
+                title="دسته‌ای ثبت نشده"
+                description="با «دسته جدید» شروع کنید."
+              />
+            }
+          />
+          <p className="dxc-pagination__meta">
+            {data.length.toLocaleString("fa-IR")} دسته
+          </p>
+        </AdminSurface>
       )}
     </section>
   );
