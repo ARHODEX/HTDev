@@ -6,6 +6,7 @@ import {
   PATH_WORKSPACE_TABS,
 } from "../../../../components/admin/admin-workspace-tabs";
 import { PathEditorForm } from "../../../../components/admin/path-editor-form";
+import { AdminPageHeader } from "../../../../components/admin/control/primitives";
 import { fetchAdminPath } from "../../../../lib/admin";
 
 type Params = Promise<{ pathId: string }>;
@@ -20,15 +21,32 @@ export default async function EditPathPage({ params }: { params: Params }) {
       className="admin-page admin-course-editor-page admin-path-editor-page"
       aria-labelledby="admin-path-heading"
     >
-      <header className="admin-course-workspace__hero">
-        <div className="admin-course-workspace__hero-copy">
-          <p className="admin-page__eyebrow">نقشهٔ راه · ویرایش مسیر</p>
-          <h1 id="admin-path-heading" className="admin-page__title">
-            {path.title}
-          </h1>
-          <p className="admin-page__subtitle">
-            محتوا، انتشار، رسانه و گام‌های مسیر را جداگانه مدیریت کنید.
-          </p>
+      <AdminPageHeader
+        eyebrow="نقشهٔ راه · Wave 10"
+        title={path.title}
+        description="محتوا، انتشار، رسانه و گام‌های مسیر را جداگانه مدیریت کنید."
+        actions={
+          <>
+            <Link
+              href={`/paths/${path.slug}`}
+              className="dxc-row-actions__btn"
+              target="_blank"
+              rel="noreferrer"
+            >
+              مشاهده عمومی
+            </Link>
+            <Link
+              href={`/admin/paths/${path.id}/steps/new`}
+              className="dxc-row-actions__btn dxc-row-actions__btn--primary"
+            >
+              گام جدید
+            </Link>
+            <Link href="/admin/paths" className="dxc-row-actions__btn">
+              فهرست
+            </Link>
+          </>
+        }
+        meta={
           <div className="admin-course-workspace__meta" aria-label="وضعیت مسیر">
             <Badge status={path.published ? "success" : "pending"}>
               {path.published ? "منتشرشده" : "پیش‌نویس"}
@@ -40,27 +58,8 @@ export default async function EditPathPage({ params }: { params: Params }) {
               /paths/{path.slug}
             </code>
           </div>
-        </div>
-        <div className="admin-course-workspace__hero-actions">
-          <Link
-            href={`/paths/${path.slug}`}
-            className="admin-range__submit"
-            target="_blank"
-            rel="noreferrer"
-          >
-            مشاهده عمومی
-          </Link>
-          <Link
-            href={`/admin/paths/${path.id}/steps/new`}
-            className="admin-range__submit"
-          >
-            گام جدید
-          </Link>
-          <Link href="/admin/paths" className="admin-course-workspace__ghost">
-            بازگشت به فهرست
-          </Link>
-        </div>
-      </header>
+        }
+      />
 
       <AdminWorkspaceTabs
         tabs={PATH_WORKSPACE_TABS}

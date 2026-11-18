@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@zharfa/ui";
+import { AdminListCapNotice } from "../../../components/admin/control/list-cap-notice";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -106,7 +107,10 @@ export default async function AdminCouponsPage() {
             description="با «کوپن جدید» شروع کنید."
           />
         ) : (
-          <AdminDataTable columns={columns} rows={data} />
+          <>
+            <AdminListCapNotice loaded={data.length} cap={500} noun="کوپن" />
+            <AdminDataTable columns={columns} rows={data} />
+          </>
         )}
       </AdminSurface>
     </section>

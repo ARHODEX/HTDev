@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CustomersExportButton } from "../../../components/admin/customers-export-button";
+import { Notice } from "@zharfa/ui";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -230,6 +231,13 @@ export default async function AdminCustomersPage({
           />
         ) : (
           <>
+            {sortBy === "paidOrderCount" || sortBy === "totalSpendToman" ? (
+              <Notice tone="warning" title="مرتب‌سازی محدود">
+                مرتب‌سازی بر اساس خرید/عمر پرداختی روی حداکثر ۵۰۰ کاندیدای
+                فیلترشده انجام می‌شود (نه کل پایگاه). اگر جمعیت مشتریان بیشتر
+                باشد، رتبه‌بندی سراسری تضمین نمی‌شود.
+              </Notice>
+            ) : null}
             <AdminDataTable
               columns={columns}
               rows={data.items}

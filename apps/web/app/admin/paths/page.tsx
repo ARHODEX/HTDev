@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminListCapNotice } from "../../../components/admin/control/list-cap-notice";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -73,6 +74,7 @@ export default async function AdminPathsPage() {
         <AdminErrorState title="خطا" description="دریافت مسیرها ممکن نشد." />
       ) : (
         <AdminSurface className="dxc-orders-panel">
+          <AdminListCapNotice loaded={paths.length} cap={500} noun="مسیر" />
           <AdminDataTable
             columns={columns}
             rows={paths}

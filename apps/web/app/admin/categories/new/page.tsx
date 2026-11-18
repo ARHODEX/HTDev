@@ -1,14 +1,20 @@
+import Link from "next/link";
 import { CategoryEditorForm } from "../../../../components/admin/category-editor-form";
+import { AdminPageHeader } from "../../../../components/admin/control/primitives";
 
 export default function NewCategoryPage() {
   return (
     <section className="admin-page">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">کاتالوگ</p>
-          <h1 className="admin-page__title">دسته جدید</h1>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow="کاتالوگ · Wave 10"
+        title="دسته جدید"
+        description="ساخت دستهٔ دوره. فیلدها و قرارداد API بدون تغییر حفظ شده‌اند."
+        actions={
+          <Link href="/admin/categories" className="dxc-row-actions__btn">
+            بازگشت
+          </Link>
+        }
+      />
       <CategoryEditorForm />
     </section>
   );

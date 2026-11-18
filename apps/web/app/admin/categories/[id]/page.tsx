@@ -1,23 +1,28 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CategoryEditorForm } from "../../../../components/admin/category-editor-form";
-import { fetchAdminCategories } from "../../../../lib/admin";
+import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import { fetchAdminCategory } from "../../../../lib/admin";
 
 type Params = Promise<{ id: string }>;
 
 export default async function EditCategoryPage({ params }: { params: Params }) {
   const { id } = await params;
-  const categories = await fetchAdminCategories();
-  const category = categories?.find((item) => item.id === id);
+  const category = await fetchAdminCategory(id);
   if (!category) notFound();
 
   return (
     <section className="admin-page">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">کاتالوگ</p>
-          <h1 className="admin-page__title">{category.title}</h1>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow="کاتالوگ · Wave 10"
+        title={category.title}
+        description="ویرایش دسته از GET /admin/categories/:id — بدون وابستگی به فهرست محدود."
+        actions={
+          <Link href="/admin/categories" className="dxc-row-actions__btn">
+            بازگشت
+          </Link>
+        }
+      />
       <CategoryEditorForm
         categoryId={category.id}
         initial={{

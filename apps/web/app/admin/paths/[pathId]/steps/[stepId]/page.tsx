@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice } from "@zharfa/ui";
 import { PathStepEditorForm } from "../../../../../../components/admin/path-step-editor-form";
+import { AdminPageHeader } from "../../../../../../components/admin/control/primitives";
 import {
   fetchAdminCourseOptions,
   fetchAdminPathStep,
@@ -28,19 +29,22 @@ export default async function EditPathStepPage({ params }: { params: Params }) {
 
   return (
     <section className="admin-page">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">
-            <Link href={`/admin/paths/${pathId}`}>{step.path.title}</Link>
-          </p>
-          <h1 className="admin-page__title">{step.title}</h1>
-          <p className="admin-page__subtitle">
-            {step.course
-              ? `دورهٔ وصل‌شده به این گام: ${step.course.title}. کارت دوره با !course[${step.course.slug}]، ویدیو با !video[]()، پرسش‌وپاسخ با !faq[…] … !/faq.`
-              : "دوره‌ای به این گام وصل نیست. از !course[slug]، !video[]()، جدول، کد و !faq[…] … !/faq استفاده کنید."}
-          </p>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow={
+          <Link href={`/admin/paths/${pathId}`}>{step.path.title}</Link>
+        }
+        title={step.title}
+        description={
+          step.course
+            ? `دورهٔ وصل‌شده: ${step.course.title}. کارت دوره با !course[${step.course.slug}]، ویدیو با !video[]()، پرسش‌وپاسخ با !faq[…] … !/faq.`
+            : "دوره‌ای به این گام وصل نیست. از !course[slug]، !video[]()، جدول، کد و !faq[…] … !/faq استفاده کنید."
+        }
+        actions={
+          <Link href={`/admin/paths/${pathId}`} className="dxc-row-actions__btn">
+            بازگشت به مسیر
+          </Link>
+        }
+      />
       <PathStepEditorForm
         pathId={pathId}
         stepId={stepId}
@@ -54,7 +58,7 @@ export default async function EditPathStepPage({ params }: { params: Params }) {
           seoDescription: step.seoDescription ?? "",
           ogImage: step.ogImage ?? "",
           noIndex: step.noIndex,
-          sortOrder: String(step.sortOrder ?? 0),
+          sortOrder: String(step.sortOrder),
           courseId: step.courseId ?? "",
         }}
       />

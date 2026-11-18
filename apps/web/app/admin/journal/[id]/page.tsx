@@ -6,6 +6,7 @@ import {
   ARTICLE_WORKSPACE_TABS,
 } from "../../../../components/admin/admin-workspace-tabs";
 import { ArticleEditorForm } from "../../../../components/admin/article-editor-form";
+import { AdminPageHeader } from "../../../../components/admin/control/primitives";
 import { fetchAdminArticle } from "../../../../lib/admin";
 import { loadTopicOptionsForEditors } from "../../../../lib/admin-topic-options";
 
@@ -21,14 +22,26 @@ export default async function EditArticlePage({ params }: { params: Params }) {
 
   return (
     <section className="admin-page admin-course-editor-page admin-article-editor-page">
-      <header className="admin-course-workspace__hero">
-        <div className="admin-course-workspace__hero-copy">
-          <p className="admin-page__eyebrow">ژورنال · فضای کاری پرمیوم · Wave 6</p>
-          <h1 className="admin-page__title">{article.title}</h1>
-          <p className="admin-page__subtitle">
-            محتوا، موضوعات، انتشار، رسانه و سئو را جداگانه مدیریت کنید. انتشار
-            تصادفی نکنید — وضعیت پیش‌نویس را تا تأیید نهایی حفظ کنید.
-          </p>
+      <AdminPageHeader
+        eyebrow="ژورنال · Wave 10"
+        title={article.title}
+        description="محتوا، موضوعات، انتشار، رسانه و سئو را جداگانه مدیریت کنید. انتشار تصادفی نکنید."
+        actions={
+          <>
+            <Link
+              href={`/journal/${article.slug}`}
+              className="dxc-row-actions__btn"
+              target="_blank"
+              rel="noreferrer"
+            >
+              مشاهده عمومی
+            </Link>
+            <Link href="/admin/journal" className="dxc-row-actions__btn">
+              بازگشت
+            </Link>
+          </>
+        }
+        meta={
           <div
             className="admin-course-workspace__meta"
             aria-label="وضعیت مقاله"
@@ -48,21 +61,8 @@ export default async function EditArticlePage({ params }: { params: Params }) {
               /journal/{article.slug}
             </code>
           </div>
-        </div>
-        <div className="admin-course-workspace__hero-actions">
-          <Link
-            href={`/journal/${article.slug}`}
-            className="admin-range__submit"
-            target="_blank"
-            rel="noreferrer"
-          >
-            مشاهده عمومی
-          </Link>
-          <Link href="/admin/journal" className="admin-course-workspace__ghost">
-            بازگشت به فهرست
-          </Link>
-        </div>
-      </header>
+        }
+      />
 
       <AdminWorkspaceTabs
         tabs={ARTICLE_WORKSPACE_TABS}

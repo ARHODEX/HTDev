@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { Notice } from "@zharfa/ui";
 import { TopicEditorForm } from "../../../../components/admin/topic-editor-form";
+import { AdminPageHeader } from "../../../../components/admin/control/primitives";
 import {
   fetchAdminArticles,
   fetchAdminCourseOptions,
@@ -32,18 +34,16 @@ export default async function AdminNewTopicPage() {
 
   return (
     <section className="admin-page" aria-labelledby="admin-topic-new-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">کاتالوگ · Wave 9</p>
-          <h1 id="admin-topic-new-heading" className="admin-page__title">
-            موضوع جدید
-          </h1>
-          <p className="admin-page__subtitle">
-            گزینه‌های والد/دوره از تمام صفحات فهرست بارگذاری می‌شوند (نه فقط ۳۰
-            ردیف اول).
-          </p>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow="کاتالوگ · Wave 10"
+        title="موضوع جدید"
+        description="گزینه‌های والد/دوره از تمام صفحات فهرست بارگذاری می‌شوند (نه فقط ۳۰ ردیف اول)."
+        actions={
+          <Link href="/admin/topics" className="dxc-row-actions__btn">
+            بازگشت
+          </Link>
+        }
+      />
       <TopicEditorForm
         parentOptions={topics.map((t) => ({
           id: t.id,

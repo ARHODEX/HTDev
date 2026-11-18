@@ -1453,7 +1453,28 @@ export class AdminService {
       take: 500,
       include: { _count: { select: { courses: true } } },
     });
-    return rows.map((c) => ({
+    return rows.map((c) => this.mapCategory(c));
+  }
+
+  async getCategory(id: string) {
+    const c = await this.prisma.category.findUnique({
+      where: { id },
+      include: { _count: { select: { courses: true } } },
+    });
+    if (!c) throw new NotFoundException("دسته یافت نشد.");
+    return this.mapCategory(c);
+  }
+
+  private mapCategory(c: {
+    id: string;
+    slug: string;
+    title: string;
+    summary: string | null;
+    sortOrder: number;
+    updatedAt: Date;
+    _count: { courses: number };
+  }) {
+    return {
       id: c.id,
       slug: c.slug,
       title: c.title,
@@ -1461,7 +1482,7 @@ export class AdminService {
       sortOrder: c.sortOrder,
       courseCount: c._count.courses,
       updatedAt: c.updatedAt.toISOString(),
-    }));
+    };
   }
 
   async upsertCategory(actorId: string, dto: UpsertCategoryDto, id?: string) {

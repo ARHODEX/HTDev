@@ -212,6 +212,11 @@ export class AdminController {
     return this.admin.upsertCategory(req.user!.id, body);
   }
 
+  @Get("categories/:id")
+  category(@Param("id") id: string) {
+    return this.admin.getCategory(id);
+  }
+
   @Patch("categories/:id")
   updateCategory(
     @Req() req: AuthedRequest,

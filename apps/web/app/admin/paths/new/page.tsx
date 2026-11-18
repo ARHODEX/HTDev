@@ -1,21 +1,24 @@
+import Link from "next/link";
 import {
   AdminWorkspaceTabs,
   PATH_CREATE_WORKSPACE_TABS,
 } from "../../../../components/admin/admin-workspace-tabs";
 import { PathEditorForm } from "../../../../components/admin/path-editor-form";
+import { AdminPageHeader } from "../../../../components/admin/control/primitives";
 
 export default function NewPathPage() {
   return (
     <section className="admin-page admin-course-editor-page admin-path-editor-page">
-      <header className="admin-course-workspace__hero">
-        <div className="admin-course-workspace__hero-copy">
-          <p className="admin-page__eyebrow">نقشهٔ راه · مسیر جدید</p>
-          <h1 className="admin-page__title">ساخت مسیر</h1>
-          <p className="admin-page__subtitle">
-            ابتدا مشخصات مسیر را ذخیره کنید؛ بعد می‌توانید گام‌ها را اضافه کنید.
-          </p>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow="نقشهٔ راه · Wave 10"
+        title="ساخت مسیر"
+        description="ابتدا مشخصات مسیر را ذخیره کنید؛ بعد گام‌ها را اضافه کنید."
+        actions={
+          <Link href="/admin/paths" className="dxc-row-actions__btn">
+            بازگشت
+          </Link>
+        }
+      />
       <AdminWorkspaceTabs
         tabs={PATH_CREATE_WORKSPACE_TABS}
         ariaLabel="بخش‌های ساخت مسیر"

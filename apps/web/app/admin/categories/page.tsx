@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminListCapNotice } from "../../../components/admin/control/list-cap-notice";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -79,6 +80,7 @@ export default async function AdminCategoriesPage() {
         <AdminErrorState title="خطا" description="دریافت دسته‌ها ممکن نشد." />
       ) : (
         <AdminSurface className="dxc-orders-panel">
+          <AdminListCapNotice loaded={data.length} cap={500} noun="دسته" />
           <AdminDataTable
             columns={columns}
             rows={data}

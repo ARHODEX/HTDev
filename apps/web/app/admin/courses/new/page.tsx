@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CourseEditorForm } from "../../../../components/admin/course-editor-form";
+import { AdminPageHeader } from "../../../../components/admin/control/primitives";
 import {
   fetchAdminCategories,
   fetchAdminInstructorOptions,
@@ -14,21 +15,16 @@ export default async function NewCoursePage() {
   ]);
   return (
     <section className="admin-page admin-course-editor-page">
-      <header className="admin-course-workspace__hero">
-        <div className="admin-course-workspace__hero-copy">
-          <p className="admin-page__eyebrow">فضای کار دوره · ایجاد</p>
-          <h1 className="admin-page__title">ساخت دوره</h1>
-          <p className="admin-page__subtitle">
-            ابتدا مشخصات و انتشار را ذخیره کنید؛ سرفصل بعد از ایجاد دوره اضافه
-            می‌شود. FREE → DX VOD · PAID → SpotPlayer.
-          </p>
-        </div>
-        <div className="admin-course-workspace__hero-actions">
-          <Link href="/admin/courses" className="admin-course-workspace__ghost">
+      <AdminPageHeader
+        eyebrow="فضای کار دوره · Wave 10"
+        title="ساخت دوره"
+        description="ابتدا مشخصات و انتشار را ذخیره کنید؛ سرفصل بعد از ایجاد اضافه می‌شود. FREE → DX VOD · PAID → SpotPlayer."
+        actions={
+          <Link href="/admin/courses" className="dxc-row-actions__btn">
             بازگشت به فهرست
           </Link>
-        </div>
-      </header>
+        }
+      />
       <p className="admin-course-workspace__playback-note" role="note">
         پس از ذخیره، نوع پیشنهاد تجاری سیاست پخش را تعیین می‌کند. قابلیت‌های
         فرم و API فعلی بدون حذف فیلد حفظ شده‌اند.

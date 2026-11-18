@@ -6,6 +6,7 @@ import {
   CUSTOMER_WORKSPACE_TABS,
 } from "../../../../components/admin/admin-workspace-tabs";
 import { CustomerEditorForm } from "../../../../components/admin/customer-editor-form";
+import { AdminPageHeader } from "../../../../components/admin/control/primitives";
 import {
   fetchAdminCustomer,
   formatDateFa,
@@ -28,19 +29,27 @@ export default async function AdminCustomerDetailPage({
       className="admin-page admin-course-editor-page admin-customer-page"
       aria-labelledby="admin-customer-heading"
     >
-      <header className="admin-course-workspace__hero">
-        <div className="admin-course-workspace__hero-copy">
-          <p className="admin-page__eyebrow">
-            <Link href="/admin/customers">مشتریان</Link> · پروفایل CRM
-          </p>
-          <h1 id="admin-customer-heading" className="admin-page__title">
-            {user.displayName}
-          </h1>
-          <p className="admin-page__subtitle">
-            @{user.username}
-            {user.email ? ` · ${user.email}` : ""}
-            {user.phone ? ` · ${user.phone}` : ""}
-          </p>
+      <AdminPageHeader
+        eyebrow="مشتریان · CRM · Wave 10"
+        title={user.displayName}
+        description={`@${user.username}${user.email ? ` · ${user.email}` : ""}${user.phone ? ` · ${user.phone}` : ""}`}
+        actions={
+          <>
+            <Link href="/admin/customers" className="dxc-row-actions__btn">
+              فهرست
+            </Link>
+            <Link
+              href={`/admin/tickets?q=${encodeURIComponent(user.username)}`}
+              className="dxc-row-actions__btn"
+            >
+              پشتیبانی
+            </Link>
+            <Link href="/admin/orders" className="dxc-row-actions__btn">
+              سفارش‌ها
+            </Link>
+          </>
+        }
+        meta={
           <div className="admin-course-workspace__meta" aria-label="وضعیت مشتری">
             <Badge status={user.role === "OWNER" ? "success" : "information"}>
               {user.role}
@@ -63,22 +72,8 @@ export default async function AdminCustomerDetailPage({
                 : "—"}
             </span>
           </div>
-        </div>
-        <div className="admin-course-workspace__hero-actions">
-          <Link href="/admin/customers" className="admin-course-workspace__ghost">
-            بازگشت به فهرست
-          </Link>
-          <Link
-            href={`/admin/tickets?q=${encodeURIComponent(user.username)}`}
-            className="admin-course-workspace__ghost"
-          >
-            تیکت‌های پشتیبانی
-          </Link>
-          <Link href="/admin/orders" className="admin-range__submit">
-            سفارش‌ها
-          </Link>
-        </div>
-      </header>
+        }
+      />
 
       <AdminWorkspaceTabs
         tabs={CUSTOMER_WORKSPACE_TABS}

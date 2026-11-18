@@ -488,17 +488,24 @@ export async function fetchAdminPathStep(pathId: string, stepId: string) {
   );
 }
 
+export type AdminCategory = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  sortOrder: number;
+  courseCount: number;
+  updatedAt?: string;
+};
+
 export async function fetchAdminCategories() {
-  return adminFetch<
-    Array<{
-      id: string;
-      slug: string;
-      title: string;
-      summary: string | null;
-      sortOrder: number;
-      courseCount: number;
-    }>
-  >("/admin/categories");
+  return adminFetch<AdminCategory[]>("/admin/categories");
+}
+
+export async function fetchAdminCategory(id: string) {
+  return adminFetch<AdminCategory>(
+    `/admin/categories/${encodeURIComponent(id)}`,
+  );
 }
 
 export type AdminTopicListItem = {

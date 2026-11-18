@@ -101,4 +101,21 @@ describe.skipIf(!isolated)("Wave 9 quality hardening (isolated DB)", () => {
     const paths = await admin.listLearningPaths();
     expect(paths.length).toBeLessThanOrEqual(500);
   });
+
+  it("loads category by id when present", async () => {
+    const created = await prisma.category.create({
+      data: {
+        slug: `${prefix}cat`,
+        title: "W9 Cat",
+        sortOrder: 1,
+      },
+    });
+    try {
+      const row = await admin.getCategory(created.id);
+      expect(row.id).toBe(created.id);
+      expect(row.title).toBe("W9 Cat");
+    } finally {
+      await prisma.category.delete({ where: { id: created.id } });
+    }
+  });
 });
