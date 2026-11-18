@@ -1,26 +1,122 @@
 import Link from "next/link";
-import { Badge, Notice } from "@zharfa/ui";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminPageHeader,
+  AdminStatusIndicator,
+  AdminSurface,
+} from "../../../components/admin/control/primitives";
+import {
+  AdminDataTable,
+  AdminFilterBar,
+  AdminPagination,
+  type DataTableColumn,
+} from "../../../components/admin/control/data-table";
+import { formatDateFa } from "../../../lib/admin";
 import {
   fetchAdminTickets,
-  ticketStatusBadge,
   ticketStatusLabel,
+  type AdminTicketListItem,
   type TicketStatus,
 } from "../../../lib/tickets";
-import { formatDateFa } from "../../../lib/admin";
 
-const FILTERS: { label: string; status?: TicketStatus }[] = [
-  { label: "همه" },
-  { label: "باز", status: "OPEN" },
-  { label: "در حال رسیدگی", status: "IN_PROGRESS" },
-  { label: "منتظر کاربر", status: "WAITING_FOR_USER" },
-  { label: "حل‌شده", status: "RESOLVED" },
-  { label: "بسته", status: "CLOSED" },
+function buildHref(
+  params: Record<string, string | undefined>,
+  page: number,
+) {
+  const qs = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value) qs.set(key, value);
+  }
+  qs.set("page", String(page));
+  const suffix = qs.toString();
+  return suffix ? `/admin/tickets?${suffix}` : "/admin/tickets";
+}
+
+function statusTone(
+  status: string,
+): "ok" | "attention" | "unknown" | "critical" {
+  if (status === "RESOLVED" || status === "CLOSED") return "ok";
+  if (status === "OPEN" || status === "IN_PROGRESS") return "attention";
+  if (status === "WAITING_FOR_USER") return "unknown";
+  return "unknown";
+}
+
+const columns: DataTableColumn<AdminTicketListItem>[] = [
+  {
+    id: "subject",
+    header: "موضوع",
+    cell: (t) => (
+      <Link
+        href={`/admin/tickets/${t.id}`}
+        className="dxc-table__primary"
+      >
+        {t.subject}
+      </Link>
+    ),
+  },
+  {
+    id: "customer",
+    header: "مشتری",
+    cell: (t) =>
+      t.user ? (
+        <Link href={`/admin/customers/${t.user.id}`}>
+          {t.user.displayName}
+        </Link>
+      ) : (
+        "—"
+      ),
+  },
+  {
+    id: "status",
+    header: "وضعیت",
+    cell: (t) => (
+      <AdminStatusIndicator
+        status={statusTone(t.status)}
+        label={ticketStatusLabel(t.status)}
+      />
+    ),
+  },
+  {
+    id: "course",
+    header: "دوره",
+    cell: (t) =>
+      t.course ? (
+        <Link href={`/admin/courses/${t.course.id}`}>{t.course.title}</Link>
+      ) : (
+        "—"
+      ),
+  },
+  {
+    id: "messages",
+    header: "پیام",
+    cell: (t) => (t.messageCount ?? 0).toLocaleString("fa-IR"),
+  },
+  {
+    id: "updated",
+    header: "آخرین فعالیت",
+    cell: (t) => formatDateFa(t.updatedAt),
+  },
+  {
+    id: "actions",
+    header: "اقدام",
+    cell: (t) => (
+      <Link href={`/admin/tickets/${t.id}`} className="dxc-row-actions__btn">
+        گفتگو
+      </Link>
+    ),
+  },
 ];
 
 export default async function AdminTicketsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    q?: string;
+    page?: string;
+    pageSize?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const status =
@@ -34,95 +130,118 @@ export default async function AdminTicketsPage({
     ].includes(sp.status)
       ? (sp.status as TicketStatus)
       : undefined;
+  const page = Math.max(1, Number(sp.page || "1") || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(sp.pageSize || "20") || 20));
+  const filterParams = {
+    status,
+    q: sp.q,
+    pageSize: String(pageSize),
+  };
 
-  const tickets = await fetchAdminTickets({ status, q: sp.q });
+  const data = await fetchAdminTickets({
+    status,
+    q: sp.q,
+    page,
+    pageSize,
+  });
 
   return (
     <section className="admin-page" aria-labelledby="admin-tickets-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">پشتیبانی</p>
-          <h1 id="admin-tickets-heading" className="admin-page__title">
-            تیکت‌ها
-          </h1>
-          <p className="admin-page__subtitle">
-            فهرست و فیلتر — جزئیات و پاسخ در صفحهٔ تیکت.
-          </p>
+      <AdminPageHeader
+        eyebrow="پشتیبانی · عملیات"
+        title="صندوق تیکت‌ها"
+        description="صف واقعی تیکت‌ها با صفحه‌بندی سمت سرور. اولویت یا SLA ساختگی نمایش داده نمی‌شود."
+        actions={
+          <Link href="/admin/customers" className="dxc-row-actions__btn">
+            مشتریان
+          </Link>
+        }
+      />
+
+      {data ? (
+        <div className="admin-kpis" style={{ marginBottom: 16 }}>
+          <div className="admin-kpis__grid">
+            <article className="admin-kpi" data-tone="sale">
+              <p className="admin-kpi__label">صندوق فعال</p>
+              <p className="admin-kpi__value">
+                {data.counts.inbox.toLocaleString("fa-IR")}
+              </p>
+            </article>
+            <article className="admin-kpi">
+              <p className="admin-kpi__label">باز</p>
+              <p className="admin-kpi__value">
+                {data.counts.open.toLocaleString("fa-IR")}
+              </p>
+            </article>
+            <article className="admin-kpi">
+              <p className="admin-kpi__label">در حال رسیدگی</p>
+              <p className="admin-kpi__value">
+                {data.counts.inProgress.toLocaleString("fa-IR")}
+              </p>
+            </article>
+            <article className="admin-kpi">
+              <p className="admin-kpi__label">منتظر کاربر</p>
+              <p className="admin-kpi__value">
+                {data.counts.waitingForUser.toLocaleString("fa-IR")}
+              </p>
+            </article>
+          </div>
         </div>
-        <form className="admin-search" method="get">
-          {status ? <input type="hidden" name="status" value={status} /> : null}
-          <input
-            type="search"
-            name="q"
-            placeholder="موضوع یا کاربر…"
-            defaultValue={sp.q ?? ""}
+      ) : null}
+
+      <AdminSurface className="dxc-orders-panel">
+        <AdminFilterBar>
+          <label>
+            <span>جستجو</span>
+            <input
+              type="search"
+              name="q"
+              placeholder="موضوع یا کاربر…"
+              defaultValue={sp.q ?? ""}
+            />
+          </label>
+          <label>
+            <span>وضعیت</span>
+            <select name="status" defaultValue={status ?? ""}>
+              <option value="">همه</option>
+              <option value="OPEN">باز</option>
+              <option value="IN_PROGRESS">در حال رسیدگی</option>
+              <option value="WAITING_FOR_USER">منتظر کاربر</option>
+              <option value="RESOLVED">حل‌شده</option>
+              <option value="CLOSED">بسته</option>
+            </select>
+          </label>
+          <input type="hidden" name="pageSize" value={String(pageSize)} />
+          <button type="submit">اعمال</button>
+        </AdminFilterBar>
+
+        {!data ? (
+          <AdminErrorState
+            title="خطا در دریافت"
+            description="صندوق تیکت از API قابل دریافت نبود."
           />
-          <button type="submit">جستجو</button>
-        </form>
-      </header>
-
-      <nav className="admin-filters" aria-label="فیلتر وضعیت">
-        {FILTERS.map((f) => {
-          const href = f.status
-            ? `/admin/tickets?status=${f.status}`
-            : "/admin/tickets";
-          const current = (!status && !f.status) || status === f.status;
-          return (
-            <Link
-              key={f.label}
-              href={href}
-              className={
-                "admin-filters__link" +
-                (current ? " admin-filters__link--current" : "")
+        ) : (
+          <>
+            <AdminDataTable
+              columns={columns}
+              rows={data.items}
+              caption="صندوق تیکت‌های پشتیبانی"
+              empty={
+                <AdminEmptyState
+                  title="صندوق خالی"
+                  description="تیکتی با این فیلتر نیست."
+                />
               }
-            >
-              {f.label}
-            </Link>
-          );
-        })}
-      </nav>
-
-      {tickets.length === 0 ? (
-        <Notice tone="information" title="خالی">
-          تیکتی با این فیلتر نیست.
-        </Notice>
-      ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>موضوع</th>
-                <th>کاربر</th>
-                <th>وضعیت</th>
-                <th>دوره</th>
-                <th>به‌روز</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tickets.map((t) => (
-                <tr key={t.id}>
-                  <td>
-                    <Link
-                      href={`/dashboard/tickets/${t.id}`}
-                      className="admin-table__primary"
-                    >
-                      {t.subject}
-                    </Link>
-                  </td>
-                  <td>{t.user?.displayName ?? "—"}</td>
-                  <td>
-                    <Badge status={ticketStatusBadge(t.status)}>
-                      {ticketStatusLabel(t.status)}
-                    </Badge>
-                  </td>
-                  <td>{t.course?.title ?? "—"}</td>
-                  <td>{formatDateFa(t.updatedAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            />
+            <AdminPagination
+              page={data.page}
+              totalPages={data.totalPages}
+              total={data.total}
+              buildHref={(p) => buildHref(filterParams, p)}
+            />
+          </>
+        )}
+      </AdminSurface>
     </section>
   );
 }

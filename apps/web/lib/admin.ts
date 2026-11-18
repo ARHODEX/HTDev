@@ -797,6 +797,8 @@ export type AdminCustomerListItem = {
   phone: string | null;
   displayName: string;
   role: string;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
   orderCount: number;
   ticketCount: number;
   enrollmentCount: number;
@@ -805,10 +807,24 @@ export type AdminCustomerListItem = {
   createdAt: string;
 };
 
-export async function fetchAdminCustomers(q?: string) {
-  const qs = q ? `?q=${encodeURIComponent(q)}` : "";
+export async function fetchAdminCustomers(params?: {
+  q?: string;
+  role?: string;
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortDir?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.q?.trim()) qs.set("q", params.q.trim());
+  if (params?.role) qs.set("role", params.role);
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  if (params?.sortBy) qs.set("sortBy", params.sortBy);
+  if (params?.sortDir) qs.set("sortDir", params.sortDir);
+  const suffix = qs.toString();
   return adminFetch<AdminListResult<AdminCustomerListItem>>(
-    `/admin/customers${qs}`,
+    `/admin/customers${suffix ? `?${suffix}` : ""}`,
   );
 }
 
@@ -850,9 +866,40 @@ export type AdminCustomerDetail = {
   }>;
   enrollments: Array<{
     id: string;
-    course: { id: string; slug: string; title: string };
+    course: { id: string; slug: string; title: string; offerKind?: string };
     createdAt: string;
+    accessSource?: string;
+    accessGeneration?: number;
+    revokedAt?: string | null;
     progress: null;
+  }>;
+  entitlements?: Array<{
+    courseId: string;
+    course: {
+      id: string;
+      slug: string;
+      title: string;
+      offerKind: string;
+    };
+    entitled: boolean;
+    reason: string;
+    remainingPaidOrderIds: string[];
+    enrollment: {
+      id: string;
+      accessSource: string;
+      accessGeneration: number;
+      revokedAt: string | null;
+    };
+    administrativeRefund: boolean;
+    financialRefundConfirmed: boolean;
+    spotPlayer: {
+      id: string;
+      status: string;
+      localRevokedAt: string | null;
+      accessGeneration: number;
+      providerReconcileStatus: string | null;
+      remoteRevokeClaimed: boolean;
+    } | null;
   }>;
   tickets: Array<{
     id: string;

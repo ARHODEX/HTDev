@@ -227,56 +227,99 @@ export class TicketsService {
     status?: TicketStatus;
     q?: string;
     courseSlug?: string;
+    page?: number;
+    pageSize?: number;
   }) {
-    const items = await this.prisma.ticket.findMany({
-      where: {
-        ...(filters.status ? { status: filters.status } : {}),
-        ...(filters.courseSlug
-          ? { course: { slug: filters.courseSlug } }
-          : {}),
-        ...(filters.q?.trim()
-          ? {
-              OR: [
-                {
-                  subject: {
+    const page = filters.page ?? 1;
+    const pageSize = Math.min(filters.pageSize ?? 30, 100);
+    const where = {
+      ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.courseSlug
+        ? { course: { slug: filters.courseSlug } }
+        : {}),
+      ...(filters.q?.trim()
+        ? {
+            OR: [
+              {
+                subject: {
+                  contains: filters.q.trim(),
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                description: {
+                  contains: filters.q.trim(),
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                user: {
+                  username: {
                     contains: filters.q.trim(),
-                    mode: "insensitive",
+                    mode: "insensitive" as const,
                   },
                 },
-                {
-                  description: {
+              },
+              {
+                user: {
+                  displayName: {
                     contains: filters.q.trim(),
-                    mode: "insensitive",
+                    mode: "insensitive" as const,
                   },
                 },
-                {
-                  user: {
-                    username: {
-                      contains: filters.q.trim(),
-                      mode: "insensitive",
-                    },
-                  },
-                },
-              ],
-            }
-          : {}),
-      },
-      include: {
-        course: { select: { id: true, slug: true, title: true } },
-        user: {
-          select: {
-            id: true,
-            username: true,
-            displayName: true,
-            email: true,
+              },
+            ],
+          }
+        : {}),
+    };
+
+    const [total, items, openCount, inProgressCount, waitingCount] =
+      await this.prisma.$transaction([
+        this.prisma.ticket.count({ where }),
+        this.prisma.ticket.findMany({
+          where,
+          include: {
+            course: { select: { id: true, slug: true, title: true } },
+            user: {
+              select: {
+                id: true,
+                username: true,
+                displayName: true,
+                email: true,
+              },
+            },
+            attachments: true,
+            _count: { select: { messages: true } },
           },
-        },
-        attachments: true,
+          orderBy: { updatedAt: "desc" },
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        }),
+        this.prisma.ticket.count({ where: { status: TicketStatus.OPEN } }),
+        this.prisma.ticket.count({
+          where: { status: TicketStatus.IN_PROGRESS },
+        }),
+        this.prisma.ticket.count({
+          where: { status: TicketStatus.WAITING_FOR_USER },
+        }),
+      ]);
+
+    return {
+      items: items.map((t) => ({
+        ...toPublicTicket(t),
+        messageCount: t._count.messages,
+      })),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      counts: {
+        open: openCount,
+        inProgress: inProgressCount,
+        waitingForUser: waitingCount,
+        inbox: openCount + inProgressCount + waitingCount,
       },
-      orderBy: { updatedAt: "desc" },
-      take: 100,
-    });
-    return { items: items.map((t) => toPublicTicket(t)) };
+    };
   }
 
   async adminGet(ticketId: string) {

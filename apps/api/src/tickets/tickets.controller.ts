@@ -56,11 +56,15 @@ export class TicketsController {
     @Query("status") status?: string,
     @Query("q") q?: string,
     @Query("courseSlug") courseSlug?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
   ) {
     return this.tickets.adminList({
       status: parseStatus(status),
       q,
       courseSlug,
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
     });
   }
 

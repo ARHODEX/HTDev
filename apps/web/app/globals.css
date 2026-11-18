@@ -23382,6 +23382,7 @@ a.home-announcement__plate.disinab-home-announcement__plate:focus-visible {
 .admin-course-workspace[data-active-tab="edit"] [data-tab-panel="edit"],
 .admin-course-workspace[data-active-tab="orders"] [data-tab-panel="orders"],
 .admin-course-workspace[data-active-tab="enrollments"] [data-tab-panel="enrollments"],
+.admin-course-workspace[data-active-tab="entitlements"] [data-tab-panel="entitlements"],
 .admin-course-workspace[data-active-tab="tickets"] [data-tab-panel="tickets"],
 .admin-course-workspace[data-active-tab="activity"] [data-tab-panel="activity"],
 .admin-course-workspace[data-active-tab="profile"] [data-tab-panel="profile"],

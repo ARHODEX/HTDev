@@ -68,6 +68,12 @@ export default async function AdminCustomerDetailPage({
           <Link href="/admin/customers" className="admin-course-workspace__ghost">
             بازگشت به فهرست
           </Link>
+          <Link
+            href={`/admin/tickets?q=${encodeURIComponent(user.username)}`}
+            className="admin-course-workspace__ghost"
+          >
+            تیکت‌های پشتیبانی
+          </Link>
           <Link href="/admin/orders" className="admin-range__submit">
             سفارش‌ها
           </Link>
@@ -334,13 +340,99 @@ export default async function AdminCustomerDetailPage({
         </article>
 
         <article
-          data-tab-panel="tickets"
+          data-tab-panel="entitlements"
           className="admin-course-workspace__plate admin-panel"
           role="tabpanel"
         >
           <header className="admin-course-workspace__plate-head">
             <span className="admin-course-workspace__index" aria-hidden>
               ۰۵
+            </span>
+            <div>
+              <h2>دسترسی مؤثر دوره</h2>
+              <p>
+                بر اساس سیاست Wave A — Enrollment به‌تنهایی به معنی دسترسی نیست.
+              </p>
+            </div>
+          </header>
+          {(user.entitlements?.length ?? 0) === 0 ? (
+            <p className="admin-page__hint">دسترسی ثبت‌شده‌ای نیست.</p>
+          ) : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>دوره</th>
+                    <th>دسترسی</th>
+                    <th>دلیل</th>
+                    <th>منبع ثبت‌نام</th>
+                    <th>بازگشت / SpotPlayer</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {user.entitlements!.map((ent) => (
+                    <tr key={ent.courseId}>
+                      <td>
+                        <Link
+                          href={`/admin/courses/${ent.course.id}`}
+                          className="admin-table__primary"
+                        >
+                          {ent.course.title}
+                        </Link>
+                      </td>
+                      <td>
+                        <Badge
+                          status={ent.entitled ? "success" : "pending"}
+                        >
+                          {ent.entitled ? "فعال" : "بدون دسترسی"}
+                        </Badge>
+                      </td>
+                      <td>
+                        <code dir="ltr">{ent.reason}</code>
+                      </td>
+                      <td>
+                        {ent.enrollment.accessSource}
+                        {ent.enrollment.revokedAt ? " · لغو شده" : ""}
+                      </td>
+                      <td>
+                        <div className="admin-table__muted">
+                          {ent.administrativeRefund
+                            ? "بازگشت ادمین/لغو ثبت‌نام"
+                            : "بدون لغو ادمین"}
+                          {" · "}
+                          مالی تأییدشده:{" "}
+                          {ent.financialRefundConfirmed ? "بله" : "خیر"}
+                        </div>
+                        {ent.spotPlayer ? (
+                          <div className="admin-table__muted">
+                            SpotPlayer {ent.spotPlayer.status}
+                            {ent.spotPlayer.providerReconcileStatus
+                              ? ` · reconcile: ${ent.spotPlayer.providerReconcileStatus}`
+                              : ""}
+                            {ent.spotPlayer.remoteRevokeClaimed
+                              ? ""
+                              : " · revoke ریموت ادعا نشده"}
+                          </div>
+                        ) : (
+                          <div className="admin-table__muted">بدون لایسنس SP</div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </article>
+
+        <article
+          data-tab-panel="tickets"
+          className="admin-course-workspace__plate admin-panel"
+          role="tabpanel"
+        >
+          <header className="admin-course-workspace__plate-head">
+            <span className="admin-course-workspace__index" aria-hidden>
+              ۰۶
             </span>
             <div>
               <h2>تیکت‌ها</h2>
@@ -387,7 +479,7 @@ export default async function AdminCustomerDetailPage({
         >
           <header className="admin-course-workspace__plate-head">
             <span className="admin-course-workspace__index" aria-hidden>
-              ۰۶
+              ۰۷
             </span>
             <div>
               <h2>فعالیت و نشست‌ها</h2>

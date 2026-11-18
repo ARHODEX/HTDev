@@ -57,6 +57,7 @@ export const CUSTOMER_WORKSPACE_TABS = [
   { id: "edit", label: "ویرایش" },
   { id: "orders", label: "سفارش‌ها" },
   { id: "enrollments", label: "ثبت‌نام‌ها" },
+  { id: "entitlements", label: "دسترسی" },
   { id: "tickets", label: "تیکت‌ها" },
   { id: "activity", label: "فعالیت" },
 ] as const satisfies readonly AdminWorkspaceTab[];

@@ -686,6 +686,14 @@ export class AdminCustomersQueryDto extends AdminListQueryDto {
   @IsOptional()
   @IsString()
   role?: string;
+
+  @IsOptional()
+  @IsIn(["createdAt", "displayName", "paidOrderCount", "totalSpendToman"])
+  sortBy?: "createdAt" | "displayName" | "paidOrderCount" | "totalSpendToman";
+
+  @IsOptional()
+  @IsIn(["asc", "desc"])
+  sortDir?: "asc" | "desc";
 }
 
 export class UpdateCustomerDto {

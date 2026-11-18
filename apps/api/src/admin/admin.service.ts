@@ -35,6 +35,7 @@ import {
   type MessagingProvider,
 } from "../identity/messaging/messaging.types";
 import { mergeSiteChrome } from "../cms/site-chrome";
+import { decideStudentCourseAccess } from "../entitlement/course-entitlement.policy";
 import { CourseEntitlementService } from "../entitlement/course-entitlement.service";
 import { InstructorFinanceService } from "../instructor/instructor-finance.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -42,6 +43,14 @@ import { SpotPlayerService } from "../spotplayer/spotplayer.service";
 import { AuditService } from "./audit.service";
 import { publicEmail } from "../identity/public-user";
 import { normalizePhone } from "../identity/normalization";
+
+/** Mask middle digits for directory views; full phone remains on detail for OWNER ops. */
+function maskPhone(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 8) return "••••";
+  return `${digits.slice(0, 4)}•••${digits.slice(-3)}`;
+}
 import type {
   CreatePathStepDto,
   TopicRelationDto,
@@ -2029,9 +2038,13 @@ export class AdminService {
     role?: string;
     page?: number;
     pageSize?: number;
+    sortBy?: "createdAt" | "displayName" | "paidOrderCount" | "totalSpendToman";
+    sortDir?: "asc" | "desc";
   }) {
     const page = query.page ?? 1;
     const pageSize = Math.min(query.pageSize ?? 30, 100);
+    const sortBy = query.sortBy ?? "createdAt";
+    const sortDir = query.sortDir ?? "desc";
     const where: Prisma.UserWhereInput = {};
     if (query.role && Object.values(UserRole).includes(query.role as UserRole)) {
       where.role = query.role as UserRole;
@@ -2045,29 +2058,33 @@ export class AdminService {
       ];
     }
 
-    const [total, rows] = await this.prisma.$transaction([
-      this.prisma.user.count({ where }),
-      this.prisma.user.findMany({
-        where,
-        select: {
-          id: true,
-          username: true,
-          email: true,
-          phone: true,
-          displayName: true,
-          role: true,
-          createdAt: true,
-          emailVerifiedAt: true,
-          phoneVerifiedAt: true,
-          _count: {
-            select: { orders: true, tickets: true, enrollments: true },
-          },
+    // Aggregate-backed sorts require a wider candidate set then page in memory.
+    const needsSpendSort =
+      sortBy === "paidOrderCount" || sortBy === "totalSpendToman";
+
+    const total = await this.prisma.user.count({ where });
+    const rows = await this.prisma.user.findMany({
+      where,
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        phone: true,
+        displayName: true,
+        role: true,
+        createdAt: true,
+        emailVerifiedAt: true,
+        phoneVerifiedAt: true,
+        _count: {
+          select: { orders: true, tickets: true, enrollments: true },
         },
-        orderBy: { createdAt: "desc" },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      }),
-    ]);
+      },
+      orderBy: needsSpendSort
+        ? { createdAt: "desc" }
+        : { [sortBy === "displayName" ? "displayName" : "createdAt"]: sortDir },
+      skip: needsSpendSort ? 0 : (page - 1) * pageSize,
+      take: needsSpendSort ? Math.min(Math.max(total, pageSize), 2000) : pageSize,
+    });
 
     const paidSpend = await this.prisma.order.groupBy({
       by: ["userId"],
@@ -2088,29 +2105,44 @@ export class AdminService {
       ]),
     );
 
+    let items = rows.map((u) => {
+      const spend = spendByUser.get(u.id) ?? {
+        paidOrderCount: 0,
+        totalSpendToman: 0,
+      };
+      return {
+        id: u.id,
+        username: u.username,
+        email: publicEmail(u.email),
+        /** Directory view: masked. Full phone only on customer detail. */
+        phone: maskPhone(u.phone),
+        displayName: u.displayName,
+        role: u.role,
+        emailVerified: Boolean(u.emailVerifiedAt),
+        phoneVerified: Boolean(u.phoneVerifiedAt),
+        createdAt: u.createdAt.toISOString(),
+        orderCount: u._count.orders,
+        ticketCount: u._count.tickets,
+        enrollmentCount: u._count.enrollments,
+        /** Count of PAID orders only — not all orders. */
+        paidOrderCount: spend.paidOrderCount,
+        /** Sum of PAID order amountToman only (lifetime paid gross). */
+        totalSpendToman: spend.totalSpendToman,
+      };
+    });
+
+    if (needsSpendSort) {
+      items = items.sort((a, b) => {
+        const av = a[sortBy];
+        const bv = b[sortBy];
+        const cmp = av === bv ? 0 : av < bv ? -1 : 1;
+        return sortDir === "asc" ? cmp : -cmp;
+      });
+      items = items.slice((page - 1) * pageSize, page * pageSize);
+    }
+
     return {
-      items: rows.map((u) => {
-        const spend = spendByUser.get(u.id) ?? {
-          paidOrderCount: 0,
-          totalSpendToman: 0,
-        };
-        return {
-          id: u.id,
-          username: u.username,
-          email: publicEmail(u.email),
-          phone: u.phone,
-          displayName: u.displayName,
-          role: u.role,
-          emailVerified: Boolean(u.emailVerifiedAt),
-          phoneVerified: Boolean(u.phoneVerifiedAt),
-          createdAt: u.createdAt.toISOString(),
-          orderCount: u._count.orders,
-          ticketCount: u._count.tickets,
-          enrollmentCount: u._count.enrollments,
-          paidOrderCount: spend.paidOrderCount,
-          totalSpendToman: spend.totalSpendToman,
-        };
-      }),
+      items,
       page,
       pageSize,
       total,
@@ -2172,7 +2204,14 @@ export class AdminService {
         orderBy: { createdAt: "desc" },
         take: 50,
         include: {
-          course: { select: { id: true, slug: true, title: true } },
+          course: {
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              offerKind: true,
+            },
+          },
         },
       }),
       this.prisma.ticket.findMany({
@@ -2305,8 +2344,12 @@ export class AdminService {
         id: e.id,
         course: e.course,
         createdAt: e.createdAt.toISOString(),
+        accessSource: e.accessSource,
+        accessGeneration: e.accessGeneration,
+        revokedAt: e.revokedAt?.toISOString() ?? null,
         progress: null as null,
       })),
+      entitlements: await this.buildCustomerEntitlements(id, enrollments),
       tickets: tickets.map((t) => ({
         id: t.id,
         subject: t.subject,
@@ -2334,6 +2377,132 @@ export class AdminService {
         ipAddress: row.session.ipAddress,
       })),
     };
+  }
+
+  /**
+   * Wave A entitlement snapshots for customer 360 — bulk reads, no N+1 evaluateAccess.
+   * Never infers access solely from Enrollment presence.
+   */
+  private async buildCustomerEntitlements(
+    userId: string,
+    enrollments: Array<{
+      id: string;
+      courseId: string;
+      accessSource: string;
+      accessGeneration: number;
+      revokedAt: Date | null;
+      course: { id: string; slug: string; title: string; offerKind?: CourseOfferKind };
+    }>,
+  ) {
+    if (enrollments.length === 0) return [];
+    const courseIds = enrollments.map((e) => e.courseId);
+    const courses = await this.prisma.course.findMany({
+      where: { id: { in: courseIds } },
+      select: { id: true, slug: true, title: true, offerKind: true },
+    });
+    const courseById = new Map(courses.map((c) => [c.id, c]));
+
+    const [paidOrders, licenses, refundedOrders] = await Promise.all([
+      this.prisma.order.findMany({
+        where: {
+          userId,
+          courseId: { in: courseIds },
+          status: OrderStatus.PAID,
+        },
+        select: { id: true, courseId: true },
+        orderBy: { paidAt: "desc" },
+      }),
+      this.prisma.spotPlayerLicense.findMany({
+        where: { userId, courseId: { in: courseIds } },
+        select: {
+          id: true,
+          courseId: true,
+          status: true,
+          localRevokedAt: true,
+          accessGeneration: true,
+          providerReconcileStatus: true,
+        },
+      }),
+      this.prisma.order.findMany({
+        where: {
+          userId,
+          courseId: { in: courseIds },
+          status: OrderStatus.REFUNDED,
+        },
+        select: {
+          id: true,
+          courseId: true,
+          adminRefundDecidedAt: true,
+          updatedAt: true,
+        },
+        orderBy: { updatedAt: "desc" },
+      }),
+    ]);
+
+    const paidByCourse = new Map<string, string[]>();
+    for (const o of paidOrders) {
+      const list = paidByCourse.get(o.courseId) ?? [];
+      list.push(o.id);
+      paidByCourse.set(o.courseId, list);
+    }
+    const licenseByCourse = new Map(licenses.map((l) => [l.courseId, l]));
+    const refundByCourse = new Map<string, (typeof refundedOrders)[0]>();
+    for (const o of refundedOrders) {
+      if (!refundByCourse.has(o.courseId)) refundByCourse.set(o.courseId, o);
+    }
+
+    return enrollments.map((e) => {
+      const course = courseById.get(e.courseId) ?? {
+        id: e.course.id,
+        slug: e.course.slug,
+        title: e.course.title,
+        offerKind: CourseOfferKind.PAID,
+      };
+      const offerKind = course.offerKind ?? CourseOfferKind.PAID;
+      const paidIds = paidByCourse.get(e.courseId) ?? [];
+      const decision = decideStudentCourseAccess({
+        offerKind,
+        hasPaidOrder: paidIds.length > 0,
+        enrollment: {
+          revokedAt: e.revokedAt,
+          accessSource: e.accessSource as never,
+        },
+      });
+      const license = licenseByCourse.get(e.courseId) ?? null;
+      const refund = refundByCourse.get(e.courseId) ?? null;
+      return {
+        courseId: e.courseId,
+        course: {
+          id: course.id,
+          slug: course.slug,
+          title: course.title,
+          offerKind,
+        },
+        entitled: decision.entitled,
+        reason: decision.reason,
+        remainingPaidOrderIds: paidIds,
+        enrollment: {
+          id: e.id,
+          accessSource: e.accessSource,
+          accessGeneration: e.accessGeneration,
+          revokedAt: e.revokedAt?.toISOString() ?? null,
+        },
+        administrativeRefund: Boolean(e.revokedAt || refund?.adminRefundDecidedAt),
+        /** No payment-gateway reverse API is wired — never claim money returned. */
+        financialRefundConfirmed: false,
+        spotPlayer: license
+          ? {
+              id: license.id,
+              status: license.status,
+              localRevokedAt: license.localRevokedAt?.toISOString() ?? null,
+              accessGeneration: license.accessGeneration,
+              providerReconcileStatus: license.providerReconcileStatus,
+              /** Never claim remote revoke without reconcile proof. */
+              remoteRevokeClaimed: false,
+            }
+          : null,
+      };
+    });
   }
 
   async updateCustomer(
