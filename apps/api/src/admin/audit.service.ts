@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ActivityActorKind, Prisma } from "@zharfa/database";
 import { PrismaService } from "../prisma/prisma.service";
+import { redactAuditMetadata } from "./audit-redact";
 
 export type AuditWriteInput = {
   actorId?: string | null;
@@ -37,6 +38,8 @@ export class AuditService {
     entityId?: string;
     action?: string;
     q?: string;
+    from?: string;
+    to?: string;
   }) {
     const page = query.page ?? 1;
     const pageSize = Math.min(query.pageSize ?? 30, 100);
@@ -50,6 +53,23 @@ export class AuditService {
         { action: { contains: query.q, mode: "insensitive" } },
         { entityId: { contains: query.q, mode: "insensitive" } },
       ];
+    }
+    if (query.from || query.to) {
+      where.createdAt = {};
+      if (query.from) {
+        const from = new Date(query.from);
+        if (!Number.isNaN(from.getTime())) where.createdAt.gte = from;
+      }
+      if (query.to) {
+        const to = new Date(query.to);
+        if (!Number.isNaN(to.getTime())) {
+          // Inclusive end-of-day when date-only (YYYY-MM-DD)
+          if (/^\d{4}-\d{2}-\d{2}$/.test(query.to)) {
+            to.setUTCHours(23, 59, 59, 999);
+          }
+          where.createdAt.lte = to;
+        }
+      }
     }
 
     const [total, rows] = await this.prisma.$transaction([
@@ -80,7 +100,7 @@ export class AuditService {
         entityType: row.entityType,
         entityId: row.entityId,
         summary: row.summary,
-        metadata: row.metadata,
+        metadata: redactAuditMetadata(row.metadata),
         createdAt: row.createdAt.toISOString(),
         actor: row.actor
           ? {

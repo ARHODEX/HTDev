@@ -87,6 +87,8 @@ export class AdminController {
       entityType?: string;
       entityId?: string;
       action?: string;
+      from?: string;
+      to?: string;
     },
   ): Promise<{
     items: Array<{

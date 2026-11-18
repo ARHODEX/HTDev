@@ -3,6 +3,10 @@ import { Badge, Notice } from "@zharfa/ui";
 import {
   AdminWorkspaceTabs,
 } from "../../../../components/admin/admin-workspace-tabs";
+import {
+  AdminPageHeader,
+  AdminStatusIndicator,
+} from "../../../../components/admin/control/primitives";
 import { RealtimeRefresh } from "../../../../components/admin/realtime-refresh";
 import { fetchAdminRealtime, formatDateFa } from "../../../../lib/admin";
 
@@ -15,45 +19,39 @@ const REALTIME_TABS = [
 
 export default async function AdminRealtimePage() {
   const data = await fetchAdminRealtime();
+  const generatedAt = new Date().toISOString();
 
   return (
     <section
       className="admin-page admin-course-editor-page admin-realtime-page"
       aria-labelledby="admin-realtime-heading"
     >
-      <header className="admin-course-workspace__hero">
-        <div className="admin-course-workspace__hero-copy">
-          <p className="admin-page__eyebrow">تحلیل‌ها · لحظه‌ای</p>
-          <h1 id="admin-realtime-heading" className="admin-page__title">
-            فعالیت لحظه‌ای
-          </h1>
-          <p className="admin-page__subtitle">
-            بازدیدکنندگان آنلاین با نام کاربر، IP و مسیر فعلی — دادهٔ
-            first-party.
-          </p>
-          {data ? (
-            <div
-              className="admin-course-workspace__meta"
-              aria-label="وضعیت لحظه‌ای"
-            >
-              <Badge status="success">
-                {data.activeSessions.toLocaleString("fa-IR")} نشست آنلاین
-              </Badge>
-              <span className="admin-course-workspace__chip">
-                پنجره {(data.onlineWindowSeconds / 60).toLocaleString("fa-IR")}{" "}
-                دقیقه
-              </span>
-              <Link
-                href="/admin/analytics/traffic"
-                className="admin-course-workspace__chip"
-              >
-                لاگ ترافیک ←
-              </Link>
-            </div>
-          ) : null}
+      <AdminPageHeader
+        eyebrow="تحلیل‌ها · لحظه‌ای · Wave 8"
+        title="فعالیت لحظه‌ای"
+        description="نشست‌های فعال first-party در پنجرهٔ آنلاین. این صفحه DAU/WAU/MAU یا تجمیع تاریخی نیست."
+        actions={<RealtimeRefresh />}
+      />
+      {data ? (
+        <div className="admin-course-workspace__meta" aria-label="وضعیت لحظه‌ای">
+          <AdminStatusIndicator
+            status={data.activeSessions > 0 ? "ok" : "unknown"}
+            label={`${data.activeSessions.toLocaleString("fa-IR")} نشست آنلاین`}
+          />
+          <Badge status="information">
+            پنجره {(data.onlineWindowSeconds / 60).toLocaleString("fa-IR")} دقیقه
+          </Badge>
+          <span className="admin-course-workspace__chip">
+            تازگی مشاهده: {formatDateFa(generatedAt)}
+          </span>
+          <Link
+            href="/admin/analytics/traffic"
+            className="admin-course-workspace__chip"
+          >
+            لاگ ترافیک ←
+          </Link>
         </div>
-        <RealtimeRefresh />
-      </header>
+      ) : null}
 
       {!data ? (
         <Notice tone="error" title="خطا">

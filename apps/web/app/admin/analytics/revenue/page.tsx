@@ -1,7 +1,12 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { Notice } from "@zharfa/ui";
 import { LineChart } from "../../../../components/admin/charts";
+import {
+  AdminErrorState,
+  AdminKpiStat,
+  AdminPageHeader,
+  AdminSurface,
+} from "../../../../components/admin/control/primitives";
 import {
   fetchAdminRevenueAnalytics,
   formatDateFa,
@@ -32,45 +37,48 @@ export default async function AdminRevenueAnalyticsPage({
 
   return (
     <section className="admin-page" aria-labelledby="revenue-analytics-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">تحلیل‌ها</p>
-          <h1 id="revenue-analytics-heading" className="admin-page__title">
-            تحلیل درآمد
-          </h1>
-          <p className="admin-page__subtitle">
-            جمع‌بندی سفارش‌های پرداخت‌شده در بازه؛ مبالغ بر اساس وضعیت فعلی سفارش
-            محاسبه می‌شوند.
-          </p>
-          <p className="admin-page__range-fa">
-            بازهٔ شمسی: {formatDateFa(from)} تا {formatDateFa(to)}
-          </p>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow="تحلیل‌ها · درآمد · Wave 8"
+        title="تحلیل درآمد"
+        description={`روش Wave 3 حفظ شده. بازه شمسی ${formatDateFa(from)} تا ${formatDateFa(to)}. تسویه بانکی یا سود خالص اختراع نمی‌شود.`}
+        actions={
+          <>
+            <Link href="/admin/analytics/courses" className="dxc-row-actions__btn">
+              عملکرد دوره‌ها
+            </Link>
+            <Link href="/admin/orders" className="dxc-row-actions__btn">
+              سفارش‌ها
+            </Link>
+          </>
+        }
+      />
 
-      <form className="admin-range" method="get">
-        <p className="admin-range__legend">بازهٔ گزارش</p>
-        <div className="admin-range__fields">
-          <label>
-            <span>از تاریخ</span>
-            <input type="date" name="from" defaultValue={from} />
-            <em>{formatDateFa(from)}</em>
-          </label>
-          <label>
-            <span>تا تاریخ</span>
-            <input type="date" name="to" defaultValue={to} />
-            <em>{formatDateFa(to)}</em>
-          </label>
-        </div>
-        <button type="submit" className="admin-range__submit">
-          اعمال بازه
-        </button>
-      </form>
+      <AdminSurface className="dxc-orders-panel">
+        <form className="admin-range" method="get">
+          <p className="admin-range__legend">بازهٔ گزارش (UTC روی paidAt)</p>
+          <div className="admin-range__fields">
+            <label>
+              <span>از تاریخ</span>
+              <input type="date" name="from" defaultValue={from} />
+              <em>{formatDateFa(from)}</em>
+            </label>
+            <label>
+              <span>تا تاریخ</span>
+              <input type="date" name="to" defaultValue={to} />
+              <em>{formatDateFa(to)}</em>
+            </label>
+          </div>
+          <button type="submit" className="admin-range__submit">
+            اعمال بازه
+          </button>
+        </form>
+      </AdminSurface>
 
       {!report ? (
-        <Notice tone="error" title="بارگذاری ناموفق">
-          گزارش درآمد دریافت نشد. نشست ادمین یا API را بررسی کنید.
-        </Notice>
+        <AdminErrorState
+          title="بارگذاری ناموفق"
+          description="گزارش درآمد دریافت نشد. نشست ادمین یا API را بررسی کنید."
+        />
       ) : (
         <>
           <Notice tone="information" title="روش محاسبه (honest finance)">
@@ -90,63 +98,29 @@ export default async function AdminRevenueAnalyticsPage({
             )}
           </Notice>
 
-          <section className="admin-kpis" aria-label="شاخص‌های درآمد">
-            <header className="admin-kpis__head">
-              <div>
-                <p className="admin-kpis__eyebrow">فروش</p>
-                <h2 className="admin-kpis__title">خلاصهٔ مالی</h2>
-              </div>
-            </header>
-            <div className="admin-kpis__grid">
-              <article
-                className="admin-kpi"
-                data-tone="sale"
-                style={{ "--kpi-i": 0 } as CSSProperties}
-              >
-                <p className="admin-kpi__label">ارزش سفارش‌های وصول‌شده</p>
-                <p className="admin-kpi__value">
-                  {formatTomanFa(report.summary.orderValueToman)}
-                </p>
-              </article>
-              <article
-                className="admin-kpi"
-                data-tone="warning"
-                style={{ "--kpi-i": 1 } as CSSProperties}
-              >
-                <p className="admin-kpi__label">ارزش سفارش‌های علامت‌خوردهٔ بازپرداخت</p>
-                <p className="admin-kpi__value">
-                  {formatTomanFa(report.summary.markedRefundOrderValueToman)}
-                </p>
-              </article>
-              <article
-                className="admin-kpi"
-                data-tone="success"
-                style={{ "--kpi-i": 2 } as CSSProperties}
-              >
-                <p className="admin-kpi__label">ارزش سفارش‌های با وضعیت پرداخت‌شده</p>
-                <p className="admin-kpi__value">
-                  {formatTomanFa(report.summary.paidOrderValueToman)}
-                </p>
-              </article>
-              <article
-                className="admin-kpi"
-                data-tone="free"
-                style={{ "--kpi-i": 3 } as CSSProperties}
-              >
-                <p className="admin-kpi__label">میانگین ارزش سفارش وصول‌شده</p>
-                <p className="admin-kpi__value">
-                  {formatTomanFa(report.summary.averageOrderValueToman)}
-                </p>
-              </article>
-            </div>
-            <p className="admin-page__hint">
-              {report.summary.paidOrders.toLocaleString("fa-IR")} سفارش با وضعیت
-              پرداخت‌شده ·{" "}
-              {report.summary.ordersMarkedRefunded.toLocaleString("fa-IR")} سفارش
-              علامت‌خوردهٔ بازپرداخت · خالص بر اساس وضعیت فعلی:{" "}
-              {formatTomanFa(report.summary.netOrderValueToman)}
-            </p>
-          </section>
+          <div className="dxc-kpi-grid" aria-label="شاخص‌های درآمد">
+            <AdminKpiStat
+              label="ارزش سفارش‌های وصول‌شده"
+              value={formatTomanFa(report.summary.orderValueToman)}
+              tone="cobalt"
+            />
+            <AdminKpiStat
+              label="بازپرداخت اداری علامت‌خورده"
+              value={formatTomanFa(report.summary.markedRefundOrderValueToman)}
+              tone="warning"
+            />
+            <AdminKpiStat
+              label="ارزش وضعیت پرداخت‌شده"
+              value={formatTomanFa(report.summary.paidOrderValueToman)}
+              tone="success"
+            />
+            <AdminKpiStat
+              label="میانگین سفارش وصول‌شده"
+              value={formatTomanFa(report.summary.averageOrderValueToman)}
+              tone="cyan"
+              hint={`${report.summary.paidOrders.toLocaleString("fa-IR")} سفارش · خالص ${formatTomanFa(report.summary.netOrderValueToman)}`}
+            />
+          </div>
 
           <div className="admin-charts-grid">
             <LineChart

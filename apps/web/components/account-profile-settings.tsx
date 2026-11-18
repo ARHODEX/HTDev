@@ -87,9 +87,12 @@ export function AccountProfileSettings({
   return (
     <section className="profile-settings" aria-labelledby="profile-settings-title">
       <header className="profile-settings__header">
-        <p className="profile-settings__eyebrow">{roleLabel} · تنظیمات حساب</p>
-        <h1 id="profile-settings-title">پروفایل و امنیت حساب</h1>
-        <p>اطلاعات پروفایل و راه‌های ارتباطی حساب خود را مدیریت کنید.</p>
+        <p className="profile-settings__eyebrow">{roleLabel} · ویرایش پروفایل</p>
+        <h2 id="profile-settings-title">اطلاعات قابل ویرایش</h2>
+        <p>
+          نام نمایشی و شناسه‌های حرفه‌ای. نام کاربری، موبایل و ایمیل از این فرم
+          تغییر نمی‌کنند.
+        </p>
       </header>
 
       <form className="profile-settings__panel" onSubmit={saveProfile}>

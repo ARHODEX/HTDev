@@ -1060,6 +1060,8 @@ export async function fetchAdminTraffic(range?: {
       uniqueVisitorsApprox: number;
     };
     topPages: Array<{ path: string | null; views: number }>;
+    deviceBreakdown?: Array<{ device: string; sessions: number }>;
+    sourceBreakdown?: Array<{ source: string; sessions: number }>;
     activity: AdminTrafficActivityRow[];
     limitations: string[];
   }>(`/admin/analytics/traffic${qs ? `?${qs}` : ""}`);
@@ -1163,23 +1165,41 @@ export async function fetchAdminFooterCms() {
   }>("/admin/cms/footer");
 }
 
-export async function fetchAdminActivity(q?: string) {
-  const qs = q ? `?q=${encodeURIComponent(q)}` : "";
-  return adminFetch<
-    AdminListResult<{
-      id: string;
-      action: string;
-      entityType: string;
-      entityId: string | null;
-      summary: string;
-      createdAt: string;
-      actor: {
-        id: string;
-        username: string;
-        displayName: string;
-      } | null;
-    }>
-  >(`/admin/activity${qs}`);
+export type AdminActivityItem = {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  summary: string;
+  createdAt: string;
+  actor: {
+    id: string;
+    username: string;
+    displayName: string;
+  } | null;
+};
+
+export async function fetchAdminActivity(params?: {
+  q?: string;
+  page?: number;
+  pageSize?: number;
+  entityType?: string;
+  action?: string;
+  from?: string;
+  to?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.q) qs.set("q", params.q);
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  if (params?.entityType) qs.set("entityType", params.entityType);
+  if (params?.action) qs.set("action", params.action);
+  if (params?.from) qs.set("from", params.from);
+  if (params?.to) qs.set("to", params.to);
+  const suffix = qs.toString();
+  return adminFetch<AdminListResult<AdminActivityItem>>(
+    `/admin/activity${suffix ? `?${suffix}` : ""}`,
+  );
 }
 
 export function formatTomanFa(n: number): string {

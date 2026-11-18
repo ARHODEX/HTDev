@@ -271,24 +271,21 @@ export function SystemSettingsCenter() {
 
   if (!overview) {
     return (
-      <section className="admin-page admin-settings" aria-busy="true">
+      <section className="admin-settings" aria-busy="true">
         <p className="admin-settings__loading">در حال بارگذاری مرکز تنظیمات…</p>
       </section>
     );
   }
 
   return (
-    <section className="admin-page admin-settings" aria-labelledby="settings-title">
-      <header className="admin-page__header">
-        <p className="admin-page__eyebrow">تنظیمات</p>
-        <h1 id="settings-title" className="admin-page__title">
-          مرکز تنظیمات
-        </h1>
-        <p className="admin-page__subtitle">
-          مدیریت یکپارچه پیکربندی‌ها، اعتبارنامه‌ها و وضعیت یکپارچه‌سازی‌ها. رمزها
-          هرگز به‌صورت کامل نمایش داده نمی‌شوند.
-        </p>
-      </header>
+    <section className="admin-settings" aria-label="گروه‌های تنظیمات">
+      <p className="dxc-section-desc" style={{ marginBottom: "1rem" }}>
+        تولیدشده:{" "}
+        {new Date(overview.generatedAt).toLocaleString("fa-IR")} ·{" "}
+        {overview.totals.configured.toLocaleString("fa-IR")} پیکربندی‌شده از{" "}
+        {overview.totals.settings.toLocaleString("fa-IR")} · منبع داده واقعی
+        SystemConfig / Integration — بدون تکرار storage.
+      </p>
 
       {error ? (
         <Notice tone="error" title="خطا">

@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
+import { AdminPageHeader } from "../../../components/admin/control/primitives";
 import { authFetch } from "../../../lib/api-client";
 
 type IntegrationView = {
@@ -15,11 +17,50 @@ type IntegrationView = {
   oauthConnected: boolean;
 };
 
+type OpsState =
+  | "NOT_CONFIGURED"
+  | "CONFIGURED"
+  | "VERIFIED_CONNECTED"
+  | "ERROR"
+  | "UNKNOWN";
+
 const LABELS: Record<IntegrationView["provider"], string> = {
   OPENAI: "OpenAI (دستیار SEO)",
   GOOGLE_OAUTH: "Google OAuth (Search Console / GA4)",
   ANTHROPIC: "Anthropic (آمادهٔ آینده)",
 };
+
+function opsState(item: IntegrationView): OpsState {
+  if (item.lastError) return "ERROR";
+  if (item.provider === "GOOGLE_OAUTH") {
+    if (item.oauthConnected) return "VERIFIED_CONNECTED";
+    if (item.credentialsStatus === "PRESENT") return "CONFIGURED";
+    return "NOT_CONFIGURED";
+  }
+  if (item.provider === "ANTHROPIC") {
+    return item.credentialsStatus === "PRESENT" ? "CONFIGURED" : "UNKNOWN";
+  }
+  if (item.credentialsStatus !== "PRESENT") return "NOT_CONFIGURED";
+  if (item.lastTestedAt && !item.lastError) return "VERIFIED_CONNECTED";
+  return "CONFIGURED";
+}
+
+const STATE_LABEL: Record<OpsState, string> = {
+  NOT_CONFIGURED: "پیکربندی نشده",
+  CONFIGURED: "پیکربندی‌شده (اتصال تأیید نشده)",
+  VERIFIED_CONNECTED: "اتصال تأیید شده",
+  ERROR: "خطا",
+  UNKNOWN: "نامشخص / پشتیبانی محدود",
+};
+
+function formatFa(iso: string | null) {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleString("fa-IR");
+  } catch {
+    return iso;
+  }
+}
 
 export default function IntegrationsPage() {
   const [items, setItems] = useState<IntegrationView[]>([]);
@@ -58,7 +99,7 @@ export default function IntegrationsPage() {
         }),
       });
       setOpenaiKey("");
-      setOk("کلید OpenAI ذخیره شد (رمزنگاری‌شده).");
+      setOk("کلید OpenAI ذخیره شد (رمزنگاری‌شده). ذخیره ≠ اتصال تأییدشده.");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "ذخیره ناموفق");
@@ -99,7 +140,9 @@ export default function IntegrationsPage() {
         }),
       });
       setGoogleSecret("");
-      setOk("اعتبارنامه Google OAuth ذخیره شد. هنوز متصل نیست.");
+      setOk(
+        "اعتبارنامه Google ذخیره شد. Search Console/GA4 هنوز همگام‌سازی نشده.",
+      );
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "ذخیره ناموفق");
@@ -133,17 +176,29 @@ export default function IntegrationsPage() {
   }
 
   return (
-    <section className="admin-page">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">سیستم</p>
-          <h1 className="admin-page__title">یکپارچه‌سازی‌ها</h1>
-          <p className="admin-page__subtitle">
-            کلیدها رمزنگاری‌شده در پایگاه ذخیره می‌شوند و هرگز کامل به مرورگر
-            برنمی‌گردند. برای پروداکشن از همین صفحه تنظیم کنید.
-          </p>
-        </div>
-      </header>
+    <section className="admin-page" aria-labelledby="admin-integrations-heading">
+      <AdminPageHeader
+        eyebrow="سیستم · Wave 8"
+        title="مرکز یکپارچه‌سازی‌ها"
+        description="فقط ارائه‌دهنده‌های پشتیبانی‌شده در API. ذخیرهٔ اعتبارنامه اثبات اتصال نیست. سکرت کامل هرگز به مرورگر برنمی‌گردد."
+        actions={
+          <>
+            <Link href="/admin/settings" className="dxc-row-actions__btn">
+              تنظیمات سیستم
+            </Link>
+            <Link href="/admin/security" className="dxc-row-actions__btn">
+              امنیت
+            </Link>
+          </>
+        }
+      />
+
+      <Notice tone="information" title="حوزهٔ این صفحه">
+        OpenAI و Google OAuth از جدول IntegrationCredential. پرداخت، SMS، ایمیل،
+        SpotPlayer و S3 از{" "}
+        <Link href="/admin/settings">تنظیمات سیستم</Link> مدیریت می‌شوند.
+        همگام‌سازی GA4/GSC هنوز پیاده‌سازی نشده.
+      </Notice>
 
       {error ? (
         <Notice tone="error" title="خطا">
@@ -156,23 +211,46 @@ export default function IntegrationsPage() {
         </Notice>
       ) : null}
 
-      <ul className="admin-kpis__grid" style={{ marginBottom: 24 }}>
-        {items.map((item) => (
-          <li key={item.provider} className="admin-kpi" data-tone={item.credentialsStatus === "PRESENT" ? "success" : "pending"}>
-            <p className="admin-kpi__label">{LABELS[item.provider]}</p>
-            <p className="admin-kpi__value">
-              {item.credentialsStatus === "PRESENT" ? "آماده" : "ندارد"}
-            </p>
-            <p style={{ margin: 0, fontSize: 12, color: "var(--zharfa-text-secondary)" }}>
-              {item.secretMasked ? `ماسک: ${item.secretMasked}` : "بدون کلید"}
-              {item.oauthConnected ? " · OAuth متصل" : ""}
-            </p>
-          </li>
-        ))}
+      <ul className="dxc-kpi-grid" style={{ marginBottom: 24 }}>
+        {items.map((item) => {
+          const state = opsState(item);
+          return (
+            <li
+              key={item.provider}
+              className={`dxc-kpi dxc-kpi--${
+                state === "VERIFIED_CONNECTED"
+                  ? "success"
+                  : state === "ERROR"
+                    ? "danger"
+                    : state === "CONFIGURED"
+                      ? "warning"
+                      : "neutral"
+              }`}
+            >
+              <p className="dxc-kpi__label">{LABELS[item.provider]}</p>
+              <p className="dxc-kpi__value" style={{ fontSize: "1rem" }}>
+                {STATE_LABEL[state]}
+              </p>
+              <p className="dxc-kpi__hint">
+                {item.secretMasked ? `ماسک: ${item.secretMasked}` : "بدون کلید"}
+                {" · "}
+                آخرین آزمایش: {formatFa(item.lastTestedAt)}
+              </p>
+              {item.lastError ? (
+                <p className="dxc-kpi__hint" role="status">
+                  خطا: {item.lastError}
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
 
       <div className="admin-panel" style={{ marginBottom: 20 }}>
         <h2>OpenAI</h2>
+        <p style={{ color: "var(--zharfa-text-secondary)", lineHeight: 1.7 }}>
+          آزمایش اتصال یک completeJson واقعی و کم‌هزینه می‌زند — نه دکمهٔ نمایشی.
+        </p>
         <form className="editor-form" onSubmit={(e) => void saveOpenAi(e)}>
           <Field
             id="openai-key"
@@ -182,7 +260,7 @@ export default function IntegrationsPage() {
             type="password"
             value={openaiKey}
             onChange={(e) => setOpenaiKey(e.target.value)}
-            placeholder="sk-…"
+            placeholder="sk-… (خالی بگذارید اگر فقط آزمایش می‌کنید)"
           />
           <div className="editor-form__actions">
             <Button type="submit" disabled={busy || !openaiKey.trim()}>
@@ -194,7 +272,7 @@ export default function IntegrationsPage() {
               disabled={busy}
               onClick={() => void testProvider("OPENAI")}
             >
-              آزمایش اتصال
+              آزمایش اتصال واقعی
             </Button>
             <Button
               type="button"
@@ -211,8 +289,8 @@ export default function IntegrationsPage() {
       <div className="admin-panel" style={{ marginBottom: 20 }}>
         <h2>Google OAuth</h2>
         <p style={{ color: "var(--zharfa-text-secondary)", lineHeight: 1.7 }}>
-          فقط ذخیرهٔ Client ID/Secret. دادهٔ Search Console/GA4 تا اتصال واقعی
-          نمایش داده نمی‌شود (بدون شبیه‌سازی).
+          بررسی وضعیت فقط حضور Client ID/Secret را تأیید می‌کند. callback و متریک
+          GA4/GSC در این موج فعال نیست.
         </p>
         <form className="editor-form" onSubmit={(e) => void saveGoogle(e)}>
           <Field
@@ -231,7 +309,7 @@ export default function IntegrationsPage() {
             type="password"
             value={googleSecret}
             onChange={(e) => setGoogleSecret(e.target.value)}
-            placeholder="در صورت تغییر، مقدار جدید را وارد کنید"
+            placeholder="در صورت تغییر، مقدار جدید را وارد کنید — ماسک را جایگذاری نکنید"
           />
           <div className="editor-form__actions">
             <Button type="submit" disabled={busy || !googleClientId.trim()}>
@@ -243,7 +321,7 @@ export default function IntegrationsPage() {
               disabled={busy}
               onClick={() => void testProvider("GOOGLE_OAUTH")}
             >
-              بررسی وضعیت
+              بررسی وضعیت اعتبارنامه
             </Button>
           </div>
         </form>

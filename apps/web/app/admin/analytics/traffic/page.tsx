@@ -5,6 +5,11 @@ import {
   TRAFFIC_WORKSPACE_TABS,
 } from "../../../../components/admin/admin-workspace-tabs";
 import {
+  AdminKpiStat,
+  AdminPageHeader,
+  AdminSurface,
+} from "../../../../components/admin/control/primitives";
+import {
   fetchAdminTraffic,
   formatDateFa,
 } from "../../../../lib/admin";
@@ -36,16 +41,17 @@ export default async function AdminTrafficPage({
       className="admin-page admin-course-editor-page"
       aria-labelledby="admin-traffic-heading"
     >
-      <header className="admin-course-workspace__hero">
-        <div className="admin-course-workspace__hero-copy">
-          <p className="admin-page__eyebrow">تحلیل‌ها · ترافیک</p>
-          <h1 id="admin-traffic-heading" className="admin-page__title">
-            ترافیک سایت
-          </h1>
-          <p className="admin-page__subtitle">
-            لاگ بازدید first-party با هویت کاربر و IP — مخصوص مالک پنل، نه GA4.
-          </p>
-        </div>
+      <AdminPageHeader
+        eyebrow="تحلیل‌ها · ترافیک · Wave 8"
+        title="ترافیک سایت"
+        description="رویدادهای first-party (page_view). با GA4 مخلوط نمی‌شود. دستگاه/منبع فقط وقتی فیلد ثبت شده باشد."
+        actions={
+          <Link href="/admin/analytics/realtime" className="dxc-row-actions__btn">
+            لحظه‌ای
+          </Link>
+        }
+      />
+      <AdminSurface className="dxc-orders-panel">
         <form className="admin-range" method="get">
           <p className="admin-range__legend">بازهٔ گزارش</p>
           <div className="admin-range__fields">
@@ -64,7 +70,7 @@ export default async function AdminTrafficPage({
             اعمال بازه
           </button>
         </form>
-      </header>
+      </AdminSurface>
 
       {!data ? (
         <Notice tone="error" title="خطا">
@@ -176,28 +182,47 @@ export default async function AdminTrafficPage({
               </div>
             </header>
 
-            <section className="admin-kpis" aria-label="خلاصه ترافیک">
-              <div className="admin-kpis__grid">
-                <article className="admin-kpi" data-tone="sale">
-                  <p className="admin-kpi__label">بازدید صفحه</p>
-                  <p className="admin-kpi__value">
-                    {data.summary.pageViews.toLocaleString("fa-IR")}
-                  </p>
-                </article>
-                <article className="admin-kpi" data-tone="free">
-                  <p className="admin-kpi__label">نشست</p>
-                  <p className="admin-kpi__value">
-                    {data.summary.sessions.toLocaleString("fa-IR")}
-                  </p>
-                </article>
-                <article className="admin-kpi" data-tone="success">
-                  <p className="admin-kpi__label">بازدیدکننده تقریبی</p>
-                  <p className="admin-kpi__value">
-                    {data.summary.uniqueVisitorsApprox.toLocaleString("fa-IR")}
-                  </p>
-                </article>
+            <div className="dxc-kpi-grid" aria-label="خلاصه ترافیک">
+              <AdminKpiStat
+                label="بازدید صفحه"
+                value={data.summary.pageViews.toLocaleString("fa-IR")}
+                tone="cobalt"
+              />
+              <AdminKpiStat
+                label="نشست"
+                value={data.summary.sessions.toLocaleString("fa-IR")}
+                tone="cyan"
+              />
+              <AdminKpiStat
+                label="بازدیدکننده تقریبی"
+                value={data.summary.uniqueVisitorsApprox.toLocaleString("fa-IR")}
+                tone="success"
+                hint="distinct anonymousId — نه MAU"
+              />
+            </div>
+
+            {(data.deviceBreakdown?.length || data.sourceBreakdown?.length) ? (
+              <div className="dxc-kpi-grid" style={{ marginTop: "1rem" }}>
+                {(data.deviceBreakdown ?? []).map((row) => (
+                  <AdminKpiStat
+                    key={`d-${row.device}`}
+                    label={`دستگاه · ${row.device}`}
+                    value={row.sessions.toLocaleString("fa-IR")}
+                    hint="نشست با deviceCategory ثبت‌شده"
+                    tone="neutral"
+                  />
+                ))}
+                {(data.sourceBreakdown ?? []).map((row) => (
+                  <AdminKpiStat
+                    key={`s-${row.source}`}
+                    label={`منبع · ${row.source}`}
+                    value={row.sessions.toLocaleString("fa-IR")}
+                    hint="utmSource first-party"
+                    tone="neutral"
+                  />
+                ))}
               </div>
-            </section>
+            ) : null}
 
             <Notice tone="information" title="محدودیت‌ها">
               <ul>

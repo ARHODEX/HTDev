@@ -5,6 +5,7 @@ import {
   COURSE_PERFORMANCE_TABS,
 } from "../../../../components/admin/admin-workspace-tabs";
 import { CoursePerformanceExport } from "../../../../components/admin/course-performance-export";
+import { AdminPageHeader } from "../../../../components/admin/control/primitives";
 import {
   fetchAdminCoursePerformance,
   formatDateFa,
@@ -41,16 +42,16 @@ export default async function AdminCoursePerformancePage({
       className="admin-page admin-course-editor-page admin-course-performance"
       aria-labelledby="course-performance-heading"
     >
-      <header className="admin-course-workspace__hero">
-        <div className="admin-course-workspace__hero-copy">
-          <p className="admin-page__eyebrow">تحلیل‌ها · عملکرد دوره‌ها</p>
-          <h1 id="course-performance-heading" className="admin-page__title">
-            عملکرد دوره‌ها
-          </h1>
-          <p className="admin-page__subtitle">
-            فروش پرداخت‌شده، خریداران واقعی و ثبت‌نام‌ها در بازهٔ انتخابی — بدون
-            تخمین بازدید یا تماشا.
-          </p>
+      <AdminPageHeader
+        eyebrow="تحلیل‌ها · عملکرد دوره‌ها · Wave 8"
+        title="عملکرد دوره‌ها"
+        description="سفارش‌های پرداخت‌شده و entitlement معتبر (Wave A). تعداد ردیف Enrollment به‌تنهایی دسترسی پولی فعلی نیست. نرخ اتمام ادعا نمی‌شود."
+        actions={
+          <Link href="/admin/analytics/revenue" className="dxc-row-actions__btn">
+            درآمد
+          </Link>
+        }
+        meta={
           <div
             className="admin-course-workspace__meta"
             aria-label="خلاصه بازه"
@@ -79,29 +80,29 @@ export default async function AdminCoursePerformancePage({
               </span>
             ) : null}
           </div>
-        </div>
-        <div className="admin-course-workspace__hero-actions">
-          <form className="admin-range" method="get">
-            <p className="admin-range__legend">بازهٔ گزارش</p>
-            <div className="admin-range__fields">
-              <label>
-                <span>از تاریخ</span>
-                <input type="date" name="from" defaultValue={from} />
-                <em>{formatDateFa(from)}</em>
-              </label>
-              <label>
-                <span>تا تاریخ</span>
-                <input type="date" name="to" defaultValue={to} />
-                <em>{formatDateFa(to)}</em>
-              </label>
-            </div>
-            <button type="submit" className="admin-range__submit">
-              اعمال بازه
-            </button>
-          </form>
-          {report ? <CoursePerformanceExport report={report} /> : null}
-        </div>
-      </header>
+        }
+      />
+      <div className="admin-course-workspace__hero-actions" style={{ marginBottom: "1rem" }}>
+        <form className="admin-range" method="get">
+          <p className="admin-range__legend">بازهٔ گزارش</p>
+          <div className="admin-range__fields">
+            <label>
+              <span>از تاریخ</span>
+              <input type="date" name="from" defaultValue={from} />
+              <em>{formatDateFa(from)}</em>
+            </label>
+            <label>
+              <span>تا تاریخ</span>
+              <input type="date" name="to" defaultValue={to} />
+              <em>{formatDateFa(to)}</em>
+            </label>
+          </div>
+          <button type="submit" className="admin-range__submit">
+            اعمال بازه
+          </button>
+        </form>
+        {report ? <CoursePerformanceExport report={report} /> : null}
+      </div>
 
       {!report ? (
         <Notice tone="error" title="بارگذاری ناموفق">

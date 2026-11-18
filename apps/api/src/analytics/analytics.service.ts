@@ -214,7 +214,7 @@ export class ProductAnalyticsService {
     const where = { occurredAt: { gte: from, lte: to } };
     const viewWhere = { ...where, eventName: { in: [...viewNames] } };
 
-    const [pageViews, sessions, uniqueAnon, topPages, activity] =
+    const [pageViews, sessions, uniqueAnon, topPages, activity, devices, sources] =
       await Promise.all([
         this.prisma.analyticsEvent.count({ where: viewWhere }),
         this.prisma.analyticsSession.count({
@@ -233,6 +233,23 @@ export class ProductAnalyticsService {
           take: 20,
         }),
         this.activityLog(from, to, 120),
+        this.prisma.analyticsSession.groupBy({
+          by: ["deviceCategory"],
+          where: { startedAt: { gte: from, lte: to } },
+          _count: { _all: true },
+          orderBy: { _count: { deviceCategory: "desc" } },
+          take: 12,
+        }),
+        this.prisma.analyticsSession.groupBy({
+          by: ["utmSource"],
+          where: {
+            startedAt: { gte: from, lte: to },
+            utmSource: { not: null },
+          },
+          _count: { _all: true },
+          orderBy: { _count: { utmSource: "desc" } },
+          take: 12,
+        }),
       ]);
 
     return {
@@ -246,12 +263,21 @@ export class ProductAnalyticsService {
         path: p.pagePath,
         views: p._count._all,
       })),
+      deviceBreakdown: devices.map((d) => ({
+        device: d.deviceCategory ?? "unknown",
+        sessions: d._count._all,
+      })),
+      sourceBreakdown: sources.map((s) => ({
+        source: s.utmSource ?? "unknown",
+        sessions: s._count._all,
+      })),
       activity,
       limitations: [
         "لاگ بازدید فقط برای مالک پنل است و شامل IP و هویت نشست می‌شود.",
         "بازدیدکننده ناشناس تا قبل از ورود فقط با شناسه ناشناس دیده می‌شود.",
         "IP از هدر درخواست سرور ثبت می‌شود؛ پشت پروکسی باید x-forwarded-for درست باشد.",
         "مدت نشست و نرخ پرش دقیق بدون beacon خروج قابل‌اعتماد نیست.",
+        "تفکیک دستگاه و منبع فقط از فیلدهای first-party ثبت‌شده است؛ GA4 مخلوط نشده.",
       ],
     };
   }

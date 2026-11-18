@@ -1,5 +1,17 @@
 import Link from "next/link";
-import { Badge, Notice } from "@zharfa/ui";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminKpiStat,
+  AdminPageHeader,
+  AdminSectionHeader,
+  AdminStatusIndicator,
+  AdminSurface,
+} from "../../../components/admin/control/primitives";
+import {
+  AdminDataTable,
+  type DataTableColumn,
+} from "../../../components/admin/control/data-table";
 import { fetchAdminSecurity, formatDateFa } from "../../../lib/admin";
 
 const TYPE_LABEL: Record<string, string> = {
@@ -10,91 +22,138 @@ const TYPE_LABEL: Record<string, string> = {
   API_ABUSE: "سوءاستفاده API",
 };
 
+type SecurityEvent = {
+  id: string;
+  type: string;
+  path: string;
+  method: string | null;
+  userAgent: string | null;
+  createdAt: string;
+};
+
 export default async function AdminSecurityPage() {
   const data = await fetchAdminSecurity();
 
+  const columns: DataTableColumn<SecurityEvent>[] = [
+    {
+      id: "time",
+      header: "زمان",
+      cell: (row) => formatDateFa(row.createdAt),
+    },
+    {
+      id: "type",
+      header: "نوع",
+      cell: (row) => (
+        <AdminStatusIndicator
+          status="critical"
+          label={TYPE_LABEL[row.type] ?? row.type}
+        />
+      ),
+    },
+    {
+      id: "path",
+      header: "مسیر",
+      cell: (row) => (
+        <code dir="ltr">{row.path}</code>
+      ),
+    },
+    {
+      id: "method",
+      header: "متد",
+      cell: (row) => row.method ?? "—",
+    },
+    {
+      id: "ua",
+      header: "UA",
+      cell: (row) => (
+        <span className="dxc-table__muted">
+          {(row.userAgent ?? "—").slice(0, 48)}
+        </span>
+      ),
+    },
+  ];
+
   return (
     <section className="admin-page" aria-labelledby="admin-security-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">امنیت</p>
-          <h1 id="admin-security-heading" className="admin-page__title">
-            مرکز امنیت
-          </h1>
-          <p className="admin-page__subtitle">
-            رویدادهای امنیتی ثبت‌شده در سرور — بدون IP خام و بدون سکرت.
-          </p>
-        </div>
-        <Link href="/admin/activity" className="admin-range__submit">
-          گزارش فعالیت ادمین
-        </Link>
-      </header>
+      <AdminPageHeader
+        eyebrow="امنیت · Wave 8"
+        title="مرکز عملیات امنیت"
+        description="رویدادهای SecurityEvent ثبت‌شده در سرور. نبود هشدار به معنای امنیت کامل نیست. IP خام و سکرت نمایش داده نمی‌شود."
+        actions={
+          <>
+            <Link href="/admin/activity" className="dxc-row-actions__btn">
+              ممیزی ادمین
+            </Link>
+            <Link href="/admin/settings" className="dxc-row-actions__btn">
+              تنظیمات سیستم
+            </Link>
+            <Link href="/admin/integrations" className="dxc-row-actions__btn">
+              یکپارچه‌سازی‌ها
+            </Link>
+          </>
+        }
+      />
 
       {!data ? (
-        <Notice tone="error" title="خطا">
-          دریافت رویدادهای امنیتی ممکن نشد.
-        </Notice>
+        <AdminErrorState
+          title="خطا"
+          description="دریافت رویدادهای امنیتی ممکن نشد."
+        />
       ) : (
         <>
-          <section className="admin-kpis" aria-label="خلاصه امنیت">
-            <div className="admin-kpis__grid">
-              {Object.entries(TYPE_LABEL).map(([type, label]) => (
-                <article key={type} className="admin-kpi" data-tone="warning">
-                  <p className="admin-kpi__label">{label}</p>
-                  <p className="admin-kpi__value">
-                    {(data.summary.counts[type] ?? 0).toLocaleString("fa-IR")}
-                  </p>
-                  <p className="admin-kpi__hint">
-                    {data.summary.days.toLocaleString("fa-IR")} روز اخیر
-                  </p>
-                </article>
-              ))}
-            </div>
-          </section>
+          <div className="dxc-kpi-grid" style={{ marginBottom: "1rem" }}>
+            {Object.entries(TYPE_LABEL).map(([type, label]) => (
+              <AdminKpiStat
+                key={type}
+                label={label}
+                value={(data.summary.counts[type] ?? 0).toLocaleString("fa-IR")}
+                hint={`${data.summary.days.toLocaleString("fa-IR")} روز اخیر`}
+                tone={
+                  (data.summary.counts[type] ?? 0) > 0 ? "warning" : "neutral"
+                }
+              />
+            ))}
+          </div>
 
-          <Notice tone="information" title="محدودیت داده">
-            فعلاً مسیرهای مشکوک لبه و شکست OTP ثبت می‌شوند. انواع دیگر enum تا
-            وقتی منبع رویداد وصل نشود صفر می‌مانند.
-          </Notice>
+          <AdminSurface className="dxc-orders-panel">
+            <AdminSectionHeader
+              title="کنترل‌های پشتیبانی‌شده"
+              description="رویدادهای SecurityEvent + سیاست OWNER. فایروال، اسکن بدافزار یا IDS در محصول وجود ندارد. نبود هشدار ≠ امن بودن سیستم."
+            />
+            <ul className="admin-realtime-notes">
+              <li>
+                احراز هویت OWNER و نشست: از مسیر OTP موجود — بدون تغییر معماری.
+              </li>
+              <li>
+                تنظیمات نرخ/OTP و VideoSecuritySetting عملیاتی از{" "}
+                <Link href="/admin/settings">تنظیمات سیستم</Link> (دسته امنیت و
+                رسانه) — فقط فیلدهایی که سرویس پخش واقعاً می‌خواند.
+              </li>
+              <li>
+                امنیت دسترسی ویدئو و entitlement: Wave 7 / Wave A؛ عملیات مخرب
+                مهاجرت یا license در این صفحه اجرا نمی‌شود.
+              </li>
+              <li>
+                ممیزی اقدامات حساس:{" "}
+                <Link href="/admin/activity">مرکز فعالیت</Link>.
+              </li>
+            </ul>
+          </AdminSurface>
 
-          {data.events.length === 0 ? (
-            <Notice tone="information" title="خالی">
-              هنوز رویداد امنیتی ثبت نشده.
-            </Notice>
-          ) : (
-            <div className="admin-table-wrap">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>زمان</th>
-                    <th>نوع</th>
-                    <th>مسیر</th>
-                    <th>متد</th>
-                    <th>UA</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.events.map((row) => (
-                    <tr key={row.id}>
-                      <td>{formatDateFa(row.createdAt)}</td>
-                      <td>
-                        <Badge status="failure">
-                          {TYPE_LABEL[row.type] ?? row.type}
-                        </Badge>
-                      </td>
-                      <td>
-                        <code>{row.path}</code>
-                      </td>
-                      <td>{row.method ?? "—"}</td>
-                      <td className="admin-table__muted">
-                        {(row.userAgent ?? "—").slice(0, 48)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <AdminSurface className="dxc-orders-panel">
+            <AdminSectionHeader title="رویدادهای اخیر" />
+            <AdminDataTable
+              columns={columns}
+              rows={data.events as SecurityEvent[]}
+              caption="رویدادهای امنیتی"
+              empty={
+                <AdminEmptyState
+                  title="رویدادی ثبت نشده"
+                  description="این به معنای نبود تهدید نیست؛ فقط هیچ ردیفی در DB نیست."
+                />
+              }
+            />
+          </AdminSurface>
         </>
       )}
     </section>
