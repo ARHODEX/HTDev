@@ -2,7 +2,18 @@
 
 **Branch:** `feat/admin-v2-wave-6-content-seo`  
 **Worktree:** `/Users/dn/Desktop/htdev-admin-v2-wave-6-content-seo`  
-**Base:** `6ab4fd8` (Wave 5)
+**Base:** `6ab4fd830e4297833539f7e3a70afc8b85ea9888` (Wave 5)  
+**Commit:** `c1090c19ee4e925cd51c745cf8d275a8a98ce4e4`
+
+## Validation
+
+| Check | Result |
+| --- | --- |
+| Web typecheck | PASS |
+| API typecheck (after `@zharfa/database` build) | PASS |
+| Web production build | PASS |
+| Wave 6 isolated vitest (`zharfa_wave3_test`) | 7/7 PASS |
+| Authenticated browser screenshots | Not captured this run (HttpOnly OWNER session) |
 
 ## Inventory (pre-change)
 
