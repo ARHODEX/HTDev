@@ -92,7 +92,13 @@ export class SpotPlayerController {
 
   @Get("admin/licenses")
   @UseGuards(OwnerGuard)
-  async adminLicenses(@Query("status") status?: string) {
+  async adminLicenses(
+    @Query("status") status?: string,
+    @Query("q") q?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+    @Query("reconcileStatus") reconcileStatus?: string,
+  ) {
     const parsed =
       status &&
       Object.values(SpotPlayerLicenseStatus).includes(
@@ -100,9 +106,13 @@ export class SpotPlayerController {
       )
         ? (status as SpotPlayerLicenseStatus)
         : undefined;
-    return this.spotplayer.adminListLicenses(
-      parsed ? { status: parsed } : undefined,
-    );
+    return this.spotplayer.adminListLicenses({
+      status: parsed,
+      q,
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+      reconcileStatus,
+    });
   }
 
   @Post("admin/licenses/:id/retry")

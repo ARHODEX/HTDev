@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Badge, Notice } from "@zharfa/ui";
 import { RealtimeRefresh } from "../../../components/admin/realtime-refresh";
+import { AdminPageHeader } from "../../../components/admin/control/primitives";
 import {
   fetchAdminVodOpsEvents,
   fetchAdminVodOpsOverview,
@@ -79,24 +80,28 @@ export default async function AdminVodOpsPage({
 
   return (
     <section className="admin-page" aria-labelledby="vod-ops-heading">
-      <header className="admin-page__header">
-        <div>
-          <p className="admin-page__eyebrow">سیستم</p>
-          <h1 id="vod-ops-heading" className="admin-page__title">
-            عملیات VOD
-          </h1>
-          <p className="admin-page__subtitle">
-            دید عملیاتی OWNER روی پخش، نشست، پیشرفت، ترنسکود، ذخیره‌سازی و سلامت
-            زیرساخت — بدون سکرت و بدون توکن خام.
-          </p>
-        </div>
-        <div className="admin-page__actions">
-          <RealtimeRefresh />
-          <Link href="/admin/security" className="admin-range__submit">
-            مرکز امنیت
-          </Link>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow="ویدیو · DX VOD · Wave 7"
+        title="مرکز فرماندهی عملیات ویدیو"
+        description="داده از DB، BullMQ و تله‌متری واقعی. بدون ساخت CDN/uptime جعلی. مسیر شیء و کلید محتوا افشا نمی‌شود."
+        actions={
+          <>
+            <RealtimeRefresh />
+            <Link href="/admin/vod-ops/assets" className="dxc-row-actions__btn">
+              دارایی‌ها
+            </Link>
+            <Link href="/admin/vod-ops/jobs" className="dxc-row-actions__btn">
+              جاب‌ها
+            </Link>
+            <Link href="/admin/vod-migration" className="dxc-row-actions__btn">
+              مهاجرت
+            </Link>
+            <Link href="/admin/spotplayer" className="dxc-row-actions__btn">
+              SpotPlayer
+            </Link>
+          </>
+        }
+      />
 
       {!overview ? (
         <Notice tone="error" title="خطا">

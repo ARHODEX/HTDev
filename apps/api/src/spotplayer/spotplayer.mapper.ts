@@ -61,7 +61,15 @@ export function toAdminLicense(
     idempotencyKey: row.idempotencyKey,
     /** Masked key preview for diagnostics — never full secret in list. */
     licenseKeyMasked: maskSecret(row.licenseKey),
+    /** Never return full licenseKey on admin list — public mapper may include it when SUCCEEDED. */
+    licenseKey: null as string | null,
+    licenseUrl: null as string | null,
     providerPayloadPresent: row.providerPayload != null,
+    localRevokedAt: row.localRevokedAt?.toISOString() ?? null,
+    accessGeneration: row.accessGeneration,
+    providerReconcileStatus: row.providerReconcileStatus,
+    providerReconcileNote: row.providerReconcileNote,
+    providerReconcileAt: row.providerReconcileAt?.toISOString() ?? null,
   };
 }
 

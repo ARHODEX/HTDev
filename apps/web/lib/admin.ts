@@ -1437,3 +1437,97 @@ export async function fetchAdminVodOpsCourse(idOrSlug: string) {
     `/admin/vod-ops/courses/${encodeURIComponent(idOrSlug)}`,
   );
 }
+
+export type VodAssetListItem = {
+  id: string;
+  courseId: string;
+  lessonId: string | null;
+  status: string;
+  originalFilename: string | null;
+  byteSize: number | null;
+  durationSeconds: number | null;
+  storageBackend: string;
+  errorMessage: string | null;
+  createdAt: string;
+  updatedAt: string;
+  course: { id: string; slug: string; title: string; offerKind: string };
+  lesson: {
+    id: string;
+    title: string;
+    playbackProvider: string;
+  } | null;
+};
+
+export async function fetchAdminVodAssets(params?: {
+  q?: string;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.q) qs.set("q", params.q);
+  if (params?.status) qs.set("status", params.status);
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  const suffix = qs.toString();
+  return adminFetch<{
+    items: VodAssetListItem[];
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+  }>(`/admin/vod-ops/assets${suffix ? `?${suffix}` : ""}`);
+}
+
+export async function fetchAdminVodJobs(params?: {
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set("status", params.status);
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  const suffix = qs.toString();
+  return adminFetch<{
+    items: Array<Record<string, unknown>>;
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+  }>(`/admin/vod-ops/jobs${suffix ? `?${suffix}` : ""}`);
+}
+
+export async function fetchAdminVodMigrationInventory(params?: {
+  courseSlug?: string;
+  courseId?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.courseSlug) qs.set("courseSlug", params.courseSlug);
+  if (params?.courseId) qs.set("courseId", params.courseId);
+  const suffix = qs.toString();
+  return adminFetch<{
+    generatedAt: string;
+    mediaUploadRoot?: string;
+    counts: Record<string, number>;
+    lessons: Array<{
+      lessonId: string;
+      title: string;
+      courseId: string;
+      courseSlug: string;
+      courseTitle: string;
+      offerKind: string;
+      reviewStatus: string;
+      playbackProvider: string;
+      legacyVideoAsset: string | null;
+      legacyFileExists: boolean;
+      activeVideoAssetId: string | null;
+      dxAssetStatus: string | null;
+      dxReady: boolean;
+      bucket: string;
+      cutoverEligible: boolean;
+      notes: string | null;
+    }>;
+    policy: Record<string, unknown>;
+  }>(`/admin/vod-migration/inventory${suffix ? `?${suffix}` : ""}`);
+}

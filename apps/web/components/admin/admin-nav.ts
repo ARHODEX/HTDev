@@ -104,6 +104,21 @@ export const ADMIN_MENU: Array<{ label: string; items: AdminNavItem[] }> = [
     items: [
       { href: "/admin/vod-ops", label: "عملیات DX VOD", match: "/admin/vod-ops" },
       {
+        href: "/admin/vod-ops/assets",
+        label: "دارایی‌های ویدیو",
+        match: "/admin/vod-ops/assets",
+      },
+      {
+        href: "/admin/vod-ops/jobs",
+        label: "جاب‌های پردازش",
+        match: "/admin/vod-ops/jobs",
+      },
+      {
+        href: "/admin/vod-migration",
+        label: "مهاجرت Progressive→DX",
+        match: "/admin/vod-migration",
+      },
+      {
         href: "/admin/spotplayer",
         label: "SpotPlayer",
         match: "/admin/spotplayer",

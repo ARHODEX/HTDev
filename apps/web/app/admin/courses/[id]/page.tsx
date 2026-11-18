@@ -130,7 +130,18 @@ export default async function EditCoursePage({ params }: { params: Params }) {
         سیاست پخش محصول: دورهٔ <strong>رایگان → DX VOD</strong>، دورهٔ{" "}
         <strong>پولی → SpotPlayer</strong>. وضعیت فعلی این دوره:{" "}
         {playbackPolicyLabel(course.offerKind)}. مسیرهای legacy تا تأیید مهاجرت
-        حفظ می‌شوند.
+        حفظ می‌شوند.{" "}
+        <Link href={`/admin/vod-ops?course=${encodeURIComponent(course.slug)}`}>
+          تشخیص VOD
+        </Link>
+        {" · "}
+        <Link
+          href={`/admin/vod-migration?courseSlug=${encodeURIComponent(course.slug)}`}
+        >
+          مهاجرت درس‌ها
+        </Link>
+        {" · "}
+        <Link href="/admin/spotplayer">SpotPlayer</Link>
       </p>
 
       <CourseWorkspaceTabs>

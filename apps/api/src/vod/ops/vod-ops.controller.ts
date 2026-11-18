@@ -58,6 +58,34 @@ export class VodOpsController {
     return this.ops.courseDiagnostics(idOrSlug);
   }
 
+  @Get("assets")
+  assets(
+    @Query("q") q?: string,
+    @Query("status") status?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ) {
+    return this.ops.listAssets({
+      q,
+      status,
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+    });
+  }
+
+  @Get("jobs")
+  jobs(
+    @Query("status") status?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ) {
+    return this.ops.listJobs({
+      status,
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+    });
+  }
+
   @Post("retention/purge")
   async purge() {
     const result = await this.ops.purgeRetention();

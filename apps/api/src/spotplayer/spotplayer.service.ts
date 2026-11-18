@@ -835,33 +835,73 @@ export class SpotPlayerService implements OnModuleDestroy {
     };
   }
 
-  async adminListLicenses(query?: { status?: SpotPlayerLicenseStatus }) {
-    const rows = await this.prisma.spotPlayerLicense.findMany({
-      where: query?.status ? { status: query.status } : undefined,
-      include: {
-        course: {
-          select: {
-            id: true,
-            slug: true,
-            title: true,
-            coverAsset: true,
-            offerKind: true,
+  async adminListLicenses(query?: {
+    status?: SpotPlayerLicenseStatus;
+    q?: string;
+    page?: number;
+    pageSize?: number;
+    reconcileStatus?: string;
+  }) {
+    const page = Math.max(1, query?.page ?? 1);
+    const pageSize = Math.min(100, Math.max(1, query?.pageSize ?? 30));
+    const where: {
+      status?: SpotPlayerLicenseStatus;
+      providerReconcileStatus?: never;
+      OR?: Array<Record<string, unknown>>;
+    } = {};
+    if (query?.status) where.status = query.status;
+    if (query?.reconcileStatus) {
+      (where as { providerReconcileStatus?: string }).providerReconcileStatus =
+        query.reconcileStatus;
+    }
+    if (query?.q?.trim()) {
+      const q = query.q.trim();
+      where.OR = [
+        { user: { username: { contains: q, mode: "insensitive" } } },
+        { user: { email: { contains: q, mode: "insensitive" } } },
+        { user: { displayName: { contains: q, mode: "insensitive" } } },
+        { course: { title: { contains: q, mode: "insensitive" } } },
+        { course: { slug: { contains: q, mode: "insensitive" } } },
+        { orderId: { contains: q } },
+        { id: { contains: q } },
+      ];
+    }
+
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.spotPlayerLicense.count({ where: where as never }),
+      this.prisma.spotPlayerLicense.findMany({
+        where: where as never,
+        include: {
+          course: {
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              coverAsset: true,
+              offerKind: true,
+            },
+          },
+          user: {
+            select: {
+              id: true,
+              username: true,
+              email: true,
+              displayName: true,
+            },
           },
         },
-        user: {
-          select: {
-            id: true,
-            username: true,
-            email: true,
-            displayName: true,
-          },
-        },
-      },
-      orderBy: { updatedAt: "desc" },
-      take: 200,
-    });
+        orderBy: { updatedAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+
     return {
       items: rows.map(toAdminLicense),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
       config: await this.getPublicConfig(),
     };
   }

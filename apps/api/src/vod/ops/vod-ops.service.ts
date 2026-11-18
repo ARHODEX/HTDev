@@ -420,6 +420,130 @@ export class VodOpsService {
       if (queue) await queue.close().catch(() => undefined);
     }
   }
+
+  async listAssets(query?: {
+    q?: string;
+    status?: string;
+    page?: number;
+    pageSize?: number;
+  }) {
+    const page = Math.max(1, query?.page ?? 1);
+    const pageSize = Math.min(100, Math.max(1, query?.pageSize ?? 30));
+    const where: {
+      status?: VideoAssetStatus;
+      OR?: Array<Record<string, unknown>>;
+    } = {};
+    if (
+      query?.status &&
+      Object.values(VideoAssetStatus).includes(query.status as VideoAssetStatus)
+    ) {
+      where.status = query.status as VideoAssetStatus;
+    }
+    if (query?.q?.trim()) {
+      const q = query.q.trim();
+      where.OR = [
+        { id: { contains: q } },
+        { courseId: { contains: q } },
+        { lessonId: { contains: q } },
+        { originalFilename: { contains: q, mode: "insensitive" } },
+      ];
+    }
+
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.videoAsset.count({ where: where as never }),
+      this.prisma.videoAsset.findMany({
+        where: where as never,
+        orderBy: { updatedAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: {
+          id: true,
+          courseId: true,
+          lessonId: true,
+          status: true,
+          originalFilename: true,
+          byteSize: true,
+          durationSeconds: true,
+          storageBackend: true,
+          errorMessage: true,
+          createdAt: true,
+          updatedAt: true,
+          course: { select: { id: true, slug: true, title: true, offerKind: true } },
+          lesson: { select: { id: true, title: true, playbackProvider: true } },
+        },
+      }),
+    ]);
+
+    return {
+      items: rows.map((a) => ({
+        id: a.id,
+        courseId: a.courseId,
+        lessonId: a.lessonId,
+        status: a.status,
+        originalFilename: a.originalFilename,
+        byteSize: a.byteSize != null ? Number(a.byteSize) : null,
+        durationSeconds:
+          a.durationSeconds != null ? Number(a.durationSeconds) : null,
+        storageBackend: a.storageBackend,
+        errorMessage: a.errorMessage,
+        createdAt: a.createdAt.toISOString(),
+        updatedAt: a.updatedAt.toISOString(),
+        course: a.course,
+        lesson: a.lesson
+          ? {
+              id: a.lesson.id,
+              title: a.lesson.title,
+              playbackProvider: a.lesson.playbackProvider,
+            }
+          : null,
+      })),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
+  }
+
+  async listJobs(query?: {
+    status?: string;
+    page?: number;
+    pageSize?: number;
+  }) {
+    const page = Math.max(1, query?.page ?? 1);
+    const pageSize = Math.min(100, Math.max(1, query?.pageSize ?? 30));
+    const where: { status?: VideoProcessingJobStatus } = {};
+    if (
+      query?.status &&
+      Object.values(VideoProcessingJobStatus).includes(
+        query.status as VideoProcessingJobStatus,
+      )
+    ) {
+      where.status = query.status as VideoProcessingJobStatus;
+    }
+
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.videoProcessingJob.count({ where }),
+      this.prisma.videoProcessingJob.findMany({
+        where,
+        orderBy: { updatedAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: {
+          videoAsset: {
+            select: { id: true, courseId: true, lessonId: true, status: true },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      items: rows.map(mapJob),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
+  }
 }
 
 function mapJob(j: {

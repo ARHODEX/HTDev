@@ -91,16 +91,69 @@ export async function fetchSpotMappings(): Promise<
   }
 }
 
-export async function fetchAdminLicenses(): Promise<unknown[]> {
+export type AdminSpotLicense = {
+  id: string;
+  status: string;
+  course?: { id?: string; title?: string; slug?: string };
+  user?: { id?: string; username?: string; displayName?: string };
+  orderId?: string | null;
+  lastError?: string | null;
+  lastAttemptAt?: string | null;
+  localRevokedAt?: string | null;
+  providerReconcileStatus?: string;
+  providerReconcileNote?: string | null;
+  attemptCount?: number;
+  licenseKeyMasked?: string | null;
+  updatedAt?: string;
+};
+
+export async function fetchAdminLicenses(params?: {
+  q?: string;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+  reconcileStatus?: string;
+}): Promise<{
+  items: AdminSpotLicense[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+} | null> {
   try {
-    const res = await fetch(`${apiBaseUrl()}/spotplayer/admin/licenses`, {
-      headers: await authHeaders(),
-      cache: "no-store",
-    });
-    if (!res.ok) return [];
-    const data = (await res.json()) as { items: unknown[] };
-    return data.items ?? [];
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.status) qs.set("status", params.status);
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+    if (params?.reconcileStatus) {
+      qs.set("reconcileStatus", params.reconcileStatus);
+    }
+    const suffix = qs.toString();
+    const res = await fetch(
+      `${apiBaseUrl()}/spotplayer/admin/licenses${suffix ? `?${suffix}` : ""}`,
+      {
+        headers: await authHeaders(),
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      items?: AdminSpotLicense[];
+      page?: number;
+      pageSize?: number;
+      total?: number;
+      totalPages?: number;
+    };
+    const items = data.items ?? [];
+    return {
+      items,
+      page: data.page ?? 1,
+      pageSize: data.pageSize ?? (items.length || 30),
+      total: data.total ?? items.length,
+      totalPages: data.totalPages ?? 1,
+    };
   } catch {
-    return [];
+    return null;
   }
 }
