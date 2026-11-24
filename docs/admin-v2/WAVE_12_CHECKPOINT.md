@@ -24,7 +24,7 @@ Cross-module security, functional, and release-prep acceptance of the **existing
 | 9 | Remaining issues | See P0/P1/P2 below |
 | 10 | Staging readiness | **CONDITIONAL GO** |
 | 11 | Production readiness | **NO-GO** |
-| 12 | Local commit SHA | `01732c0fe009028864c4b18a149f3150c945eb98` |
+| 12 | Local commit SHA | `dce2abee319ca8a3f120b0284bb8e1cbea331f12` (tip; evidence pack `01732c0`) |
 
 ## RBAC acceptance summary
 
