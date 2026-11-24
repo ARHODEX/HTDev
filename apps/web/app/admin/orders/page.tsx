@@ -6,6 +6,7 @@ import {
   AdminPageHeader,
   AdminSurface,
   AdminPageContainer,
+  AdminStatusTabs,
 } from "../../../components/admin/control/primitives";
 import {
   AdminFilterBar,
@@ -82,14 +83,54 @@ export default async function AdminOrdersPage({
     <AdminPageContainer>
       <section className="admin-page" aria-labelledby="admin-orders-heading">
       <AdminPageHeader
-        eyebrow="فروش و امور مالی"
-        title="عملیات سفارش‌ها"
-        description="فهرست عملیاتی با صفحه‌بندی، فیلتر و مرتب‌سازی سمت سرور. وضعیت سفارش از تأیید مالی درگاه و تطبیق اسپات‌پلیر جدا است."
+        eyebrow="بازرگانی"
+        title="سفارش‌ها"
+        description="جدول عملیاتی با فیلتر و صفحه‌بندی سمت سرور. وضعیت سفارش از تأیید مالی درگاه و تطبیق اسپات‌پلیر جدا است."
         actions={
-          <Link href="/admin/transactions" className="dxc-row-actions__btn">
-            مرکز تراکنش‌ها
-          </Link>
+          <>
+            <Link href="/admin/transactions" className="dxc-row-actions__btn">
+              تراکنش‌ها
+            </Link>
+            <Link href="/admin/settlements" className="dxc-row-actions__btn">
+              تسویه‌ها
+            </Link>
+          </>
         }
+      />
+
+      <AdminStatusTabs
+        items={[
+          {
+            href: "/admin/orders",
+            label: "همه",
+            active: !sp.status,
+          },
+          {
+            href: "/admin/orders?status=PAID",
+            label: "پرداخت‌شده",
+            active: sp.status === "PAID",
+          },
+          {
+            href: "/admin/orders?status=PENDING",
+            label: "در انتظار",
+            active: sp.status === "PENDING",
+          },
+          {
+            href: "/admin/orders?status=AWAITING_GATEWAY",
+            label: "درگاه",
+            active: sp.status === "AWAITING_GATEWAY",
+          },
+          {
+            href: "/admin/orders?status=REFUNDED",
+            label: "بازپرداخت",
+            active: sp.status === "REFUNDED",
+          },
+          {
+            href: "/admin/orders?status=FAILED",
+            label: "ناموفق",
+            active: sp.status === "FAILED",
+          },
+        ]}
       />
 
       <AdminSurface className="dxc-orders-panel">

@@ -73,7 +73,11 @@ export default async function AdminOrderDetailPage({
 
   return (
     <AdminPageContainer>
-      <section className="admin-page" aria-labelledby="admin-order-heading">
+      <section
+        className="admin-page dxc-order-workspace"
+        aria-labelledby="admin-order-heading"
+      >
+      <div className="dxc-workspace-hero">
       <AdminBreadcrumb
         items={[
           { label: "سفارش‌ها", href: "/admin/orders" },
@@ -81,10 +85,11 @@ export default async function AdminOrderDetailPage({
         ]}
       />
       <AdminPageHeader
-        eyebrow="فروش و امور مالی"
+        eyebrow="بازرگانی · Workspace"
         title="میزکار سفارش"
         description="خلاصه مالی، دسترسی داخلی، لایسنس اسپات‌پلیر، و تاریخچهٔ ممیزی — بدون ادعای بازپرداخت درگاه مگر با شواهد."
       />
+      </div>
 
       <div className="admin-split">
         <AdminSurface>

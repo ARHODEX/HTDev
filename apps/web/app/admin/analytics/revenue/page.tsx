@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Notice } from "@zharfa/ui";
 import { LineChart } from "../../../../components/admin/charts";
 import {
+  AdminChartContainer,
   AdminErrorState,
-  AdminKpiStat,
+  AdminMetricCard,
   AdminPageHeader,
   AdminSurface,
   AdminPageContainer,
@@ -42,9 +43,9 @@ export default async function AdminRevenueAnalyticsPage({
     <AdminPageContainer>
       <section className="admin-page" aria-labelledby="revenue-analytics-heading">
       <AdminPageHeader
-        eyebrow="تحلیل‌ها · درآمد · Wave 8"
-        title="تحلیل درآمد"
-        description={`روش Wave 3 حفظ شده. بازه شمسی ${formatDateFa(from)} تا ${formatDateFa(to)}. تسویه بانکی یا سود خالص اختراع نمی‌شود.`}
+        eyebrow="تحلیل‌ها"
+        title="درآمد"
+        description={`بازه ${formatDateFa(from)} تا ${formatDateFa(to)}. ارزش‌ها از وضعیت سفارش‌اند — تسویه بانکی یا سود خالص اختراع نمی‌شود.`}
         actions={
           <>
             <Link href="/admin/analytics/courses" className="dxc-row-actions__btn">
@@ -85,66 +86,77 @@ export default async function AdminRevenueAnalyticsPage({
         />
       ) : (
         <>
-          <Notice tone="information" title="روش محاسبه (honest finance)">
+          <div className="dxc-banner" role="note">
+            <strong>روش محاسبه (honest finance)</strong>
             {report.methodology ? (
               <>
-                بازه UTC روی <code>{report.methodology.dateField}</code>. ارزش
-                PAID: {report.methodology.paidOrderValue}. بازپرداخت اداری:{" "}
+                {" "}
+                بازه UTC روی <code dir="ltr">{report.methodology.dateField}</code>.
+                ارزش PAID: {report.methodology.paidOrderValue}. بازپرداخت اداری:{" "}
                 {report.methodology.markedAdminRefundValue}. خالص حسابداری:{" "}
                 {report.methodology.netOrderValue}. نقد تسویه‌شده درگاه:{" "}
                 {report.methodology.gatewaySettledCash}.
               </>
             ) : (
               <>
-                مبلغ بازپرداخت در این گزارش فقط ارزش سفارش‌های با وضعیت
-                «بازپرداخت‌شده» است؛ تأیید تراکنش بانکی نیست.
+                {" "}
+                مبلغ بازپرداخت فقط ارزش سفارش‌های با وضعیت «بازپرداخت‌شده» است؛
+                تأیید تراکنش بانکی نیست.
               </>
             )}
-          </Notice>
+          </div>
 
           <div className="dxc-kpi-grid" aria-label="شاخص‌های درآمد">
-            <AdminKpiStat
+            <AdminMetricCard
               label="ارزش سفارش‌های وصول‌شده"
               value={formatTomanFa(report.summary.orderValueToman)}
               tone="cobalt"
+              icon="﷼"
             />
-            <AdminKpiStat
+            <AdminMetricCard
               label="بازپرداخت اداری علامت‌خورده"
               value={formatTomanFa(report.summary.markedRefundOrderValueToman)}
               tone="warning"
+              icon="رد"
             />
-            <AdminKpiStat
+            <AdminMetricCard
               label="ارزش وضعیت پرداخت‌شده"
               value={formatTomanFa(report.summary.paidOrderValueToman)}
               tone="success"
+              icon="پرد"
             />
-            <AdminKpiStat
+            <AdminMetricCard
               label="میانگین سفارش وصول‌شده"
               value={formatTomanFa(report.summary.averageOrderValueToman)}
               tone="cyan"
               hint={`${report.summary.paidOrders.toLocaleString("fa-IR")} سفارش · خالص ${formatTomanFa(report.summary.netOrderValueToman)}`}
+              icon="میان"
             />
           </div>
 
           <div className="admin-charts-grid">
-            <LineChart
-              chartId="revenue-net-paid"
-              title="مبلغ سفارش‌های با وضعیت پرداخت‌شده (هزارتومن)"
-              series={report.daily.map((point) => ({
-                date: point.date,
-                value: Math.round(point.paidOrderValueToman / 1000),
-              }))}
-              valueSuffix=" هزارتومن"
-            />
-            <LineChart
-              chartId="revenue-marked-refunds"
-              title="ارزش سفارش‌های علامت‌خوردهٔ بازپرداخت (هزارتومن)"
-              series={report.daily.map((point) => ({
-                date: point.date,
-                value: Math.round(point.markedRefundOrderValueToman / 1000),
-              }))}
-              valueSuffix=" هزارتومن"
-            />
+            <AdminChartContainer title="روند پرداخت‌شده (هزارتومن)">
+              <LineChart
+                chartId="revenue-net-paid"
+                title="مبلغ سفارش‌های با وضعیت پرداخت‌شده (هزارتومن)"
+                series={report.daily.map((point) => ({
+                  date: point.date,
+                  value: Math.round(point.paidOrderValueToman / 1000),
+                }))}
+                valueSuffix=" هزارتومن"
+              />
+            </AdminChartContainer>
+            <AdminChartContainer title="روند بازپرداخت علامت‌خورده (هزارتومن)">
+              <LineChart
+                chartId="revenue-marked-refunds"
+                title="ارزش سفارش‌های علامت‌خوردهٔ بازپرداخت (هزارتومن)"
+                series={report.daily.map((point) => ({
+                  date: point.date,
+                  value: Math.round(point.markedRefundOrderValueToman / 1000),
+                }))}
+                valueSuffix=" هزارتومن"
+              />
+            </AdminChartContainer>
           </div>
 
           {report.courses.length === 0 ? (

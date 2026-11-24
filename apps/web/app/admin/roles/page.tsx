@@ -27,16 +27,32 @@ export default async function AdminRolesPage() {
       <section className="admin-page" aria-labelledby="admin-roles-heading">
       <AdminPageHeader
         titleId="admin-roles-heading"
-        eyebrow="مدیریت دسترسی"
+        eyebrow="امنیت · RBAC"
         title="نقش‌ها و ماتریس مجوز"
-        description="ماتریس مجوزها، نقش‌های کارکنان و تاریخچه تغییرات. ایجاد و تغییر نقش‌ها فقط برای مالک مجاز است."
+        description="ماتریس مجوزها و نقش‌های کارکنان. ایجاد/ویرایش نقش فقط برای OWNER. منطق ADMIN_RBAC_V1 بدون تغییر."
       />
+      <AdminSurface className="dxc-editor-shell">
+        {!roles || !catalog ? (
+          <AdminErrorState
+            title="دریافت نقش‌ها ناموفق بود"
+            description="اتصال یا دسترسی را بررسی کنید."
+          />
+        ) : (
+          <AdminRolesPanel
+            initialRoles={roles ?? []}
+            catalog={catalog ?? []}
+          />
+        )}
+      </AdminSurface>
       <AdminSurface>
-        {!roles || !catalog ? <AdminErrorState title="دریافت نقش‌ها ناموفق بود" description="اتصال یا دسترسی را بررسی کنید." /> : <AdminRolesPanel
-          initialRoles={roles ?? []}
-          catalog={catalog ?? []}
-        />}
-        {audit ? <RbacAudit rows={audit} /> : <AdminErrorState title="تاریخچه در دسترس نیست" description="دریافت رخدادهای دسترسی ناموفق بود." />}
+        {audit ? (
+          <RbacAudit rows={audit} />
+        ) : (
+          <AdminErrorState
+            title="تاریخچه در دسترس نیست"
+            description="دریافت رخدادهای دسترسی ناموفق بود."
+          />
+        )}
       </AdminSurface>
     </section>
     </AdminPageContainer>

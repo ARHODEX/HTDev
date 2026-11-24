@@ -7,6 +7,7 @@ import {
   AdminPageHeader,
   AdminSurface,
   AdminPageContainer,
+  AdminStatusTabs,
 } from "../../../components/admin/control/primitives";
 import {
   AdminFilterBar,
@@ -76,12 +77,40 @@ export default async function AdminCoursesPage({
     <AdminPageContainer>
       <section className="admin-page" aria-labelledby="admin-courses-heading">
       <AdminPageHeader
-        eyebrow="آموزش و کاتالوگ"
-        title="عملیات دوره‌ها"
-        description="فهرست عملیاتی با صفحه‌بندی، جستجو، فیلتر و مرتب‌سازی سمت سرور — بدون دادهٔ ساختگی."
-        actions={
-          <Button href="/admin/courses/new">دوره جدید</Button>
-        }
+        eyebrow="آموزش"
+        title="دوره‌ها"
+        description="فهرست کاتالوگ با جستجو، فیلتر انتشار و مرتب‌سازی سمت سرور."
+        actions={<Button href="/admin/courses/new">دوره جدید</Button>}
+      />
+
+      <AdminStatusTabs
+        items={[
+          {
+            href: "/admin/courses",
+            label: "همه",
+            active: !sp.publicationStatus,
+          },
+          {
+            href: "/admin/courses?publicationStatus=PUBLISHED",
+            label: "منتشرشده",
+            active: sp.publicationStatus === "PUBLISHED",
+          },
+          {
+            href: "/admin/courses?publicationStatus=DRAFT",
+            label: "پیش‌نویس",
+            active: sp.publicationStatus === "DRAFT",
+          },
+          {
+            href: "/admin/courses?publicationStatus=UNPUBLISHED",
+            label: "برداشته‌شده",
+            active: sp.publicationStatus === "UNPUBLISHED",
+          },
+          {
+            href: "/admin/courses?publicationStatus=ARCHIVED",
+            label: "بایگانی",
+            active: sp.publicationStatus === "ARCHIVED",
+          },
+        ]}
       />
 
       <AdminSurface className="dxc-courses-panel">

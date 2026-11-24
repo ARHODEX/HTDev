@@ -52,16 +52,26 @@ function applyTheme(next: Theme) {
   }
 }
 
-function readTheme(): Theme {
-  const attr = document.documentElement.getAttribute("data-theme");
-  if (attr === "light" || attr === "dark") return attr;
+function systemTheme(): Theme {
   try {
-    return window.localStorage.getItem("zharfa-theme") === "light"
+    return window.matchMedia("(prefers-color-scheme: light)").matches
       ? "light"
       : "dark";
   } catch {
     return "dark";
   }
+}
+
+function readTheme(): Theme {
+  const attr = document.documentElement.getAttribute("data-theme");
+  if (attr === "light" || attr === "dark") return attr;
+  try {
+    const stored = window.localStorage.getItem("zharfa-theme");
+    if (stored === "light" || stored === "dark") return stored;
+  } catch {
+    /* private mode */
+  }
+  return systemTheme();
 }
 
 function prefersReducedMotion() {

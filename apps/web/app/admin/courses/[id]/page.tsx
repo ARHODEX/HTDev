@@ -82,7 +82,7 @@ export default async function EditCoursePage({ params }: { params: Params }) {
   return (
     <AdminPageContainer>
       <section className="admin-page admin-course-editor-page">
-      <header className="admin-course-workspace__hero">
+      <header className="admin-course-workspace__hero dxc-workspace-hero">
         <div className="admin-course-workspace__hero-copy">
           <p className="admin-page__eyebrow">فضای کار دوره</p>
           <h1 className="admin-page__title">{course.title}</h1>

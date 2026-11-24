@@ -165,7 +165,7 @@ export default function RootLayout({
         }
       >
         <Script id="zharfa-theme-init" strategy="beforeInteractive">
-          {`(function(){try{var t=localStorage.getItem("zharfa-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();`}
+          {`(function(){try{var t=localStorage.getItem("zharfa-theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);return;}var prefersLight=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches;document.documentElement.setAttribute("data-theme",prefersLight?"light":"dark");}catch(e){}})();`}
         </Script>
         {children}
       </body>

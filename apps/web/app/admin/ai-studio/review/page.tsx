@@ -13,16 +13,22 @@ export default async function AiStudioReviewPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeader
-        title="Review Studio"
-        description="دروازهٔ انتشار. تأیید به نسخهٔ مشخص محتوا قفل است؛ ویرایش بعد از تولید تأیید را باطل می‌کند."
-        actions={
-          <Link className="button button--ghost" href="/admin/ai-studio/articles">
-            Article Studio
-          </Link>
-        }
-      />
-      <AdminSurface>
+      <div className="dxc-ai-hero">
+        <AdminPageHeader
+          eyebrow="AI Studio · Governance"
+          title="Review Studio"
+          description="دروازهٔ انتشار. تأیید به نسخهٔ مشخص محتوا قفل است؛ ویرایش بعد از تولید تأیید را باطل می‌کند."
+          actions={
+            <Link
+              className="button button--ghost"
+              href="/admin/ai-studio/articles"
+            >
+              Article Studio
+            </Link>
+          }
+        />
+      </div>
+      <AdminSurface className="dxc-editor-shell">
         <AdminSectionHeader
           title="صف تأیید"
           description="انتشار مقاله نیازمند ai_studio.publish و تطبیق hash نسخه است."

@@ -71,3 +71,56 @@ export function AdminValidationMessage({
     </p>
   );
 }
+
+
+export function AdminCheckbox({
+  label,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  return (
+    <label className="dxc-check">
+      <input type="checkbox" className="dxc-check__input" {...props} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+export function AdminRadio({
+  label,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  return (
+    <label className="dxc-check">
+      <input type="radio" className="dxc-check__input" {...props} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+export function AdminSwitch({
+  label,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  checked?: boolean;
+  onChange?: (next: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label className={`dxc-switch${disabled ? " is-disabled" : ""}`}>
+      <span className="dxc-switch__label">{label}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={Boolean(checked)}
+        disabled={disabled}
+        className={`dxc-switch__track${checked ? " is-on" : ""}`}
+        onClick={() => onChange?.(!checked)}
+      >
+        <span className="dxc-switch__thumb" />
+      </button>
+    </label>
+  );
+}

@@ -24,16 +24,29 @@ export default async function AdminStaffPage() {
       <section className="admin-page" aria-labelledby="admin-staff-heading">
       <AdminPageHeader
         titleId="admin-staff-heading"
-        eyebrow="مدیریت دسترسی"
-        title="مدیریت کارکنان ادمین"
-        description="نقش‌های کارکنان و مجوزهای مؤثر آن‌ها را مدیریت کنید. غیرفعال‌سازی از درخواست بعدی اعمال می‌شود."
+        eyebrow="امنیت · RBAC"
+        title="کارکنان"
+        description="عضویت STAFF، نقش‌ها و مجوزهای مؤثر. غیرفعال‌سازی از درخواست بعدی اعمال می‌شود. OWNER قابل تنزل از این صفحه نیست."
       />
+      <AdminSurface className="dxc-editor-shell">
+        {!staff ? (
+          <AdminErrorState
+            title="دریافت کارکنان ناموفق بود"
+            description="اتصال یا دسترسی را بررسی کنید."
+          />
+        ) : (
+          <AdminStaffPanel initialStaff={staff ?? []} roles={roles ?? []} />
+        )}
+      </AdminSurface>
       <AdminSurface>
-        {!staff ? <AdminErrorState title="دریافت کارکنان ناموفق بود" description="اتصال یا دسترسی را بررسی کنید." /> : <AdminStaffPanel
-          initialStaff={staff ?? []}
-          roles={roles ?? []}
-        />}
-        {audit ? <RbacAudit rows={audit} /> : <AdminErrorState title="تاریخچه در دسترس نیست" description="دریافت رخدادهای دسترسی ناموفق بود." />}
+        {audit ? (
+          <RbacAudit rows={audit} />
+        ) : (
+          <AdminErrorState
+            title="تاریخچه در دسترس نیست"
+            description="دریافت رخدادهای دسترسی ناموفق بود."
+          />
+        )}
       </AdminSurface>
     </section>
     </AdminPageContainer>

@@ -13,16 +13,19 @@ export default async function AiStudioArticlesPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeader
-        title="Article Studio"
-        description="موضوع → بریف → تأیید انسان → تولید → QA → Draft در Journal. انتشار فقط از Review Studio."
-        actions={
-          <Link className="button button--ghost" href="/admin/ai-studio/review">
-            Review Studio
-          </Link>
-        }
-      />
-      <AdminSurface>
+      <div className="dxc-ai-hero">
+        <AdminPageHeader
+          eyebrow="AI Studio · Content"
+          title="Article Studio"
+          description="موضوع → بریف → تأیید انسان → تولید → QA → Draft در Journal. انتشار فقط از Review Studio."
+          actions={
+            <Link className="button button--ghost" href="/admin/ai-studio/review">
+              Review Studio
+            </Link>
+          }
+        />
+      </div>
+      <AdminSurface className="dxc-editor-shell">
         <AdminSectionHeader
           title="گردش کار مقاله"
           description="متن کامل قبل از تأیید Outline تولید نمی‌شود."

@@ -425,3 +425,65 @@ export function AdminAuditTimeline({
   );
 }
 
+
+
+export function AdminMetricCard({
+  label,
+  value,
+  hint,
+  href,
+  icon,
+  tone = "neutral",
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  href?: string;
+  icon?: ReactNode;
+  tone?: "neutral" | "cobalt" | "cyan" | "success" | "warning" | "danger";
+}) {
+  const inner = (
+    <>
+      <div className="dxc-metric-card__top">
+        <p className="dxc-kpi__label">{label}</p>
+        {icon ? <span className="dxc-metric-card__icon">{icon}</span> : null}
+      </div>
+      <p className="dxc-kpi__value">{value}</p>
+      {hint ? <p className="dxc-kpi__hint">{hint}</p> : null}
+    </>
+  );
+  if (href) {
+    return (
+      <Link href={href} className={`dxc-metric-card dxc-metric-card--${tone} dxc-kpi--link`}>
+        {inner}
+      </Link>
+    );
+  }
+  return (
+    <article className={`dxc-metric-card dxc-metric-card--${tone}`}>{inner}</article>
+  );
+}
+
+export function AdminStatusTabs({
+  items,
+}: {
+  items: Array<{ href: string; label: string; active?: boolean; count?: number }>;
+}) {
+  return (
+    <nav className="dxc-status-tabs" aria-label="فیلتر وضعیت">
+      {items.map((item) => (
+        <Link
+          key={item.href + item.label}
+          href={item.href}
+          className={`dxc-status-tabs__item${item.active ? " is-active" : ""}`}
+          aria-current={item.active ? "page" : undefined}
+        >
+          {item.label}
+          {typeof item.count === "number" ? (
+            <span dir="ltr"> ({item.count.toLocaleString("fa-IR")})</span>
+          ) : null}
+        </Link>
+      ))}
+    </nav>
+  );
+}
