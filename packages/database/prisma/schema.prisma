@@ -1916,6 +1916,9 @@ enum AiStudioJobType {
   CONTENT_QA
   SEO_AUDIT
   WEEKLY_PLAN
+  COMPETITOR_SCAN
+  OPPORTUNITY_SCORE
+  GSC_SYNC
 }
 
 enum AiStudioJobStatus {
@@ -2098,6 +2101,44 @@ model AiStudioPlanItem {
   @@index([topicCluster, weekStart])
 }
 
+enum AiStudioKeywordSource {
+  GOOGLE_SEARCH_CONSOLE
+  GOOGLE_ADS
+  SERP_PROVIDER
+  COMPETITOR_OBSERVED
+  AI_SUGGESTED
+  MANUAL
+}
+
+enum AiStudioCompetitorScanStatus {
+  NEVER
+  RUNNING
+  SUCCEEDED
+  FAILED
+  PARTIAL
+}
+
+enum AiStudioCompetitorPageKind {
+  HOME
+  ARTICLE
+  COURSE
+  CATEGORY
+  OTHER
+}
+
+enum AiStudioOpportunityFormat {
+  ARTICLE
+  COURSE
+  MIXED
+}
+
+enum AiStudioOpportunityStatus {
+  OPEN
+  APPROVED
+  REJECTED
+  POSTPONED
+}
+
 /// Keyword / topic opportunity with explicit data provenance (never fake Google volumes).
 model AiStudioKeywordOpportunity {
   id              String                 @id @default(cuid())
@@ -2110,6 +2151,11 @@ model AiStudioKeywordOpportunity {
   volumeValue     Int?
   competition     String?
   cpcUsd          Decimal?               @db.Decimal(12, 4)
+  /// Explicit source classification — never confuse AI_SUGGESTED with Google volumes.
+  source          AiStudioKeywordSource  @default(AI_SUGGESTED)
+  geoScope        String?
+  language        String?                @default("fa")
+  retrievedAt     DateTime?
   provenance      AiStudioDataProvenance @default(AI_SUGGESTED)
   notes           String?
   createdAt       DateTime               @default(now())
@@ -2119,4 +2165,97 @@ model AiStudioKeywordOpportunity {
   @@index([primaryKeyword, createdAt])
   @@index([jobId, createdAt])
   @@index([provenance, createdAt])
+  @@index([source, createdAt])
+}
+
+/// Editable competitor registry (Wave 17). Domains must stay on research allowlist for scans.
+model AiStudioCompetitor {
+  id             String                       @id @default(cuid())
+  domain         String                       @unique
+  displayName    String
+  enabled        Boolean                      @default(true)
+  priority       Int                          @default(100)
+  homepageUrl    String
+  lastScanAt     DateTime?
+  lastScanStatus AiStudioCompetitorScanStatus @default(NEVER)
+  lastError      String?
+  createdAt      DateTime                     @default(now())
+  updatedAt      DateTime                     @updatedAt
+
+  pages AiStudioCompetitorPage[]
+
+  @@index([enabled, priority])
+  @@index([lastScanAt])
+}
+
+/// Observed public pages attributed to a competitor registry entry.
+model AiStudioCompetitorPage {
+  id           String                     @id @default(cuid())
+  competitorId String
+  url          String
+  finalUrl     String?
+  pageKind     AiStudioCompetitorPageKind @default(OTHER)
+  title        String?
+  headingsJson Json?
+  excerpt      String?
+  httpStatus   Int?
+  ok           Boolean                    @default(false)
+  errorCode    String?
+  jobId        String?
+  captureId    String?
+  fetchedAt    DateTime
+  createdAt    DateTime                   @default(now())
+
+  competitor AiStudioCompetitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+
+  @@unique([competitorId, url])
+  @@index([competitorId, fetchedAt])
+  @@index([pageKind, fetchedAt])
+  @@index([jobId])
+}
+
+/// Scored content opportunity from research + keywords (transparent score components).
+model AiStudioContentOpportunity {
+  id                    String                    @id @default(cuid())
+  title                 String
+  primaryKeyword        String
+  supportingJson        Json?
+  format                AiStudioOpportunityFormat @default(ARTICLE)
+  searchIntent          String?
+  audience              String?
+  rationale             String?
+  outlineJson           Json?
+  competitorEvidenceJson Json?
+  /// Transparent score parts: { demand, intent, competition, relevance, gap, microlearning, effort, cannibalizationRisk, confidence }
+  scoreJson             Json
+  scoreTotal            Int                       @default(0)
+  status                AiStudioOpportunityStatus @default(OPEN)
+  provenance            AiStudioDataProvenance    @default(AI_SUGGESTED)
+  jobId                 String?
+  decidedByUserId       String?
+  decidedAt             DateTime?
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+
+  @@index([status, scoreTotal])
+  @@index([primaryKeyword, createdAt])
+  @@index([jobId])
+}
+
+/// Google connection state for AI Studio (property selection + last sync). Metrics never fabricated.
+model AiStudioGoogleConnection {
+  id                 String    @id @default(cuid())
+  /// GOOGLE_SEARCH_CONSOLE | GOOGLE_ADS | GA4
+  product            String
+  propertyId         String?
+  propertyUrl        String?
+  status             String
+  missingConfigJson  Json?
+  lastSyncedAt       DateTime?
+  lastError          String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@unique([product])
+  @@index([status])
 }

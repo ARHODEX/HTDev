@@ -513,6 +513,85 @@ export async function fetchAiStudioResearchAllowlist() {
   return data;
 }
 
+export type AiStudioCompetitorRow = {
+  id: string;
+  domain: string;
+  displayName: string;
+  enabled: boolean;
+  priority: number;
+  homepageUrl: string;
+  lastScanAt: string | null;
+  lastScanStatus: string;
+  lastError: string | null;
+  pageCount: number;
+};
+
+export async function fetchAiStudioCompetitors() {
+  return adminFetch<AiStudioCompetitorRow[]>("/admin/ai-studio/competitors");
+}
+
+export async function fetchAiStudioCompetitorComparison() {
+  return adminFetch<{
+    dxcode: { articles: number; courses: number; note: string };
+    competitors: Array<{
+      id: string;
+      domain: string;
+      displayName: string;
+      enabled: boolean;
+      lastScanAt: string | null;
+      lastScanStatus: string;
+      pageCount: number;
+      articleLike: number;
+      courseLike: number;
+      recentTitles: Array<string | null>;
+      traffic: "UNAVAILABLE";
+      rankings: "UNAVAILABLE";
+      backlinks: "UNAVAILABLE";
+    }>;
+    repeatedSubjects: Array<{ title: string; competitorMentions: number }>;
+    gapsNote: string;
+  }>("/admin/ai-studio/competitors/comparison");
+}
+
+export async function fetchAiStudioOpportunities() {
+  return adminFetch<
+    Array<{
+      id: string;
+      title: string;
+      primaryKeyword: string;
+      format: string;
+      scoreTotal: number;
+      scoreJson: unknown;
+      status: string;
+      provenance: string;
+      searchIntent: string | null;
+      createdAt: string;
+      volumeStatus: "UNAVAILABLE";
+    }>
+  >("/admin/ai-studio/opportunities");
+}
+
+export async function fetchAiStudioGoogleStatus() {
+  return adminFetch<{
+    searchConsole: {
+      code: string;
+      message: string;
+      credentialsPresent: boolean;
+      connected: boolean;
+      metrics: null;
+      note?: string;
+    };
+    ads: {
+      code: string;
+      message: string;
+      missing: string[];
+      metrics: null;
+      volumeStatus: "UNAVAILABLE";
+    };
+    ga4: { code: string; message: string; missing: string[] };
+  }>("/admin/ai-studio/google/status");
+}
+
 export async function fetchContentAutomationKeywords() {
   return adminFetch<
     Array<{

@@ -12,10 +12,17 @@ import {
 } from "@nestjs/common";
 import { RequireAdminPermissions } from "../admin-rbac/admin-permissions.decorator";
 import { OwnerGuard } from "../commerce/roles.guard";
-import { AiStudioPlanItemStatus } from "@zharfa/database";
+import {
+  AiStudioOpportunityStatus,
+  AiStudioPlanItemStatus,
+} from "@zharfa/database";
 import { ArticleStudioService } from "./article-studio.service";
 import {
   BriefDecisionDto,
+  CompetitorEnabledDto,
+  CompetitorScanDto,
+  GscSyncDto,
+  OpportunityDecideDto,
   PlannerStatusDto,
   PlannerWeekDto,
   PublishArticleDto,
@@ -24,10 +31,13 @@ import {
   SuggestKeywordsDto,
   TopicDto,
   UpdateAiStudioSettingsDto,
+  UpsertCompetitorDto,
 } from "./ai-studio.dto";
 import { AiStudioService } from "./ai-studio.service";
 import { AuditReadonlyService } from "./audit-readonly.service";
+import { CompetitorIntelligenceService } from "./competitor-intelligence.service";
 import { CourseStudioService } from "./course-studio.service";
+import { GoogleSearchIntelligenceService } from "./google-search-intelligence.service";
 import { PlannerService } from "./planner.service";
 import { ReviewStudioService } from "./review-studio.service";
 
@@ -45,6 +55,8 @@ export class AiStudioController {
     private readonly review: ReviewStudioService,
     private readonly planner: PlannerService,
     private readonly audit: AuditReadonlyService,
+    private readonly competitors: CompetitorIntelligenceService,
+    private readonly googleIntel: GoogleSearchIntelligenceService,
   ) {}
 
   @Get("status")
@@ -111,6 +123,104 @@ export class AiStudioController {
   @RequireAdminPermissions("ai_studio.research")
   suggestKeywords(@Body() body: SuggestKeywordsDto, @Req() req: AuthedRequest) {
     return this.studio.suggestKeywords(req.user?.id ?? null, body.topic);
+  }
+
+  // ── Wave 17: Competitive Intelligence & Google Research ──
+
+  @Get("competitors")
+  @RequireAdminPermissions("ai_studio.research")
+  listCompetitors() {
+    return this.competitors.listCompetitors();
+  }
+
+  @Post("competitors")
+  @RequireAdminPermissions("ai_studio.research")
+  upsertCompetitor(@Body() body: UpsertCompetitorDto) {
+    return this.competitors.upsertCompetitor(body);
+  }
+
+  @Post("competitors/:id/enabled")
+  @RequireAdminPermissions("ai_studio.research")
+  setCompetitorEnabled(
+    @Param("id") id: string,
+    @Body() body: CompetitorEnabledDto,
+  ) {
+    return this.competitors.setCompetitorEnabled(id, body.enabled);
+  }
+
+  @Post("competitors/scan")
+  @RequireAdminPermissions("ai_studio.research")
+  scanCompetitors(@Body() body: CompetitorScanDto, @Req() req: AuthedRequest) {
+    return this.competitors.scanCompetitors(
+      req.user?.id ?? null,
+      body.competitorIds,
+    );
+  }
+
+  @Get("competitors/comparison")
+  @RequireAdminPermissions("ai_studio.research")
+  competitorComparison() {
+    return this.competitors.comparison();
+  }
+
+  @Post("opportunities/discover")
+  @RequireAdminPermissions("ai_studio.research")
+  discoverOpportunities(@Body() body: TopicDto, @Req() req: AuthedRequest) {
+    return this.competitors.discoverOpportunities(
+      req.user?.id ?? null,
+      body.topic,
+    );
+  }
+
+  @Get("opportunities")
+  @RequireAdminPermissions("ai_studio.research")
+  listOpportunities(@Query("status") status?: string): Promise<
+    Array<{
+      id: string;
+      title: string;
+      primaryKeyword: string;
+      format: string;
+      scoreTotal: number;
+      scoreJson: unknown;
+      status: string;
+      provenance: string;
+      searchIntent: string | null;
+      createdAt: string;
+      volumeStatus: "UNAVAILABLE";
+    }>
+  > {
+    const allowed = Object.values(AiStudioOpportunityStatus) as string[];
+    const parsed =
+      status && allowed.includes(status)
+        ? (status as AiStudioOpportunityStatus)
+        : undefined;
+    return this.competitors.listOpportunities(parsed);
+  }
+
+  @Post("opportunities/:id/decide")
+  @RequireAdminPermissions("ai_studio.review")
+  decideOpportunity(
+    @Param("id") id: string,
+    @Body() body: OpportunityDecideDto,
+    @Req() req: AuthedRequest,
+  ): Promise<{ id: string; status: string }> {
+    return this.competitors.decideOpportunity(
+      id,
+      req.user?.id ?? null,
+      body.status as AiStudioOpportunityStatus,
+    );
+  }
+
+  @Get("google/status")
+  @RequireAdminPermissions("ai_studio.research")
+  googleStatus() {
+    return this.googleIntel.getGoogleWorkspaceStatus();
+  }
+
+  @Post("google/gsc/sync")
+  @RequireAdminPermissions("ai_studio.research")
+  gscSync(@Body() body: GscSyncDto) {
+    return this.googleIntel.syncSearchAnalytics(body);
   }
 
   // ── Article Studio ───────────────────────────────────────────

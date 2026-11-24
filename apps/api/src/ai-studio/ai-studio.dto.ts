@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsNumber,
   IsObject,
@@ -142,4 +143,62 @@ export class PlannerStatusDto {
   @IsString()
   @MaxLength(40)
   status!: string;
+}
+
+export class UpsertCompetitorDto {
+  @IsString()
+  @MaxLength(120)
+  domain!: string;
+
+  @IsString()
+  @MaxLength(120)
+  displayName!: string;
+
+  @IsUrl({ protocols: ["https"], require_protocol: true })
+  homepageUrl!: string;
+
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(10_000)
+  priority?: number;
+}
+
+export class CompetitorEnabledDto {
+  @IsBoolean()
+  enabled!: boolean;
+}
+
+export class CompetitorScanDto {
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  competitorIds?: string[];
+}
+
+export class OpportunityDecideDto {
+  @IsIn(["APPROVED", "REJECTED", "POSTPONED", "OPEN"])
+  status!: "APPROVED" | "REJECTED" | "POSTPONED" | "OPEN";
+}
+
+export class GscSyncDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  siteUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  startDate?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  endDate?: string;
 }

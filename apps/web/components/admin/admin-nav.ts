@@ -103,6 +103,21 @@ export const ADMIN_MENU: Array<{ label: string; items: AdminNavItem[] }> = [
         match: "/admin/ai-studio/research",
       },
       {
+        href: "/admin/ai-studio/competitors",
+        label: "هوش رقابتی",
+        match: "/admin/ai-studio/competitors",
+      },
+      {
+        href: "/admin/ai-studio/opportunities",
+        label: "فرصت‌های محتوا",
+        match: "/admin/ai-studio/opportunities",
+      },
+      {
+        href: "/admin/ai-studio/google",
+        label: "Google Research",
+        match: "/admin/ai-studio/google",
+      },
+      {
         href: "/admin/ai-studio/articles",
         label: "AI Article Studio",
         match: "/admin/ai-studio/articles",
