@@ -35,6 +35,7 @@ export class IntegrationsService {
   async list(): Promise<IntegrationPublicView[]> {
     const providers: IntegrationProvider[] = [
       IntegrationProvider.OPENAI,
+      IntegrationProvider.XAI,
       IntegrationProvider.GOOGLE_OAUTH,
       IntegrationProvider.ANTHROPIC,
     ];
@@ -64,6 +65,29 @@ export class IntegrationsService {
     }
     const env = process.env.OPENAI_API_KEY?.trim();
     return env || null;
+  }
+
+  /** Resolves plaintext xAI key: DB override, then env XAI_API_KEY. Never log the value. */
+  async resolveXaiKey(): Promise<string | null> {
+    const row = await this.prisma.integrationCredential.findUnique({
+      where: { provider: IntegrationProvider.XAI },
+    });
+    if (row?.secretEncrypted) {
+      const plain = decryptSecret(row.secretEncrypted);
+      if (plain?.trim()) return plain.trim();
+    }
+    const env = process.env.XAI_API_KEY?.trim();
+    return env || null;
+  }
+
+  /** Default Grok model from IntegrationCredential.configJson.defaultModel when set. */
+  async resolveXaiDefaultModel(): Promise<string | null> {
+    const row = await this.prisma.integrationCredential.findUnique({
+      where: { provider: IntegrationProvider.XAI },
+    });
+    const cfg = (row?.configJson ?? null) as { defaultModel?: string } | null;
+    const model = cfg?.defaultModel?.trim();
+    return model || null;
   }
 
   async resolveGoogleOAuthClient(): Promise<{
@@ -132,8 +156,10 @@ export class IntegrationsService {
           : existing?.secretEncrypted ?? null;
 
     const envFallback =
-      provider === IntegrationProvider.OPENAI &&
-      Boolean(process.env.OPENAI_API_KEY?.trim());
+      (provider === IntegrationProvider.OPENAI &&
+        Boolean(process.env.OPENAI_API_KEY?.trim())) ||
+      (provider === IntegrationProvider.XAI &&
+        Boolean(process.env.XAI_API_KEY?.trim()));
 
     data.credentialsStatus =
       nextSecret || envFallback
@@ -195,8 +221,10 @@ export class IntegrationsService {
     } | null,
   ): IntegrationPublicView {
     const envPresent =
-      provider === IntegrationProvider.OPENAI &&
-      Boolean(process.env.OPENAI_API_KEY?.trim());
+      (provider === IntegrationProvider.OPENAI &&
+        Boolean(process.env.OPENAI_API_KEY?.trim())) ||
+      (provider === IntegrationProvider.XAI &&
+        Boolean(process.env.XAI_API_KEY?.trim()));
     const status =
       row?.credentialsStatus === GatewayCredentialsStatus.PRESENT || envPresent
         ? GatewayCredentialsStatus.PRESENT
@@ -204,7 +232,11 @@ export class IntegrationsService {
 
     let secretMasked: string | null = null;
     if (row?.secretLast4) secretMasked = `••••••••${row.secretLast4}`;
-    else if (envPresent) secretMasked = maskSecret(process.env.OPENAI_API_KEY);
+    else if (envPresent && provider === IntegrationProvider.OPENAI) {
+      secretMasked = maskSecret(process.env.OPENAI_API_KEY);
+    } else if (envPresent && provider === IntegrationProvider.XAI) {
+      secretMasked = maskSecret(process.env.XAI_API_KEY);
+    }
 
     return {
       provider,

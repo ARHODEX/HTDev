@@ -91,6 +91,42 @@ export const ADMIN_MENU: Array<{ label: string; items: AdminNavItem[] }> = [
         label: "اتوماسیون مقالات",
         match: "/admin/journal/automation",
       },
+      {
+        href: "/admin/ai-studio",
+        label: "DXCode AI Studio",
+        match: "/admin/ai-studio",
+        exact: true,
+      },
+      {
+        href: "/admin/ai-studio/research",
+        label: "AI Research Lab",
+        match: "/admin/ai-studio/research",
+      },
+      {
+        href: "/admin/ai-studio/articles",
+        label: "AI Article Studio",
+        match: "/admin/ai-studio/articles",
+      },
+      {
+        href: "/admin/ai-studio/courses",
+        label: "AI Course Studio",
+        match: "/admin/ai-studio/courses",
+      },
+      {
+        href: "/admin/ai-studio/review",
+        label: "AI Review Studio",
+        match: "/admin/ai-studio/review",
+      },
+      {
+        href: "/admin/ai-studio/planner",
+        label: "AI Content Planner",
+        match: "/admin/ai-studio/planner",
+      },
+      {
+        href: "/admin/ai-studio/audit",
+        label: "AI Technical Audit",
+        match: "/admin/ai-studio/audit",
+      },
       { href: "/admin/seo", label: "مرکز سئو", match: "/admin/seo", exact: true },
       {
         href: "/admin/seo/google",

@@ -418,6 +418,101 @@ export async function fetchContentAutomationStatus() {
   );
 }
 
+export type AiStudioStatus = {
+  featureEnabled: boolean;
+  provider: {
+    id: "xai" | "openai" | null;
+    configured: boolean;
+    secretMasked: string | null;
+    lastTestedAt: string | null;
+    lastError: string | null;
+    credentialsStatus: string;
+  };
+  defaultModel: string | null;
+  usage: {
+    monthPromptTokens: number;
+    monthCompletionTokens: number;
+    monthEstimatedCostUsd: number;
+    dayEstimatedCostUsd: number;
+    costProvenance: "ESTIMATED";
+  };
+  jobs: {
+    active: number;
+    waitingApproval: number;
+    failedRecent: number;
+  };
+  content: {
+    articlesDraftLinked: number;
+    coursesDraftLinked: number;
+  };
+};
+
+export type AiStudioSettings = {
+  featureEnabled: boolean;
+  defaultProvider: "xai" | "openai" | null;
+  defaultModel: string | null;
+  taskModels: Record<string, string>;
+  dailyBudgetUsd: number | null;
+  monthlyBudgetUsd: number | null;
+  perJobBudgetUsd: number | null;
+};
+
+export type AiStudioJobRow = {
+  id: string;
+  type: string;
+  status: string;
+  provider: string;
+  model: string | null;
+  progress: number;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  estimatedCostUsd: number | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+};
+
+export async function fetchAiStudioStatus() {
+  return adminFetch<AiStudioStatus>("/admin/ai-studio/status");
+}
+
+export async function fetchAiStudioSettings() {
+  return adminFetch<AiStudioSettings>("/admin/ai-studio/settings");
+}
+
+export async function fetchAiStudioJobs() {
+  return adminFetch<{ items: AiStudioJobRow[] }>("/admin/ai-studio/jobs");
+}
+
+export async function fetchAiStudioModels() {
+  return adminFetch<{
+    provider: "xai";
+    models: Array<{
+      id: string;
+      ownedBy?: string;
+      contextLength?: number;
+      promptTextTokenPrice?: number;
+      completionTextTokenPrice?: number;
+    }>;
+    note: string;
+  }>("/admin/ai-studio/models");
+}
+
+export async function fetchAiStudioResearchAllowlist() {
+  const data = await adminFetch<{ hosts: string[]; policy: string }>(
+    "/admin/ai-studio/research/allowlist",
+  );
+  if (!data) {
+    throw new Error(
+      "دسترسی Research Lab ممکن نیست (AI_STUDIO_V1 یا مجوز research).",
+    );
+  }
+  return data;
+}
+
 export async function fetchContentAutomationKeywords() {
   return adminFetch<
     Array<{

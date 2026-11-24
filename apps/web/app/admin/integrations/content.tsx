@@ -9,7 +9,7 @@ import { AdminPageHeader } from "../../../components/admin/control/primitives";
 import { authFetch } from "../../../lib/api-client";
 
 type IntegrationView = {
-  provider: "OPENAI" | "ANTHROPIC" | "GOOGLE_OAUTH";
+  provider: "OPENAI" | "XAI" | "ANTHROPIC" | "GOOGLE_OAUTH";
   credentialsStatus: "MISSING" | "PRESENT";
   secretMasked: string | null;
   config: Record<string, unknown> | null;
@@ -28,6 +28,7 @@ type OpsState =
 
 const LABELS: Record<IntegrationView["provider"], string> = {
   OPENAI: "OpenAI (دستیار SEO)",
+  XAI: "xAI Grok (DXCode AI Studio)",
   GOOGLE_OAUTH: "Google OAuth (Search Console / GA4)",
   ANTHROPIC: "Anthropic (آمادهٔ آینده)",
 };

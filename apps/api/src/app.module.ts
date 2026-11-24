@@ -20,6 +20,7 @@ import { VodOpsModule } from "./vod/ops/vod-ops.module";
 import { ContentAutomationModule } from "./content-automation/content-automation.module";
 import { SystemConfigModule } from "./system-config/system-config.module";
 import { EntitlementModule } from "./entitlement/entitlement.module";
+import { AiStudioModule } from "./ai-studio/ai-studio.module";
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { EntitlementModule } from "./entitlement/entitlement.module";
     VodOpsModule,
     ContentAutomationModule,
     SystemConfigModule,
+    AiStudioModule,
   ],
   controllers: [HealthController],
 })

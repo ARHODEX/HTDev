@@ -39,13 +39,22 @@ export class IntegrationsController {
   @Post("test")
   @RequireAdminPermissions("integrations.manage")
   async test(@Body() body: TestIntegrationDto) {
-    if (body.provider === IntegrationProvider.OPENAI) {
+    if (
+      body.provider === IntegrationProvider.OPENAI ||
+      body.provider === IntegrationProvider.XAI
+    ) {
       try {
-        await this.ai.completeJson({
-          system: "Return JSON {\"ok\":true}.",
-          user: "{}",
-          maxTokens: 20,
-        });
+        await this.ai.completeJson(
+          {
+            system: 'Return JSON {"ok":true}.',
+            user: "{}",
+            maxTokens: 20,
+          },
+          {
+            provider:
+              body.provider === IntegrationProvider.XAI ? "xai" : "openai",
+          },
+        );
         return this.integrations.markTested(body.provider, true);
       } catch (error) {
         const message =

@@ -135,6 +135,46 @@ export const ADMIN_PERMISSION_CATALOG: AdminPermissionDef[] = [
   { key: "seo.read", domain: "seo", labelFa: "مشاهده سئو" },
   { key: "seo.manage", domain: "seo", labelFa: "مدیریت سئو" },
 
+  // DXCode AI Studio
+  { key: "ai_studio.read", domain: "ai_studio", labelFa: "مشاهده AI Studio" },
+  {
+    key: "ai_studio.research",
+    domain: "ai_studio",
+    labelFa: "تحقیق و رقبا",
+  },
+  {
+    key: "ai_studio.generate",
+    domain: "ai_studio",
+    labelFa: "تولید محتوا با AI",
+  },
+  {
+    key: "ai_studio.review",
+    domain: "ai_studio",
+    labelFa: "بازبینی محتوای AI",
+  },
+  {
+    key: "ai_studio.publish",
+    domain: "ai_studio",
+    labelFa: "انتشار از AI Studio",
+    ownerGrantOnly: true,
+  },
+  {
+    key: "ai_studio.providers.manage",
+    domain: "ai_studio",
+    labelFa: "مدیریت Provider و کلید AI",
+    ownerGrantOnly: true,
+  },
+  {
+    key: "ai_studio.schedule.manage",
+    domain: "ai_studio",
+    labelFa: "مدیریت تقویم محتوا",
+  },
+  {
+    key: "ai_studio.audit.read",
+    domain: "ai_studio",
+    labelFa: "مشاهده حسابرسی AI Studio",
+  },
+
   // Video & media
   { key: "vod.read", domain: "vod", labelFa: "مشاهده VOD" },
   { key: "vod.manage", domain: "vod", labelFa: "مدیریت VOD" },
