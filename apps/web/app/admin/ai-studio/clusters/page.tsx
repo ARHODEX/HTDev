@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { requireAdminPage } from "../../../../components/admin/require-owner";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import { AdminPageHeader,
+  AdminPageContainer,
+} from "../../../../components/admin/control/primitives";
 import { AiStudioClustersPanel } from "../../../../components/admin/ai-studio/ai-studio-clusters-panel";
 
 export default async function Page() {
   await requireAdminPage("/admin/ai-studio/clusters");
 
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="خوشه‌های کلیدواژه"
         description="خوشه‌بندی معنایی و توصیه سطح خوشه."
@@ -18,6 +20,6 @@ export default async function Page() {
         }
       />
       <AiStudioClustersPanel />
-    </div>
+    </AdminPageContainer>
   );
 }

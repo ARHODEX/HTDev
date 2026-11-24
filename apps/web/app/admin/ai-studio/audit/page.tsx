@@ -4,13 +4,14 @@ import {
   AdminPageHeader,
   AdminSectionHeader,
   AdminSurface,
+  AdminPageContainer
 } from "../../../../components/admin/control/primitives";
 import { AiStudioAuditPanel } from "../../../../components/admin/ai-studio/ai-studio-audit-panel";
 
 export default async function AiStudioAuditPage() {
   await requireAdminPage("/admin/ai-studio/audit");
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="Technical Audit"
         description="ممیزی عمومی فقط‌خواندنی برای SEO و هدرهای امنیتی قابل مشاهده."
@@ -24,6 +25,6 @@ export default async function AiStudioAuditPage() {
         <AdminSectionHeader title="یافته‌ها" description="بدون تست تهاجمی." />
         <AiStudioAuditPanel />
       </AdminSurface>
-    </div>
+    </AdminPageContainer>
   );
 }

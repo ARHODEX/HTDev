@@ -7,6 +7,7 @@ import {
   AdminSectionHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer
 } from "../../../components/admin/control/primitives";
 import { fetchAiStudioStatus, formatDateFa } from "../../../lib/admin";
 
@@ -25,7 +26,7 @@ export default async function AiStudioCommandCenterPage() {
   }
 
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="DXCode AI Studio"
         description="مرکز فرمان هوش مصنوعی محتوا — تحقیق، تولید، بازبینی و انتشار با کنترل انسانی."
@@ -155,6 +156,6 @@ export default async function AiStudioCommandCenterPage() {
           </AdminSurface>
         </>
       ) : null}
-    </div>
+    </AdminPageContainer>
   );
 }

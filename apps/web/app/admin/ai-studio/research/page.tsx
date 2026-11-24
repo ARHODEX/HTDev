@@ -5,6 +5,7 @@ import {
   AdminPageHeader,
   AdminSectionHeader,
   AdminSurface,
+  AdminPageContainer
 } from "../../../../components/admin/control/primitives";
 import { AiStudioResearchPanel } from "../../../../components/admin/ai-studio/ai-studio-research-panel";
 import { fetchAiStudioResearchAllowlist } from "../../../../lib/admin";
@@ -25,7 +26,7 @@ export default async function AiStudioResearchPage() {
   }
 
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="Research Lab"
         description="تحقیق رقبا روی allowlist عمومی، با حفاظت SSRF. محتوای صفحات غیرقابل‌اعتماد است."
@@ -47,6 +48,6 @@ export default async function AiStudioResearchPage() {
           <AiStudioResearchPanel hosts={hosts} />
         </AdminSurface>
       ) : null}
-    </div>
+    </AdminPageContainer>
   );
 }

@@ -4,6 +4,7 @@ import {
   AdminPageHeader,
   AdminSectionHeader,
   AdminSurface,
+  AdminPageContainer
 } from "../../../../components/admin/control/primitives";
 import { AiStudioReviewPanel } from "../../../../components/admin/ai-studio/ai-studio-review-panel";
 
@@ -11,7 +12,7 @@ export default async function AiStudioReviewPage() {
   await requireAdminPage("/admin/ai-studio/review");
 
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="Review Studio"
         description="دروازهٔ انتشار. تأیید به نسخهٔ مشخص محتوا قفل است؛ ویرایش بعد از تولید تأیید را باطل می‌کند."
@@ -28,6 +29,6 @@ export default async function AiStudioReviewPage() {
         />
         <AiStudioReviewPanel />
       </AdminSurface>
-    </div>
+    </AdminPageContainer>
   );
 }

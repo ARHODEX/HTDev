@@ -174,3 +174,44 @@ export function AdminErrorState({
     </div>
   );
 }
+
+
+export function AdminPageContainer({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`admin-stack dxc-page ${className}`.trim()}>{children}</div>
+  );
+}
+
+export function AdminLoadingState({
+  label = "در حال بارگذاری…",
+}: {
+  label?: string;
+}) {
+  return (
+    <div className="dxc-loading" role="status" aria-live="polite">
+      <AdminSkeleton rows={4} />
+      <p className="dxc-loading__label">{label}</p>
+    </div>
+  );
+}
+
+
+export function AdminFormActions({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`admin-actions-row dxc-form-actions ${className}`.trim()}>
+      {children}
+    </div>
+  );
+}

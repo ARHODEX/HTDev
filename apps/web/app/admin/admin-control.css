@@ -1348,3 +1348,164 @@
 .disinab-admin-rbac__audit li { padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--border, #334) 70%, transparent); }
 .disinab-admin-rbac__permissions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .disinab-admin-rbac__permissions code { padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; word-break: break-all; }
+
+/* ——— TailAdmin-inspired unification layer (ported patterns, no Tailwind) ———
+   Attribution: TailAdmin MIT — see third_party/TAILADMIN_NOTICE.md */
+
+.dx-control .dxc-shell .dxc-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--dxc-header);
+  padding-block: 10px;
+  padding-inline: 16px 20px;
+  border-bottom: 1px solid var(--dxc-border);
+  background: color-mix(in srgb, var(--dxc-base) 88%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.dx-control .dxc-topbar__search {
+  flex: 1 1 220px;
+  min-width: 180px;
+  max-width: 420px;
+}
+
+.dx-control .dxc-cmd {
+  position: relative;
+}
+
+.dx-control .dxc-cmd__input {
+  width: 100%;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--dxc-border-strong);
+  background: color-mix(in srgb, var(--dxc-raised) 80%, transparent);
+  color: var(--dxc-text);
+  padding-inline: 12px 14px;
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.dx-control .dxc-cmd__input:focus {
+  outline: 2px solid color-mix(in srgb, var(--dxc-cobalt) 55%, transparent);
+  outline-offset: 1px;
+  border-color: color-mix(in srgb, var(--dxc-cobalt) 50%, var(--dxc-border));
+}
+
+.dx-control .dxc-cmd__panel {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  max-height: 320px;
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid var(--dxc-border-strong);
+  background: var(--dxc-panel);
+  box-shadow: var(--dxc-shadow);
+}
+
+.dx-control .dxc-cmd__panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+
+.dx-control .dxc-cmd__hit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--dxc-text);
+  text-decoration: none;
+}
+
+.dx-control .dxc-cmd__hit:hover,
+.dx-control .dxc-cmd__hit:focus-visible {
+  background: var(--dxc-hover);
+  outline: none;
+}
+
+.dx-control .dxc-cmd__meta,
+.dx-control .dxc-cmd__empty {
+  color: var(--dxc-text-muted);
+  font-size: 0.8rem;
+}
+
+.dx-control .dxc-cmd__empty {
+  margin: 0;
+  padding: 14px;
+}
+
+.dx-control .dxc-content {
+  padding: 16px 20px 40px;
+  max-width: 1400px;
+}
+
+.dx-control .dxc-page {
+  gap: 18px;
+}
+
+.dx-control .dxc-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: end;
+  padding: 12px 14px;
+  border: 1px solid var(--dxc-border);
+  border-radius: var(--dxc-radius-lg);
+  background: color-mix(in srgb, var(--dxc-raised) 70%, transparent);
+}
+
+.dx-control .dxc-form-actions {
+  margin-top: 8px;
+}
+
+.dx-control .dxc-loading {
+  display: grid;
+  gap: 10px;
+}
+
+.dx-control .dxc-loading__label {
+  margin: 0;
+  color: var(--dxc-text-muted);
+  font-size: 0.9rem;
+}
+
+.dx-control .dxc-surface {
+  border-radius: var(--dxc-radius-lg);
+  border: 1px solid var(--dxc-border);
+  background: color-mix(in srgb, var(--dxc-raised) 92%, #000 8%);
+  box-shadow: 0 1px 0 color-mix(in srgb, #fff 4%, transparent) inset;
+  padding: 16px 18px;
+}
+
+.dx-control .admin-shell__link--current {
+  background: var(--dxc-cobalt-soft);
+  border-color: color-mix(in srgb, var(--dxc-cobalt) 35%, var(--dxc-border));
+  color: var(--dxc-text);
+}
+
+@media (max-width: 900px) {
+  .dx-control .dxc-topbar__search {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .dx-control .dxc-content {
+    padding-inline: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dx-control .admin-shell,
+  .dx-control .dxc-cmd__input {
+    transition: none !important;
+  }
+}

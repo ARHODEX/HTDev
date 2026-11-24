@@ -6,6 +6,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer
 } from "../../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -109,7 +110,7 @@ export default async function AiStudioHistoryPage() {
   }
 
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="تاریخچه اجرا"
         description="جاب‌های AI Studio — قابل مشاهده، قابل توقف در فازهای بعدی تولید."
@@ -132,6 +133,6 @@ export default async function AiStudioHistoryPage() {
           <AdminDataTable columns={columns} rows={items} />
         )}
       </AdminSurface>
-    </div>
+    </AdminPageContainer>
   );
 }

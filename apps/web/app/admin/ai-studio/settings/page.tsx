@@ -5,6 +5,7 @@ import {
   AdminPageHeader,
   AdminSectionHeader,
   AdminSurface,
+  AdminPageContainer
 } from "../../../../components/admin/control/primitives";
 import { AiStudioSettingsForm } from "../../../../components/admin/ai-studio/ai-studio-settings-form";
 import {
@@ -36,7 +37,7 @@ export default async function AiStudioSettingsPage() {
   }
 
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="تنظیمات AI Studio"
         description="کلید xAI رمزنگاری‌شده در Backend ذخیره می‌شود؛ Frontend فقط Mask می‌بیند."
@@ -58,6 +59,6 @@ export default async function AiStudioSettingsPage() {
           <AiStudioSettingsForm initial={settings} models={models} />
         </AdminSurface>
       ) : null}
-    </div>
+    </AdminPageContainer>
   );
 }

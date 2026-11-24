@@ -4,6 +4,7 @@ import {
   AdminPageHeader,
   AdminSectionHeader,
   AdminSurface,
+  AdminPageContainer
 } from "../../../../components/admin/control/primitives";
 import { AiStudioCoursePanel } from "../../../../components/admin/ai-studio/ai-studio-course-panel";
 
@@ -11,7 +12,7 @@ export default async function AiStudioCoursesPage() {
   await requireAdminPage("/admin/ai-studio/courses");
 
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="Course Studio"
         description="بریف → تأیید → Curriculum واقعی به‌صورت Draft. قیمت/مدرس جعل نمی‌شود."
@@ -28,6 +29,6 @@ export default async function AiStudioCoursesPage() {
         />
         <AiStudioCoursePanel />
       </AdminSurface>
-    </div>
+    </AdminPageContainer>
   );
 }

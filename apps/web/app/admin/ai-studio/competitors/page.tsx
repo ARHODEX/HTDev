@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { requireAdminPage } from "../../../../components/admin/require-owner";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import { AdminPageHeader,
+  AdminPageContainer,
+} from "../../../../components/admin/control/primitives";
 import { AiStudioCompetitorsPanel } from "../../../../components/admin/ai-studio/ai-studio-competitors-panel";
 
 export default async function AiStudioCompetitorsPage() {
   await requireAdminPage("/admin/ai-studio/competitors");
 
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="هوش رقابتی"
         description="رجیستری رقبا، اسکن عمومی با SSRF، و مقایسهٔ پوشش — بدون متریک ساختگی."
@@ -18,6 +20,6 @@ export default async function AiStudioCompetitorsPage() {
         }
       />
       <AiStudioCompetitorsPanel />
-    </div>
+    </AdminPageContainer>
   );
 }

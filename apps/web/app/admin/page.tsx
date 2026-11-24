@@ -7,6 +7,7 @@ import {
   AdminEmptyState,
   AdminErrorState,
   AdminKpiStat,
+  AdminPageContainer,
   AdminPageHeader,
   AdminSectionHeader,
   AdminSurface,
@@ -45,6 +46,7 @@ export default async function AdminDashboardPage({
   ]);
 
   return (
+    <AdminPageContainer>
     <section className="admin-page dxc-dash-grid" aria-labelledby="admin-dash-heading">
       <AdminPageHeader
         eyebrow="Command Center"
@@ -235,5 +237,6 @@ export default async function AdminDashboardPage({
         </>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

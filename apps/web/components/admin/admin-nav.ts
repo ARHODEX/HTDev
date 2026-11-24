@@ -98,6 +98,31 @@ export const ADMIN_MENU: Array<{ label: string; items: AdminNavItem[] }> = [
         exact: true,
       },
       {
+        href: "/admin/ai-studio/seo-intelligence",
+        label: "هوش سئو",
+        match: "/admin/ai-studio/seo-intelligence",
+      },
+      {
+        href: "/admin/ai-studio/keywords",
+        label: "کلمات کلیدی AI",
+        match: "/admin/ai-studio/keywords",
+      },
+      {
+        href: "/admin/ai-studio/strategy",
+        label: "استراتژی میکرولرنینگ",
+        match: "/admin/ai-studio/strategy",
+      },
+      {
+        href: "/admin/ai-studio/competitors",
+        label: "رقبا (AI Studio)",
+        match: "/admin/ai-studio/competitors",
+      },
+      {
+        href: "/admin/ai-studio/technical-audit",
+        label: "ممیزی فنی سئو",
+        match: "/admin/ai-studio/technical-audit",
+      },
+      {
         href: "/admin/ai-studio/research",
         label: "AI Research Lab",
         match: "/admin/ai-studio/research",

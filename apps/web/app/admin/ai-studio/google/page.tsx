@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { requireAdminPage } from "../../../../components/admin/require-owner";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import { AdminPageHeader,
+  AdminPageContainer,
+} from "../../../../components/admin/control/primitives";
 import { AiStudioGooglePanel } from "../../../../components/admin/ai-studio/ai-studio-google-panel";
 
 export default async function AiStudioGooglePage() {
   await requireAdminPage("/admin/ai-studio/google");
 
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="Google Research"
         description="وضعیت واقعی GSC / Ads / GA4. همگام‌سازی فقط با توکن و ملک تأییدشده."
@@ -18,6 +20,6 @@ export default async function AiStudioGooglePage() {
         }
       />
       <AiStudioGooglePanel />
-    </div>
+    </AdminPageContainer>
   );
 }

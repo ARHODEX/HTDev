@@ -4,6 +4,7 @@ import {
   AdminPageHeader,
   AdminSectionHeader,
   AdminSurface,
+  AdminPageContainer
 } from "../../../../components/admin/control/primitives";
 import { AiStudioArticlePanel } from "../../../../components/admin/ai-studio/ai-studio-article-panel";
 
@@ -11,7 +12,7 @@ export default async function AiStudioArticlesPage() {
   await requireAdminPage("/admin/ai-studio/articles");
 
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="Article Studio"
         description="موضوع → بریف → تأیید انسان → تولید → QA → Draft در Journal. انتشار فقط از Review Studio."
@@ -28,6 +29,6 @@ export default async function AiStudioArticlesPage() {
         />
         <AiStudioArticlePanel />
       </AdminSurface>
-    </div>
+    </AdminPageContainer>
   );
 }

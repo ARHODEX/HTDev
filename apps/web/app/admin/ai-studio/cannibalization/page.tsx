@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { requireAdminPage } from "../../../../components/admin/require-owner";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import { AdminPageHeader,
+  AdminPageContainer,
+} from "../../../../components/admin/control/primitives";
 import { AiStudioCannibalizationPanel } from "../../../../components/admin/ai-studio/ai-studio-cannibalization-panel";
 
 export default async function Page() {
   await requireAdminPage("/admin/ai-studio/cannibalization");
 
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="تداخل کلمات کلیدی"
         description="تشخیص cannibalization بدون تغییر خودکار."
@@ -18,6 +20,6 @@ export default async function Page() {
         }
       />
       <AiStudioCannibalizationPanel />
-    </div>
+    </AdminPageContainer>
   );
 }

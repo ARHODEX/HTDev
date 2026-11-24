@@ -4,13 +4,14 @@ import {
   AdminPageHeader,
   AdminSectionHeader,
   AdminSurface,
+  AdminPageContainer
 } from "../../../../components/admin/control/primitives";
 import { AiStudioPlannerPanel } from "../../../../components/admin/ai-studio/ai-studio-planner-panel";
 
 export default async function AiStudioPlannerPage() {
   await requireAdminPage("/admin/ai-studio/planner");
   return (
-    <div className="admin-stack">
+    <AdminPageContainer>
       <AdminPageHeader
         title="Content Planner"
         description="سه محتوای هفتگی با اولویت سئو — انتشار هرگز خودکار نیست."
@@ -27,6 +28,6 @@ export default async function AiStudioPlannerPage() {
         />
         <AiStudioPlannerPanel />
       </AdminSurface>
-    </div>
+    </AdminPageContainer>
   );
 }
