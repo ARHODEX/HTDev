@@ -5,7 +5,7 @@
 | **Worktree** | `/Users/dn/Desktop/htdev-ai-studio-wave-18-seo-intelligence` |
 | **Branch** | `feat/dxcode-ai-studio-wave-18-seo-intelligence` |
 | **Baseline SHA** | `ab35dfd588c3c67850df2ec8853fdfebb85a3d58` (Wave 17 GO) |
-| **Final commit SHA** | `40b8899d24b24c87a14745ac2c77ad2c786f85ab` |
+| **Final commit SHA** | `40b5205e7a307538c7bc24f8a128ba79eaceb614` (implementation); docs tip is branch HEAD |
 | **Isolated DB** | `zharfa_ai_studio_wave18_test` |
 | **Evidence** | `.local/wave18-evidence.json` (gitignored) |
 | **Push / deploy / Production migrate** | **Not performed** |
