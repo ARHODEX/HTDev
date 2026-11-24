@@ -1283,6 +1283,39 @@
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 0.35rem 0.75rem;
 }
+.disinab-admin-rbac__segment {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--zharfa-action-primary) 30%, transparent);
+  background: rgba(8, 12, 22, 0.45);
+  margin: 0.5rem 0 0.25rem;
+}
+.disinab-admin-rbac__seg-btn {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  padding: 0.4rem 0.85rem;
+  font: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.disinab-admin-rbac__seg-btn.is-active {
+  background: color-mix(in srgb, var(--zharfa-action-primary) 22%, transparent);
+  opacity: 1;
+}
+.disinab-admin-rbac__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.disinab-admin-rbac__matrix {
+  min-width: 0;
+  overflow-x: auto;
+}
 @media (max-width: 900px) {
   .disinab-admin-rbac__split {
     grid-template-columns: 1fr;
@@ -1290,12 +1323,28 @@
   .disinab-admin-rbac__card {
     flex-direction: column;
   }
+  .disinab-admin-rbac__grid {
+    grid-template-columns: 1fr;
+  }
+  .disinab-admin-rbac__perm-scroll {
+    max-height: 280px;
+  }
+}
+@media (max-width: 420px) {
+  .disinab-admin-rbac__segment {
+    width: 100%;
+  }
+  .disinab-admin-rbac__seg-btn {
+    flex: 1;
+    text-align: center;
+  }
 }
 
 /* RBAC read-only controls retain the existing workspace layout. */
 .dxc-permission-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .dxc-permission-fieldset:disabled { opacity: .72; }
 .disinab-admin-rbac__audit { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
-.disinab-admin-rbac__audit li { padding: 10px 0; }
+.disinab-admin-rbac__audit ul { list-style: none; margin: 0; padding: 0; }
+.disinab-admin-rbac__audit li { padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--border, #334) 70%, transparent); }
 .disinab-admin-rbac__permissions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.disinab-admin-rbac__permissions code { padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; }
+.disinab-admin-rbac__permissions code { padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; word-break: break-all; }

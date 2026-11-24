@@ -31,6 +31,7 @@ export type StaffRow = {
     username: string;
     displayName: string;
     role: string;
+    phone?: string | null;
   };
   roles: Array<{ id: string; key: string; nameFa: string }>;
 };

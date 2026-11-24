@@ -206,32 +206,149 @@ export class AdminRolesService {
     });
   }
 
-  /** Idempotent safe template creation; never restores edited grants. */
+  /**
+   * Idempotent system role templates for staging/QA bootstrap.
+   * Existing roles (even if edited) are left untouched — never restores grants.
+   */
   async ensureDefaultTemplates(actor: Actor) {
     this.assertOwner(actor);
     await this.authz.ensurePermissionCatalogSeeded();
+    const templates: Array<{
+      key: string;
+      nameFa: string;
+      description: string;
+      permissionKeys: string[];
+    }> = [
+      {
+        key: "support_readonly",
+        nameFa: "پشتیبانی (فقط‌خواندنی)",
+        description: "مشاهده داشبورد، تیکت، مشتریان و سفارش — بدون پاسخ، مالی، انتشار یا VOD",
+        permissionKeys: [
+          "dashboard.read",
+          "tickets.read",
+          "customers.read",
+          "orders.read",
+          "courses.read",
+          "articles.read",
+        ],
+      },
+      {
+        key: "support_agent",
+        nameFa: "پشتیبان عملیاتی",
+        description: "مشاهده و پاسخ تیکت + مدیریت وضعیت؛ بدون مالی و انتشار",
+        permissionKeys: [
+          "dashboard.read",
+          "tickets.read",
+          "tickets.reply",
+          "tickets.manage",
+          "customers.read",
+          "customers.manage",
+          "orders.read",
+          "courses.read",
+        ],
+      },
+      {
+        key: "content_manager",
+        nameFa: "مدیر محتوا",
+        description: "ویرایش دوره و مقاله؛ انتشار جداگانه؛ بدون مالی و امنیت",
+        permissionKeys: [
+          "dashboard.read",
+          "courses.read",
+          "courses.write",
+          "articles.read",
+          "articles.write",
+          "categories.read",
+          "categories.manage",
+          "topics.read",
+          "topics.manage",
+          "paths.read",
+          "paths.manage",
+          "cms.read",
+          "cms.manage",
+          "seo.read",
+          "uploads.manage",
+        ],
+      },
+      {
+        key: "finance_manager",
+        nameFa: "مدیر مالی",
+        description: "سفارش، تراکنش، بازپرداخت وضعیت، تسویه؛ بدون تنظیمات امنیت",
+        permissionKeys: [
+          "dashboard.read",
+          "orders.read",
+          "orders.update",
+          "orders.refund",
+          "transactions.read",
+          "finance.read",
+          "settlements.read",
+          "settlements.manage",
+          "coupons.read",
+          "payments.read",
+          "instructor_finance.read",
+          "instructor_withdrawals.manage",
+          "analytics.read",
+          "analytics.revenue.read",
+          "customers.read",
+        ],
+      },
+      {
+        key: "video_ops",
+        nameFa: "عملیات ویدیو",
+        description: "VOD و SpotPlayer عملیاتی؛ بدون cutover/rollback/purge و امنیت",
+        permissionKeys: [
+          "dashboard.read",
+          "vod.read",
+          "vod.manage",
+          "vod.retry",
+          "vod.migration.read",
+          "vod.migration.review",
+          "spotplayer.read",
+          "spotplayer.retry",
+          "courses.read",
+          "uploads.manage",
+        ],
+      },
+    ];
+
     return this.mutate(async (tx) => {
-      const existing = await tx.adminRole.findUnique({ where: { key: "support_readonly" } });
-      if (existing) return { ok: true, created: false };
-      const keys = ["dashboard.read", "tickets.read", "customers.read", "orders.read", "courses.read", "articles.read"];
-      const perms = await tx.adminPermission.findMany({ where: { key: { in: keys } } });
-      const role = await tx.adminRole.create({
-        data: {
-          key: "support_readonly",
-          nameFa: "پشتیبانی (فقط‌خواندنی)",
-          description: "مشاهده داشبورد، تیکت، مشتریان و سفارش — بدون پاسخ، مالی، انتشار یا VOD",
-          isSystem: true,
-          updatedById: actor.id,
-          permissions: { create: perms.map((p) => ({ permissionId: p.id })) },
-        },
-      });
-      await this.authz.writeAudit({
-        actorUserId: actor.id,
-        action: "roles.seed",
-        summary: "Created read-only support template",
-        metadata: { roleId: role.id, permissionKeys: keys },
-      }, tx);
-      return { ok: true, created: true };
+      let created = 0;
+      const skipped: string[] = [];
+      for (const tpl of templates) {
+        const existing = await tx.adminRole.findUnique({ where: { key: tpl.key } });
+        if (existing) {
+          skipped.push(tpl.key);
+          continue;
+        }
+        const perms = await tx.adminPermission.findMany({
+          where: { key: { in: tpl.permissionKeys } },
+        });
+        if (perms.length !== tpl.permissionKeys.length) {
+          throw new BadRequestException(
+            `Catalog incomplete for template ${tpl.key}; seed permissions first`,
+          );
+        }
+        const role = await tx.adminRole.create({
+          data: {
+            key: tpl.key,
+            nameFa: tpl.nameFa,
+            description: tpl.description,
+            isSystem: true,
+            updatedById: actor.id,
+            permissions: { create: perms.map((p) => ({ permissionId: p.id })) },
+          },
+        });
+        await this.authz.writeAudit(
+          {
+            actorUserId: actor.id,
+            action: "roles.seed",
+            summary: `Created system template ${tpl.key}`,
+            metadata: { roleId: role.id, permissionKeys: tpl.permissionKeys },
+          },
+          tx,
+        );
+        created += 1;
+      }
+      return { ok: true, created, skipped };
     });
   }
 }

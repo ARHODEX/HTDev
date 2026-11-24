@@ -24,6 +24,7 @@ export default async function AdminRolesPage() {
   return (
     <section className="admin-page" aria-labelledby="admin-roles-heading">
       <AdminPageHeader
+        titleId="admin-roles-heading"
         eyebrow="مدیریت دسترسی"
         title="نقش‌ها و ماتریس مجوز"
         description="ماتریس مجوزها، نقش‌های کارکنان و تاریخچه تغییرات. ایجاد و تغییر نقش‌ها فقط برای مالک مجاز است."

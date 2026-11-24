@@ -6,10 +6,17 @@ import { AdminStaffService } from "./admin-staff.service";
 import { OwnerGuard } from "./owner.guard";
 
 class CreateStaffDto {
+  @ValidateIf((_object, value) => value !== undefined && value !== "")
   @IsString()
   @MinLength(1)
   @MaxLength(100)
-  userId!: string;
+  userId?: string;
+
+  @ValidateIf((_object, value) => value !== undefined && value !== "")
+  @IsString()
+  @MinLength(10)
+  @MaxLength(20)
+  phone?: string;
 
   @IsArray()
   @ArrayUnique()

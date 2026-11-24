@@ -43,18 +43,23 @@ export function AdminPageHeader({
   description,
   meta,
   actions,
+  titleId,
 }: {
   eyebrow?: ReactNode;
   title: string;
   description?: ReactNode;
   meta?: ReactNode;
   actions?: ReactNode;
+  /** Optional id for the H1 when the page section uses aria-labelledby. */
+  titleId?: string;
 }) {
   return (
     <header className="dxc-page-header">
       <div className="dxc-page-header__copy">
         {eyebrow ? <p className="dxc-eyebrow">{eyebrow}</p> : null}
-        <h1 className="dxc-page-title">{title}</h1>
+        <h1 className="dxc-page-title" id={titleId}>
+          {title}
+        </h1>
         {description ? <p className="dxc-page-desc">{description}</p> : null}
         {meta}
       </div>

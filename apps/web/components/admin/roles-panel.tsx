@@ -55,7 +55,7 @@ export function AdminRolesPanel({ initialRoles, catalog }: { initialRoles: RoleR
   }
   return <div className="disinab-admin-rbac disinab-admin-rbac--roles">
     <div className="disinab-admin-rbac__toolbar">
-      {isOwner ? <button type="button" className="dxc-btn" disabled={pending} onClick={() => confirm("افزودن قالب پشتیبانی فقط‌خواندنی", async () => { await authFetch("/api/admin/roles/seed-templates", { method: "POST" }); })}>افزودن قالب پشتیبانی</button> : <p className="dxc-section-desc" role="status">دسترسی مشاهده؛ مدیریت نقش‌ها فقط برای مالک مجاز است.</p>}
+      {isOwner ? <button type="button" className="dxc-btn" disabled={pending} onClick={() => confirm("بذرپاشی قالب‌های سیستمی نقش", async () => { await authFetch("/api/admin/roles/seed-templates", { method: "POST" }); await refresh(); setMessage("قالب‌های سیستمی بررسی شدند؛ نقش‌های موجود دست‌نخورده ماندند."); })}>بذرپاشی قالب‌های نقش</button> : <p className="dxc-section-desc" role="status">دسترسی مشاهده؛ مدیریت نقش‌ها فقط برای مالک مجاز است.</p>}
       {message ? <p className="disinab-admin-rbac__msg" role="status">{message}</p> : null}
     </div>
     <label className="disinab-admin-rbac__label">جست‌وجوی مجوز<input className="disinab-admin-rbac__input" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} /></label>

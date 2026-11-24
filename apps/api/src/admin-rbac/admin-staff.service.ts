@@ -61,7 +61,14 @@ export class AdminStaffService {
       orderBy: { updatedAt: "desc" },
       include: {
         user: {
-          select: { id: true, email: true, username: true, displayName: true, role: true, phone: true },
+          select: {
+            id: true,
+            email: true,
+            username: true,
+            displayName: true,
+            role: true,
+            phone: true,
+          },
         },
         roles: {
           include: { role: { include: { permissions: { include: { permission: true } } } } },
@@ -100,36 +107,71 @@ export class AdminStaffService {
     return rows.map((row) => ({ ...row, metadata: redactAuditMetadata(row.metadata) }));
   }
 
-  async create(actor: Actor, input: { userId: string; roleIds: string[]; notes?: string }) {
+  async create(
+    actor: Actor,
+    input: { userId?: string; phone?: string; roleIds: string[]; notes?: string },
+  ) {
     this.assertOwner(actor);
     const actorSnap = await this.authz.resolveSnapshot(actor);
     const membershipId = await this.mutate(async (tx) => {
-      const user = await tx.user.findUnique({ where: { id: input.userId } });
-      if (!user) throw new NotFoundException("User not found");
+      const user = await this.resolveStaffCandidate(tx, input);
       if (user.role === UserRole.OWNER) {
         throw new BadRequestException("OWNER accounts do not use AdminMembership");
       }
-      const existing = await tx.adminMembership.findUnique({ where: { userId: input.userId } });
+      if (user.role === UserRole.INSTRUCTOR) {
+        // Instructors stay INSTRUCTOR; membership is additive for admin surface only.
+      }
+      const existing = await tx.adminMembership.findUnique({ where: { userId: user.id } });
       if (existing) throw new BadRequestException("Membership already exists; update instead");
       await this.assertRoles(tx, actorSnap, input.roleIds);
       const membership = await tx.adminMembership.create({
         data: {
-          userId: input.userId,
+          userId: user.id,
           status: AdminMembershipStatus.ACTIVE,
           notes: input.notes ?? null,
-          roles: { create: [...new Set(input.roleIds)].map((roleId) => ({ roleId, assignedById: actor.id })) },
+          roles: {
+            create: [...new Set(input.roleIds)].map((roleId) => ({
+              roleId,
+              assignedById: actor.id,
+            })),
+          },
         },
       });
-      await this.authz.writeAudit({
-        actorUserId: actor.id,
-        targetUserId: input.userId,
-        action: "staff.create",
-        summary: "Created admin membership",
-        metadata: { membershipId: membership.id, roleIds: input.roleIds },
-      }, tx);
+      await this.authz.writeAudit(
+        {
+          actorUserId: actor.id,
+          targetUserId: user.id,
+          action: "staff.create",
+          summary: "Created admin membership",
+          metadata: { membershipId: membership.id, roleIds: input.roleIds },
+        },
+        tx,
+      );
       return membership.id;
     });
     return this.getRow(membershipId);
+  }
+
+  private async resolveStaffCandidate(
+    tx: Prisma.TransactionClient,
+    input: { userId?: string; phone?: string },
+  ) {
+    const userId = input.userId?.trim();
+    const phone = input.phone?.trim();
+    if (!userId && !phone) {
+      throw new BadRequestException("Provide userId or phone");
+    }
+    if (userId && phone) {
+      throw new BadRequestException("Provide only one of userId or phone");
+    }
+    if (userId) {
+      const user = await tx.user.findUnique({ where: { id: userId } });
+      if (!user) throw new NotFoundException("User not found");
+      return user;
+    }
+    const user = await tx.user.findFirst({ where: { phone: phone! } });
+    if (!user) throw new NotFoundException("User not found for phone");
+    return user;
   }
 
   async update(

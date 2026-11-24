@@ -21,6 +21,7 @@ export default async function AdminStaffPage() {
   return (
     <section className="admin-page" aria-labelledby="admin-staff-heading">
       <AdminPageHeader
+        titleId="admin-staff-heading"
         eyebrow="مدیریت دسترسی"
         title="مدیریت کارکنان ادمین"
         description="نقش‌های کارکنان و مجوزهای مؤثر آن‌ها را مدیریت کنید. غیرفعال‌سازی از درخواست بعدی اعمال می‌شود."
