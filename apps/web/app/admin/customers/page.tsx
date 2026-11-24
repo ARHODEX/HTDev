@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { CustomersExportButton } from "../../../components/admin/customers-export-button";
 import { Notice } from "@zharfa/ui";
@@ -138,6 +139,7 @@ export default async function AdminCustomersPage({
     sortDir?: string;
   }>;
 }) {
+  await requireAdminPage("/admin/customers");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page || "1") || 1);
   const pageSize = Math.min(100, Math.max(1, Number(sp.pageSize || "20") || 20));

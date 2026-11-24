@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import {
   AdminEmptyState,
@@ -90,6 +91,7 @@ export default async function AdminTopicsPage({
 }: {
   searchParams: Promise<{ q?: string; status?: string; page?: string }>;
 }) {
+  await requireAdminPage("/admin/topics");
   const sp = await searchParams;
   const q = sp.q?.trim() || undefined;
   const status = sp.status?.trim() || undefined;

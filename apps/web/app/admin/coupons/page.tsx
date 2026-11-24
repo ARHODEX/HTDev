@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { Button } from "@zharfa/ui";
 import { AdminListCapNotice } from "../../../components/admin/control/list-cap-notice";
@@ -84,6 +85,7 @@ const columns: DataTableColumn<CouponRow>[] = [
 ];
 
 export default async function AdminCouponsPage() {
+  await requireAdminPage("/admin/coupons");
   const data = await fetchAdminCoupons();
 
   return (

@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { AdminListCapNotice } from "../../../components/admin/control/list-cap-notice";
 import {
@@ -46,6 +47,7 @@ const columns: DataTableColumn<AdminPath>[] = [
 ];
 
 export default async function AdminPathsPage() {
+  await requireAdminPage("/admin/paths");
   const paths = await fetchAdminPaths();
 
   return (

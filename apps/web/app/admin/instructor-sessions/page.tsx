@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import {
   AdminEmptyState,
@@ -113,6 +114,7 @@ export default async function AdminInstructorSessionsPage({
     pageSize?: string;
   }>;
 }) {
+  await requireAdminPage("/admin/instructor-sessions");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page || "1") || 1);
   const pageSize = Math.min(100, Math.max(1, Number(sp.pageSize || "20") || 20));

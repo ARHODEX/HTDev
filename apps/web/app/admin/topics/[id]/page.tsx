@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice } from "@zharfa/ui";
@@ -17,6 +18,7 @@ export default async function AdminTopicEditPage({
 }: {
   params: Params;
 }) {
+  await requireAdminPage("/admin/topics/[id]");
   const { id } = await params;
   const [topic, topics, courses, articles] = await Promise.all([
     fetchAdminTopic(id),

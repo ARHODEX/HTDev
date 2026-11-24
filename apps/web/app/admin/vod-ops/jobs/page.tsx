@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import {
   AdminEmptyState,
@@ -42,6 +43,7 @@ export default async function AdminVodJobsPage({
 }: {
   searchParams: SearchParams;
 }) {
+  await requireAdminPage("/admin/vod-ops/jobs");
   const sp = await searchParams;
   const status = sp.status?.trim() || undefined;
   const page = Math.max(1, Number(sp.page) || 1);

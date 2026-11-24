@@ -1,11 +1,13 @@
 "use client";
 
+import { withAdminPermission } from "./admin/admin-access";
+
 import { useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
 import type { SpotPlayerConfig } from "../lib/spotplayer-shared";
 import { integrationStatusLabel } from "../lib/status-labels";
 
-export function SpotPlayerAdminForm({
+function SpotPlayerAdminFormContent({
   initial,
 }: {
   initial: SpotPlayerConfig;
@@ -168,3 +170,5 @@ export function SpotPlayerAdminForm({
     </div>
   );
 }
+
+export const SpotPlayerAdminForm = withAdminPermission(SpotPlayerAdminFormContent, "spotplayer.manage");

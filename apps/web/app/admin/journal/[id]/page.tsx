@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@zharfa/ui";
@@ -13,6 +14,7 @@ import { loadTopicOptionsForEditors } from "../../../../lib/admin-topic-options"
 type Params = Promise<{ id: string }>;
 
 export default async function EditArticlePage({ params }: { params: Params }) {
+  await requireAdminPage("/admin/journal/[id]");
   const { id } = await params;
   const [article, topicOptions] = await Promise.all([
     fetchAdminArticle(id),

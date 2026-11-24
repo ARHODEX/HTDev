@@ -1,17 +1,20 @@
 "use client";
 
+import { useAdminAccess, withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
 import { authFetch } from "../../lib/api-client";
 import type { AdminCustomerDetail } from "../../lib/admin";
 
-export function CustomerEditorForm({
+function CustomerEditorFormContent({
   customer,
 }: {
   customer: AdminCustomerDetail;
 }) {
   const router = useRouter();
+  const { isOwner } = useAdminAccess();
   const [values, setValues] = useState({
     displayName: customer.displayName,
     username: customer.username,
@@ -49,7 +52,7 @@ export function CustomerEditorForm({
           username: values.username.trim(),
           email: values.email.trim(),
           phone: values.phone.trim() || null,
-          role: values.role,
+          ...(isOwner ? { role: values.role } : {}),
           emailVerified: values.emailVerified,
           phoneVerified: values.phoneVerified,
           telegramHandle: values.telegramHandle.trim() || null,
@@ -131,6 +134,7 @@ export function CustomerEditorForm({
             <span className="z-field__label">نقش</span>
             <select
               className="z-field__control"
+              disabled={!isOwner || customer.role === "OWNER"}
               value={values.role}
               onChange={(e) => patch("role", e.target.value)}
             >
@@ -200,3 +204,5 @@ export function CustomerEditorForm({
     </form>
   );
 }
+
+export const CustomerEditorForm = withAdminPermission(CustomerEditorFormContent, "customers.manage");

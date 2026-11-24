@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import {
   AdminEmptyState,
@@ -164,6 +165,7 @@ const keywordColumns: DataTableColumn<KeywordRow>[] = [
 ];
 
 export default async function AdminJournalAutomationPage() {
+  await requireAdminPage("/admin/journal/automation");
   const [status, keywords] = await Promise.all([
     fetchContentAutomationStatus(),
     fetchContentAutomationKeywords(),

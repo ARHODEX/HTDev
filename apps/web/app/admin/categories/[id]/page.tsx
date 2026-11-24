@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CategoryEditorForm } from "../../../../components/admin/category-editor-form";
@@ -7,6 +8,7 @@ import { fetchAdminCategory } from "../../../../lib/admin";
 type Params = Promise<{ id: string }>;
 
 export default async function EditCategoryPage({ params }: { params: Params }) {
+  await requireAdminPage("/admin/categories/[id]");
   const { id } = await params;
   const category = await fetchAdminCategory(id);
   if (!category) notFound();

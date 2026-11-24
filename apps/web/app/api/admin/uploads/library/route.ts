@@ -1,31 +1,16 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { apiBaseUrl, SESSION_COOKIE_NAME } from "../../../../../lib/auth-constants";
+import { assertAdminBffAccess } from "../../../../../lib/admin-bff-auth";
 import { listUploadedMedia, type MediaKind } from "../../../../../lib/media-storage";
 
 export const runtime = "nodejs";
 
-async function requireOwner() {
-  const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE_NAME)?.value;
-  if (!token) return null;
-  const me = await fetch(`${apiBaseUrl()}/identity/me`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "x-session-token": token,
-    },
-    cache: "no-store",
-  });
-  if (!me.ok) return null;
-  const profile = (await me.json()) as { user?: { role?: string } };
-  if (profile.user?.role !== "OWNER") return null;
-  return token;
-}
-
 export async function GET(request: Request) {
-  const owner = await requireOwner();
-  if (!owner) {
-    return NextResponse.json({ message: "یافت نشد." }, { status: 404 });
+  const access = await assertAdminBffAccess("uploads.manage");
+  if (!access.ok) {
+    return NextResponse.json(
+      { message: access.status === 403 ? "مجوز کافی نیست." : "یافت نشد." },
+      { status: access.status },
+    );
   }
 
   const url = new URL(request.url);

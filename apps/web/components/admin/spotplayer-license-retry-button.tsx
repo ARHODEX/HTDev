@@ -1,9 +1,11 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function SpotPlayerLicenseRetryButton({
+function SpotPlayerLicenseRetryButtonContent({
   licenseId,
   disabled,
 }: {
@@ -60,3 +62,5 @@ export function SpotPlayerLicenseRetryButton({
     </span>
   );
 }
+
+export const SpotPlayerLicenseRetryButton = withAdminPermission(SpotPlayerLicenseRetryButtonContent, "spotplayer.retry");

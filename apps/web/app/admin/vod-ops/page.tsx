@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { Badge, Notice } from "@zharfa/ui";
 import { RealtimeRefresh } from "../../../components/admin/realtime-refresh";
@@ -72,6 +73,7 @@ export default async function AdminVodOpsPage({
 }: {
   searchParams?: Promise<VodOpsSearch>;
 }) {
+  await requireAdminPage("/admin/vod-ops");
   const sp = (await searchParams) ?? {};
   const [overview, events] = await Promise.all([
     fetchAdminVodOpsOverview(),

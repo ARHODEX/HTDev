@@ -1,6 +1,6 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { AccountProfileSettings } from "../../../components/account-profile-settings";
-import { requireOwner } from "../../../components/admin/require-owner";
 import {
   AdminPageHeader,
   AdminSurface,
@@ -8,14 +8,14 @@ import {
 } from "../../../components/admin/control/primitives";
 
 export default async function AdminAccountPage() {
-  const user = await requireOwner();
+  const { user, authz } = await requireAdminPage("/admin/account");
 
   return (
     <section className="admin-page" aria-labelledby="admin-account-heading">
       <AdminPageHeader
-        eyebrow="حساب OWNER · Wave 8"
+        eyebrow="حساب مدیریت"
         title="حساب مدیر"
-        description="هویت OWNER با OTP. مدیریت چند ادمین یا RBAC در این موج اضافه نشده. رمز عبور جداگانه معرفی نمی‌شود."
+        description="ورود با رمز یک‌بارمصرف؛ دسترسی مدیریت بر اساس عضویت فعال و مجوزهای جاری."
         actions={
           <>
             <Link href="/admin/activity" className="dxc-row-actions__btn">
@@ -33,7 +33,7 @@ export default async function AdminAccountPage() {
           <div>
             <dt>نقش</dt>
             <dd>
-              <AdminStatusIndicator status="ok" label="OWNER" />
+              <AdminStatusIndicator status="ok" label={authz?.isOwner ? "OWNER" : "STAFF"} />
             </dd>
           </div>
           <div>

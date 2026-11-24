@@ -167,6 +167,10 @@ model User {
   playbackSessions    PlaybackSession[]
   lessonPlaybackProgress LessonPlaybackProgress[]
   systemConfigUpdates SystemConfigEntry[] @relation("SystemConfigUpdatedBy")
+  adminMembership     AdminMembership?
+  adminRoleUpdates    AdminRole[]         @relation("AdminRoleUpdatedBy")
+  adminAuthzAuditsAsActor  AdminAuthzAudit[] @relation("AdminAuthzAuditActor")
+  adminAuthzAuditsAsTarget AdminAuthzAudit[] @relation("AdminAuthzAuditTarget")
 }
 
 /// Opaque session tokens are stored hashed; raw token only lives in the cookie.
@@ -1788,4 +1792,107 @@ model SystemConfigEntry {
 
   @@index([category])
   @@index([updatedAt])
+}
+
+/// Wave 11 — Admin RBAC (additive). Separate from User.role STUDENT/OWNER/INSTRUCTOR.
+/// OWNER User.role retains full access; STAFF requires active AdminMembership + roles.
+
+enum AdminMembershipStatus {
+  ACTIVE
+  DISABLED
+}
+
+model AdminMembership {
+  id              String                @id @default(cuid())
+  userId          String                @unique
+  status          AdminMembershipStatus @default(ACTIVE)
+  /// Bumped on role/permission/membership changes so sessions re-resolve authz.
+  permissionVersion Int                 @default(1)
+  notes           String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  disabledAt      DateTime?
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roles AdminUserRole[]
+
+  @@index([status])
+}
+
+model AdminRole {
+  id          String   @id @default(cuid())
+  /// Stable machine key, e.g. finance_manager
+  key         String   @unique
+  nameFa      String
+  description String?
+  /// System templates cannot be deleted; permissions still editable by OWNER.
+  isSystem    Boolean  @default(false)
+  archivedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+
+  updatedBy   User?               @relation("AdminRoleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  permissions AdminRolePermission[]
+  members     AdminUserRole[]
+
+  @@index([archivedAt])
+}
+
+model AdminPermission {
+  id          String   @id @default(cuid())
+  /// Stable ID, e.g. orders.refund
+  key         String   @unique
+  domain      String
+  labelFa     String
+  description String?
+  /// If true, only OWNER may grant this permission to roles (v1).
+  ownerGrantOnly Boolean @default(false)
+  createdAt   DateTime @default(now())
+
+  roles AdminRolePermission[]
+
+  @@index([domain])
+}
+
+model AdminRolePermission {
+  roleId       String
+  permissionId String
+  createdAt    DateTime @default(now())
+
+  role       AdminRole       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission AdminPermission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model AdminUserRole {
+  membershipId String
+  roleId       String
+  assignedAt   DateTime @default(now())
+  assignedById String?
+
+  membership AdminMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  role       AdminRole       @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([membershipId, roleId])
+  @@index([roleId])
+}
+
+model AdminAuthzAudit {
+  id           String   @id @default(cuid())
+  actorUserId  String?
+  targetUserId String?
+  action       String
+  summary      String
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  actor  User? @relation("AdminAuthzAuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  target User? @relation("AdminAuthzAuditTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([targetUserId, createdAt])
 }

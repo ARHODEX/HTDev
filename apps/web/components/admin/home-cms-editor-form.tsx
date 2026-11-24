@@ -1,5 +1,7 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
@@ -19,7 +21,7 @@ export type HomeCmsInitial = {
   announcementCtaLabel: string;
 };
 
-export function HomeCmsEditorForm({ initial }: { initial: HomeCmsInitial }) {
+function HomeCmsEditorFormContent({ initial }: { initial: HomeCmsInitial }) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -183,3 +185,5 @@ export function HomeCmsEditorForm({ initial }: { initial: HomeCmsInitial }) {
     </form>
   );
 }
+
+export const HomeCmsEditorForm = withAdminPermission(HomeCmsEditorFormContent, "cms.manage");

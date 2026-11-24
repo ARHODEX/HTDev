@@ -1,11 +1,13 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useState } from "react";
 import { Button, Notice } from "@zharfa/ui";
 import type { AdminGateway } from "../../lib/admin";
 import { providerLabel } from "../../lib/commerce-shared";
 
-export function PaymentGatewayAdminForm({
+function PaymentGatewayAdminFormContent({
   gateways,
 }: {
   gateways: AdminGateway[];
@@ -153,3 +155,5 @@ export function PaymentGatewayAdminForm({
     </div>
   );
 }
+
+export const PaymentGatewayAdminForm = withAdminPermission(PaymentGatewayAdminFormContent, "payments.settings.manage");

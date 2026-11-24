@@ -1,5 +1,6 @@
 import { Controller, Get, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { OwnerGuard } from "../../commerce/roles.guard";
+import { RequireAdminPermissions } from "../../admin-rbac/admin-permissions.decorator";
 import type { InstructorAuthedRequest } from "../../instructor/instructor.guard";
 import { InstructorGuard } from "../../instructor/instructor.guard";
 import { VideoProcessingService } from "./video-processing.service";
@@ -46,11 +47,13 @@ export class VideoProcessingController {
 
   @Post("admin/video-assets/:assetId/process")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("vod.retry", "vod.manage")
   enqueueAdmin(@Param("assetId") assetId: string) {
     return this.processing.enqueueForOwner(assetId);
   }
 
   @Get("admin/video-jobs/:jobId")
+  @RequireAdminPermissions("vod.read")
   @UseGuards(OwnerGuard)
   getAdmin(@Param("jobId") jobId: string) {
     return this.processing.getJobForOwner(jobId);
@@ -58,6 +61,7 @@ export class VideoProcessingController {
 
   @Post("admin/video-jobs/:jobId/cancel")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("vod.manage")
   cancelAdmin(@Param("jobId") jobId: string) {
     return this.processing.cancelForOwner(jobId);
   }

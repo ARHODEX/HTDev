@@ -29,7 +29,7 @@ async function adminFetch<T>(
 export type AnalyticsDashboard = {
   range: { from: string; to: string };
   summary: {
-    revenueToman: number;
+    revenueToman: number | null;
     paidOrders: number;
     newUsers: number;
     publishedCourses: number;
@@ -55,7 +55,7 @@ export type CoursePerformanceReport = {
     courseCount: number;
     paidOrders: number;
     uniqueBuyers: number;
-    revenueToman: number;
+    revenueToman: number | null;
     enrollments: number;
   };
   items: Array<{
@@ -65,7 +65,7 @@ export type CoursePerformanceReport = {
     publicationStatus: string;
     paidOrders: number;
     uniqueBuyers: number;
-    revenueToman: number;
+    revenueToman: number | null;
     enrollments: number;
   }>;
   recentPurchases: Array<{
@@ -1213,7 +1213,8 @@ export async function fetchAdminActivity(params?: {
   );
 }
 
-export function formatTomanFa(n: number): string {
+export function formatTomanFa(n: number | null | undefined): string {
+  if (n == null) return "دسترسی محدود";
   if (!n) return "۰ هزارتومن";
   const asNumber = Math.round(n);
   if (asNumber >= 1_000_000) {
@@ -1241,14 +1242,14 @@ export function formatDateFa(iso: string): string {
 export type AdminInstructorOption = {
   id: string;
   publicName: string;
-  commissionBps: number;
+  commissionBps: number | null;
 };
 
 export type AdminInstructorListItem = {
   id: string;
   publicName: string;
   status: string;
-  commissionBps: number;
+  commissionBps: number | null;
   publicProfileVisible: boolean;
   createdAt: string;
   pendingReviewCount?: number;

@@ -1,5 +1,7 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useRef, useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
@@ -33,7 +35,7 @@ const EMPTY: PathStepEditorInitial = {
   courseId: "",
 };
 
-export function PathStepEditorForm({
+function PathStepEditorFormContent({
   pathId,
   stepId,
   initial,
@@ -345,3 +347,5 @@ function CourseOptionContent({
     </>
   );
 }
+
+export const PathStepEditorForm = withAdminPermission(PathStepEditorFormContent, "paths.manage");

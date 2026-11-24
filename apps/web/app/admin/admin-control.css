@@ -1182,3 +1182,120 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Wave 11 — Staff / Roles RBAC surfaces */
+.disinab-admin-rbac {
+  display: grid;
+  gap: 1.25rem;
+}
+.disinab-admin-rbac__form,
+.disinab-admin-rbac__card {
+  border: 1px solid color-mix(in srgb, var(--zharfa-action-primary) 28%, transparent);
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--zharfa-action-primary) 14%, transparent), transparent 55%),
+    color-mix(in srgb, var(--zharfa-surface-elevated, #121826) 92%, #0b1220);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+}
+.disinab-admin-rbac__label {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+}
+.disinab-admin-rbac__input {
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--zharfa-action-primary) 35%, transparent);
+  background: rgba(8, 12, 22, 0.65);
+  color: inherit;
+  padding: 0.55rem 0.75rem;
+}
+.disinab-admin-rbac__check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 0.35rem 0;
+  font-size: 0.86rem;
+}
+.disinab-admin-rbac__check code {
+  display: block;
+  opacity: 0.7;
+  font-size: 0.75rem;
+}
+.disinab-admin-rbac__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.disinab-admin-rbac__card {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.disinab-admin-rbac__msg {
+  margin: 0.75rem 0 0;
+  color: color-mix(in srgb, var(--zharfa-action-primary) 80%, white);
+}
+.disinab-admin-rbac__split {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) 1fr;
+  gap: 1rem;
+}
+.disinab-admin-rbac__side {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.disinab-admin-rbac__role-btn {
+  width: 100%;
+  text-align: right;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  padding: 0.55rem 0.7rem;
+  display: grid;
+  gap: 0.15rem;
+  cursor: pointer;
+}
+.disinab-admin-rbac__role-btn span {
+  opacity: 0.65;
+  font-size: 0.75rem;
+}
+.disinab-admin-rbac__role-btn.is-active {
+  border-color: color-mix(in srgb, var(--zharfa-action-primary) 45%, transparent);
+  background: color-mix(in srgb, var(--zharfa-action-primary) 12%, transparent);
+}
+.disinab-admin-rbac__perm-scroll {
+  max-height: 220px;
+  overflow: auto;
+  margin: 0.5rem 0;
+}
+.disinab-admin-rbac__domain {
+  margin-top: 1rem;
+}
+.disinab-admin-rbac__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.35rem 0.75rem;
+}
+@media (max-width: 900px) {
+  .disinab-admin-rbac__split {
+    grid-template-columns: 1fr;
+  }
+  .disinab-admin-rbac__card {
+    flex-direction: column;
+  }
+}
+
+/* RBAC read-only controls retain the existing workspace layout. */
+.dxc-permission-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.dxc-permission-fieldset:disabled { opacity: .72; }
+.disinab-admin-rbac__audit { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+.disinab-admin-rbac__audit li { padding: 10px 0; }
+.disinab-admin-rbac__permissions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.disinab-admin-rbac__permissions code { padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; }

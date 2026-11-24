@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminAccess } from "./admin-access";
+
 import { useState } from "react";
 
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -25,6 +27,7 @@ export function AssetImageField({
   className?: string;
   onChange: (next: string) => void;
 }) {
+  const { can } = useAdminAccess();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -78,8 +81,9 @@ export function AssetImageField({
         </span>
         <input
           type="file"
+          aria-disabled={!can("uploads.manage")}
           accept={ACCEPT}
-          disabled={disabled || busy}
+          disabled={disabled || busy || !can("uploads.manage")}
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = "";

@@ -15,6 +15,7 @@ import type { Response } from "express";
 import { TicketStatus, UserRole } from "@zharfa/database";
 import { AuthGuard, type AuthedRequest } from "../identity/auth.guard";
 import { OwnerGuard } from "../commerce/roles.guard";
+import { RequireAdminPermissions } from "../admin-rbac/admin-permissions.decorator";
 import {
   CreateTicketDto,
   ReplyTicketDto,
@@ -52,6 +53,7 @@ export class TicketsController {
   /** Static admin paths before :id to avoid param capture. */
   @Get("admin")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("tickets.read")
   async adminList(
     @Query("status") status?: string,
     @Query("q") q?: string,
@@ -70,12 +72,14 @@ export class TicketsController {
 
   @Get("admin/:id")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("tickets.read")
   async adminGet(@Param("id") id: string) {
     return this.tickets.adminGet(id);
   }
 
   @Post("admin/:id/reply")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("tickets.reply")
   async adminReply(
     @Req() req: AuthedRequest,
     @Param("id") id: string,
@@ -89,6 +93,7 @@ export class TicketsController {
 
   @Patch("admin/:id/status")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("tickets.manage")
   async adminTransition(
     @Req() req: AuthedRequest,
     @Param("id") id: string,

@@ -20,6 +20,7 @@ import {
   MinLength,
 } from "class-validator";
 import { OwnerGuard } from "../commerce/roles.guard";
+import { RequireAdminPermissions } from "../admin-rbac/admin-permissions.decorator";
 import type { AuthedRequest } from "../identity/auth.guard";
 import type { InstructorAuthedRequest } from "./instructor.guard";
 import { InstructorGuard } from "./instructor.guard";
@@ -147,6 +148,7 @@ export class InstructorContentController {
 
   @Get("admin/instructor-sessions")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("instructor_sessions.read")
   queue(
     @Query("q") q?: string,
     @Query("status") status?: string,
@@ -163,18 +165,21 @@ export class InstructorContentController {
 
   @Get("admin/instructor-sessions/:id")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("instructor_sessions.read")
   reviewItem(@Param("id") id: string) {
     return this.content.getReviewItem(id);
   }
 
   @Post("admin/instructor-sessions/:id/claim")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("instructor_sessions.review")
   claim(@Req() req: AuthedRequest, @Param("id") id: string) {
     return this.content.claimForReview(req.user!.id, id);
   }
 
   @Post("admin/instructor-sessions/:id/review")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("instructor_sessions.review")
   review(
     @Req() req: AuthedRequest,
     @Param("id") id: string,

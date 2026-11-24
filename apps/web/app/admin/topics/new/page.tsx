@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { Notice } from "@zharfa/ui";
 import { TopicEditorForm } from "../../../../components/admin/topic-editor-form";
@@ -9,6 +10,7 @@ import {
 } from "../../../../lib/admin";
 
 export default async function AdminNewTopicPage() {
+  await requireAdminPage("/admin/topics/new");
   const [topics, courses, articles] = await Promise.all([
     fetchAdminTopicOptions(),
     fetchAdminCourseOptions(),

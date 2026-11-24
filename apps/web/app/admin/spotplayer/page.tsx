@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { SpotPlayerAdminForm } from "../../../components/spotplayer-admin-form";
 import { SpotPlayerLicenseRetryButton } from "../../../components/admin/spotplayer-license-retry-button";
@@ -72,6 +73,7 @@ export default async function AdminSpotPlayerPage({
 }: {
   searchParams: SearchParams;
 }) {
+  await requireAdminPage("/admin/spotplayer");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const status = sp.status?.trim() || undefined;

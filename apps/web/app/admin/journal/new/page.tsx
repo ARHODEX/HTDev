@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import {
   AdminWorkspaceTabs,
@@ -8,6 +9,7 @@ import { AdminPageHeader } from "../../../../components/admin/control/primitives
 import { loadTopicOptionsForEditors } from "../../../../lib/admin-topic-options";
 
 export default async function NewArticlePage() {
+  await requireAdminPage("/admin/journal/new");
   const topicOptions = await loadTopicOptionsForEditors();
   return (
     <section className="admin-page admin-course-editor-page admin-article-editor-page">

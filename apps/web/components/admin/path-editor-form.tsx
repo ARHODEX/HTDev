@@ -1,5 +1,7 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { FormEvent, useState, type ReactNode } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
@@ -64,7 +66,7 @@ function SectionPlate({
   );
 }
 
-export function PathEditorForm({
+function PathEditorFormContent({
   pathId,
   initial,
 }: {
@@ -305,3 +307,5 @@ export function PathEditorForm({
     </form>
   );
 }
+
+export const PathEditorForm = withAdminPermission(PathEditorFormContent, "paths.manage");

@@ -1,5 +1,7 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Field, Notice } from "@zharfa/ui";
@@ -11,7 +13,7 @@ type Module = AdminCourseDraft["modules"][number];
 
 const MAX_VIDEO_BYTES = 150 * 1024 * 1024;
 
-export function CurriculumEditor({ course }: { course: AdminCourseDraft }) {
+function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -445,3 +447,5 @@ function lessonPayload(data: FormData, moduleId: string) {
     videoAsset: String(data.get("videoAsset") || "").trim(),
   };
 }
+
+export const CurriculumEditor = withAdminPermission(CurriculumEditorContent, "courses.write");

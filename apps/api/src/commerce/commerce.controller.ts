@@ -18,6 +18,7 @@ import { CommerceService } from "./commerce.service";
 import { StartCheckoutDto, ValidateCouponDto } from "./dto/checkout.dto";
 import { UpdateGatewaySettingDto } from "./dto/gateway-settings.dto";
 import { OwnerGuard } from "./roles.guard";
+import { RequireAdminPermissions } from "../admin-rbac/admin-permissions.decorator";
 
 @Controller("commerce")
 export class CommerceController {
@@ -63,12 +64,14 @@ export class CommerceController {
 
   @Get("admin/gateways")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("payments.read", "payments.settings.manage")
   async listGateways() {
     return this.commerce.listGatewaySettings();
   }
 
   @Patch("admin/gateways")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("payments.settings.manage")
   async updateGateway(@Body() body: UpdateGatewaySettingDto) {
     return this.commerce.updateGatewaySetting(body);
   }

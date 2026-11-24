@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -215,7 +216,7 @@ export class AdminService {
         ? (dto.showInstructor ?? false)
         : (existing?.showInstructor ?? false),
       categoryId: dto.categoryId || null,
-      publicationStatus: dto.publicationStatus,
+      publicationStatus: dto.publicationStatus ?? existing?.publicationStatus ?? CoursePublicationStatus.DRAFT,
       offerKind: dto.offerKind,
       priceToman: new Prisma.Decimal(dto.priceToman),
       compareAtToman:
@@ -245,7 +246,7 @@ export class AdminService {
         ? (dto.noIndex ?? false)
         : (existing?.noIndex ?? false),
       publishedAt:
-        dto.publicationStatus === CoursePublicationStatus.PUBLISHED
+        (dto.publicationStatus ?? existing?.publicationStatus) === CoursePublicationStatus.PUBLISHED
           ? (existing?.publishedAt ?? new Date())
           : null,
     };
@@ -1809,8 +1810,6 @@ export class AdminService {
             attemptCount: true,
             lastAttemptAt: true,
             provisionedAt: true,
-            licenseKey: true,
-            licenseUrl: true,
             spotPlayerLicenseId: true,
             accessSource: true,
             localRevokedAt: true,
@@ -1926,11 +1925,9 @@ export class AdminService {
         attemptCount: lic.attemptCount,
         lastAttemptAt: lic.lastAttemptAt?.toISOString() ?? null,
         provisionedAt: lic.provisionedAt?.toISOString() ?? null,
-        /** Full key only when SUCCEEDED — never invent. */
-        licenseKey:
-          lic.status === "SUCCEEDED" && lic.licenseKey ? lic.licenseKey : null,
-        licenseUrl:
-          lic.status === "SUCCEEDED" && lic.licenseUrl ? lic.licenseUrl : null,
+        // License bearer credentials belong only in the student's access response.
+        licenseKey: null,
+        licenseUrl: null,
         spotPlayerLicenseId:
           lic.status === "SUCCEEDED" ? lic.spotPlayerLicenseId : null,
         accessSource: lic.accessSource,
@@ -2622,6 +2619,25 @@ export class AdminService {
   ) {
     const existing = await this.prisma.user.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("کاربر یافت نشد.");
+
+    const actor = await this.prisma.user.findUniqueOrThrow({
+      where: { id: actorId }, select: { role: true },
+    });
+    // Customer administration cannot be an alternate role-assignment or OTP takeover path.
+    if (existing.role === UserRole.OWNER && dto.role !== undefined && dto.role !== UserRole.OWNER) {
+      throw new ForbiddenException({ code: "PROTECTED_OWNER", message: "حساب مالک قابل تنزل نیست." });
+    }
+    if (actor.role !== UserRole.OWNER) {
+      const membership = await this.prisma.adminMembership.findUnique({
+        where: { userId: id }, select: { id: true },
+      });
+      if (existing.role === UserRole.OWNER || membership) {
+        throw new ForbiddenException({ code: "PROTECTED_ADMIN", message: "ویرایش حساب مدیریتی فقط برای مالک مجاز است." });
+      }
+      if (dto.role !== undefined && dto.role !== existing.role) {
+        throw new ForbiddenException({ code: "OWNER_ONLY", message: "تغییر نقش هویتی فقط برای مالک مجاز است." });
+      }
+    }
 
     const data: Prisma.UserUpdateInput = {};
 

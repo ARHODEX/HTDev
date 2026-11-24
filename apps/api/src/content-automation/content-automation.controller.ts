@@ -4,11 +4,15 @@ import {
   Get,
   Headers,
   Post,
+  Req,
   UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
 import { IsBoolean, IsInt, IsOptional, Max, Min } from "class-validator";
 import { OwnerGuard } from "../commerce/roles.guard";
+import { RequireAdminPermissions } from "../admin-rbac/admin-permissions.decorator";
+import { AdminAuthorizationService } from "../admin-rbac/admin-authorization.service";
+import type { AuthedRequest } from "../identity/auth.guard";
 import { ContentAutomationService } from "./content-automation.service";
 
 class RunNowDto {
@@ -25,15 +29,20 @@ class RunNowDto {
 
 @Controller()
 export class ContentAutomationController {
-  constructor(private readonly content: ContentAutomationService) {}
+  constructor(
+    private readonly content: ContentAutomationService,
+    private readonly authz: AdminAuthorizationService,
+  ) {}
 
   @Get("admin/content-automation/status")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("automation.read")
   status(): Promise<Record<string, unknown>> {
     return this.content.status();
   }
 
   @Get("admin/content-automation/keywords")
+  @RequireAdminPermissions("automation.read")
   @UseGuards(OwnerGuard)
   keywords(): Promise<unknown[]> {
     return this.content.listKeywords();
@@ -41,11 +50,14 @@ export class ContentAutomationController {
 
   @Post("admin/content-automation/run")
   @UseGuards(OwnerGuard)
-  async run(@Body() body: RunNowDto): Promise<Record<string, unknown>> {
+  @RequireAdminPermissions("automation.run")
+  async run(@Body() body: RunNowDto, @Req() req: AuthedRequest): Promise<Record<string, unknown>> {
+    const { autoPublish } = await this.content.resolveConfig();
+    if (autoPublish) await this.authz.assertPermission(req.user!, "articles.publish");
     if (body.enqueue) {
-      return this.content.enqueueNow(body.limit);
+      return this.content.enqueueNow(body.limit, autoPublish);
     }
-    return this.content.runWeeklyBatch({ limit: body.limit });
+    return this.content.runWeeklyBatch({ limit: body.limit, autoPublish });
   }
 
   /**

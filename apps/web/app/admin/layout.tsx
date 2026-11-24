@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AdminShell } from "../../components/admin/admin-shell";
-import { requireOwner } from "../../components/admin/require-owner";
+import { requireAdmin } from "../../components/admin/require-owner";
 import { fetchAdminNavBadges } from "../../lib/admin";
 import { fetchAdminOperationalSignals } from "../../components/admin/control/signals";
 import { privateMetadata } from "../../lib/seo";
@@ -13,10 +13,10 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await requireOwner();
+  const { user, authz } = await requireAdmin();
   const [badges, signals] = await Promise.all([
     fetchAdminNavBadges(),
-    fetchAdminOperationalSignals(),
+    fetchAdminOperationalSignals(authz?.permissions ?? [], Boolean(authz?.isOwner)),
   ]);
 
   return (
@@ -27,6 +27,8 @@ export default async function AdminLayout({
             displayName={user.displayName}
             badges={badges}
             signals={signals}
+            permissions={authz?.permissions ?? []}
+            isOwner={Boolean(authz?.isOwner || user.role === "OWNER")}
           >
             {children}
           </AdminShell>

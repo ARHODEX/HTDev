@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { Notice } from "@zharfa/ui";
 import { InstructorSessionReviewStudio } from "../../../../components/admin/instructor-session-review-studio";
@@ -27,6 +28,7 @@ export default async function AdminInstructorSessionStudioPage({
 }: {
   params: Params;
 }) {
+  await requireAdminPage("/admin/instructor-sessions/[id]");
   const { id } = await params;
   const item = await fetchInstructorSessionReviewItem(id);
 

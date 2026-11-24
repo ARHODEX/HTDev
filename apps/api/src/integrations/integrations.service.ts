@@ -8,6 +8,7 @@ import {
   IntegrationProvider,
   type Prisma,
 } from "@zharfa/database";
+import { redactAuditMetadata } from "../admin/audit-redact";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   decryptSecret,
@@ -209,7 +210,7 @@ export class IntegrationsService {
       provider,
       credentialsStatus: status,
       secretMasked,
-      config: (row?.configJson as Record<string, unknown> | null) ?? null,
+      config: redactAuditMetadata(row?.configJson),
       connectedAt: row?.connectedAt?.toISOString() ?? null,
       lastTestedAt: row?.lastTestedAt?.toISOString() ?? null,
       lastError: row?.lastError ?? null,

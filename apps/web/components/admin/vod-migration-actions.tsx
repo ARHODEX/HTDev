@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminAccess } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -13,6 +15,7 @@ export function VodMigrationCutoverButton({
   disabled?: boolean;
 }) {
   const router = useRouter();
+  const { can } = useAdminAccess();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,7 +59,7 @@ export function VodMigrationCutoverButton({
       <button
         type="button"
         className="dxc-row-actions__btn"
-        disabled={disabled || busy || !videoAssetId}
+        disabled={disabled || busy || !videoAssetId || !can("vod.migration.cutover")}
         onClick={() => void run()}
       >
         {busy ? "…" : "Cutover"}
@@ -74,6 +77,7 @@ export function VodMigrationRollbackButton({
   disabled?: boolean;
 }) {
   const router = useRouter();
+  const { can } = useAdminAccess();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -117,7 +121,7 @@ export function VodMigrationRollbackButton({
       <button
         type="button"
         className="dxc-row-actions__btn"
-        disabled={disabled || busy}
+        disabled={disabled || busy || !can("vod.migration.rollback")}
         onClick={() => void run()}
       >
         {busy ? "…" : "Rollback"}

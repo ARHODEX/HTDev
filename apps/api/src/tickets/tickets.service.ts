@@ -15,6 +15,7 @@ import {
   UserRole,
   type User,
 } from "@zharfa/database";
+import { AdminAuthorizationService } from "../admin-rbac/admin-authorization.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { ticketStatusLabelFa } from "../notifications/templates";
@@ -62,6 +63,7 @@ export class TicketsService {
     @Optional()
     @Inject(forwardRef(() => NotificationsService))
     private readonly notifications?: NotificationsService,
+    @Optional() private readonly authz?: AdminAuthorizationService,
   ) {}
 
   async create(user: User, dto: CreateTicketDto) {
@@ -445,7 +447,8 @@ export class TicketsService {
     to: TicketStatus,
   ) {
     const ticket = await this.requireTicket(ticketId);
-    const isOwner = actor.role === UserRole.OWNER;
+    const isOwner = actor.role === UserRole.OWNER ||
+      (await this.authz?.hasPermission(actor, "tickets.manage")) === true;
     const isOwnerOfTicket = ticket.userId === actor.id;
 
     if (!isOwner) {
@@ -494,7 +497,8 @@ export class TicketsService {
     });
     if (!attachment) throw new NotFoundException("پیوست یافت نشد.");
 
-    const isOwner = actor.role === UserRole.OWNER;
+    const isOwner = actor.role === UserRole.OWNER ||
+      (await this.authz?.hasPermission(actor, "tickets.read")) === true;
     if (!isOwner && attachment.ticket.userId !== actor.id) {
       throw new ForbiddenException("دسترسی به این پیوست ندارید.");
     }

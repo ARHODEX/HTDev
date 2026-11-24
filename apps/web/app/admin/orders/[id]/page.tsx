@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Notice } from "@zharfa/ui";
@@ -54,6 +55,7 @@ export default async function AdminOrderDetailPage({
 }: {
   params: Params;
 }) {
+  await requireAdminPage("/admin/orders/[id]");
   const { id } = await params;
   const order = await fetchAdminOrder(id);
   if (!order) notFound();

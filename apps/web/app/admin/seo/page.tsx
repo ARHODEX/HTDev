@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import {
@@ -45,6 +46,7 @@ type AuditRow = {
 };
 
 export default async function SeoCenterPage() {
+  await requireAdminPage("/admin/seo");
   const [overview, audit, ai, security, google] = await Promise.all([
     adminGet<{
       courses: number;

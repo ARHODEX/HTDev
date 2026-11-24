@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { InstructorCreateForm } from "../../../components/admin/instructor-create-form";
 import {
@@ -73,7 +74,7 @@ const columns: DataTableColumn<AdminInstructorListItem>[] = [
     id: "commission",
     header: "کمیسیون",
     cell: (row) => (
-      <span dir="ltr">{(row.commissionBps / 100).toFixed(2)}%</span>
+      <span dir="ltr">{row.commissionBps == null ? "دسترسی محدود" : `${(row.commissionBps / 100).toFixed(2)}%`}</span>
     ),
   },
   {
@@ -143,6 +144,7 @@ export default async function AdminInstructorsPage({
     sortDir?: string;
   }>;
 }) {
+  await requireAdminPage("/admin/instructors");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page || "1") || 1);
   const pageSize = Math.min(100, Math.max(1, Number(sp.pageSize || "20") || 20));

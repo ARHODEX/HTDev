@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { VodAssetProcessButton } from "../../../../components/admin/vod-asset-process-button";
 import {
@@ -57,6 +58,7 @@ export default async function AdminVodAssetsPage({
 }: {
   searchParams: SearchParams;
 }) {
+  await requireAdminPage("/admin/vod-ops/assets");
   const sp = await searchParams;
   const q = sp.q?.trim() || undefined;
   const status = sp.status?.trim() || undefined;

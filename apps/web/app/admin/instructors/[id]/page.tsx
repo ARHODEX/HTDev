@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { Notice } from "@zharfa/ui";
 import {
@@ -23,6 +24,7 @@ export default async function AdminInstructorDetailPage({
 }: {
   params: Params;
 }) {
+  await requireAdminPage("/admin/instructors/[id]");
   const { id } = await params;
   const profile = (await fetchAdminInstructor(id)) as {
     id: string;
@@ -149,7 +151,7 @@ export default async function AdminInstructorDetailPage({
               </div>
               <div>
                 <dt>کمیسیون</dt>
-                <dd dir="ltr">{(profile.commissionBps / 100).toFixed(2)}%</dd>
+                <dd dir="ltr">{profile.commissionBps == null ? "دسترسی محدود" : `${(profile.commissionBps / 100).toFixed(2)}%`}</dd>
               </div>
               <div>
                 <dt>نمایش عمومی</dt>

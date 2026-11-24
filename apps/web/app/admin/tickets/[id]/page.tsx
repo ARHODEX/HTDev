@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice } from "@zharfa/ui";
@@ -28,6 +29,7 @@ export default async function AdminTicketWorkspacePage({
 }: {
   params: Params;
 }) {
+  await requireAdminPage("/admin/tickets/[id]");
   const { id } = await params;
   const ticket = await fetchAdminTicket(id);
   if (!ticket) notFound();

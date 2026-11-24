@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminAccess } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -11,6 +13,7 @@ export function VodAssetProcessButton({
   disabled?: boolean;
 }) {
   const router = useRouter();
+  const { can } = useAdminAccess();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

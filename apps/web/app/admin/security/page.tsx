@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import {
   AdminEmptyState,
@@ -32,6 +33,7 @@ type SecurityEvent = {
 };
 
 export default async function AdminSecurityPage() {
+  await requireAdminPage("/admin/security");
   const data = await fetchAdminSecurity();
 
   const columns: DataTableColumn<SecurityEvent>[] = [

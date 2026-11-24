@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { Badge, Notice } from "@zharfa/ui";
 import { CourseEditorForm } from "../../../../components/admin/course-editor-form";
@@ -38,6 +39,7 @@ function playbackPolicyLabel(offerKind: string) {
 }
 
 export default async function EditCoursePage({ params }: { params: Params }) {
+  await requireAdminPage("/admin/courses/[id]");
   const { id } = await params;
   const [course, categories, topicOptions, instructorOptions] =
     await Promise.all([

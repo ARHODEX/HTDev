@@ -1,11 +1,13 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Notice } from "@zharfa/ui";
 import { authFetch } from "../../lib/api-client";
 
-export function InstructorSessionReviewActions({
+function InstructorSessionReviewActionsContent({
   lessonId,
 }: {
   lessonId: string;
@@ -50,3 +52,5 @@ export function InstructorSessionReviewActions({
     </div>
   );
 }
+
+export const InstructorSessionReviewActions = withAdminPermission(InstructorSessionReviewActionsContent, "instructor_sessions.review");

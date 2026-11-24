@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { CourseEditorForm } from "../../../../components/admin/course-editor-form";
 import { AdminPageHeader } from "../../../../components/admin/control/primitives";
@@ -8,6 +9,7 @@ import {
 import { loadTopicOptionsForEditors } from "../../../../lib/admin-topic-options";
 
 export default async function NewCoursePage() {
+  await requireAdminPage("/admin/courses/new");
   const [categories, topicOptions, instructorOptions] = await Promise.all([
     fetchAdminCategories(),
     loadTopicOptionsForEditors(),

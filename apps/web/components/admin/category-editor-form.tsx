@@ -1,11 +1,13 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
 import { authFetch } from "../../lib/api-client";
 
-export function CategoryEditorForm({
+function CategoryEditorFormContent({
   categoryId,
   initial,
 }: {
@@ -129,3 +131,5 @@ export function CategoryEditorForm({
     </form>
   );
 }
+
+export const CategoryEditorForm = withAdminPermission(CategoryEditorFormContent, "categories.manage");

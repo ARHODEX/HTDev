@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../../../components/admin/require-owner";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice } from "@zharfa/ui";
@@ -11,6 +12,7 @@ import {
 type Params = Promise<{ pathId: string }>;
 
 export default async function NewPathStepPage({ params }: { params: Params }) {
+  await requireAdminPage("/admin/paths/[pathId]/steps/new");
   const { pathId } = await params;
   const [path, courseOptions] = await Promise.all([
     fetchAdminPath(pathId),

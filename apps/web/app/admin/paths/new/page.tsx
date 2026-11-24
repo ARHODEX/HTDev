@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import {
   AdminWorkspaceTabs,
@@ -6,7 +7,8 @@ import {
 import { PathEditorForm } from "../../../../components/admin/path-editor-form";
 import { AdminPageHeader } from "../../../../components/admin/control/primitives";
 
-export default function NewPathPage() {
+export default async function NewPathPage() {
+  await requireAdminPage("/admin/paths/new");
   return (
     <section className="admin-page admin-course-editor-page admin-path-editor-page">
       <AdminPageHeader

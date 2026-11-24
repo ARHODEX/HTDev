@@ -8,6 +8,7 @@ import { SpotPlayerModule } from "./spotplayer/spotplayer.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { TicketsModule } from "./tickets/tickets.module";
 import { AdminModule } from "./admin/admin.module";
+import { AdminRbacModule } from "./admin-rbac/admin-rbac.module";
 import { InstructorModule } from "./instructor/instructor.module";
 import { IntegrationsModule } from "./integrations/integrations.module";
 import { SeoModule } from "./seo/seo.module";
@@ -26,6 +27,7 @@ import { EntitlementModule } from "./entitlement/entitlement.module";
     EntitlementModule,
     ObjectStorageModule,
     IdentityModule,
+    AdminRbacModule,
     CatalogModule,
     CommerceModule,
     SpotPlayerModule,

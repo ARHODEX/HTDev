@@ -1,3 +1,5 @@
+import { InstructorWithdrawalActions } from "../../../components/admin/instructor-withdrawal-actions";
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import {
   AdminEmptyState,
@@ -114,12 +116,7 @@ const columns: DataTableColumn<WithdrawalRow>[] = [
     id: "actions",
     header: "عملیات",
     cell: (w) => (
-      <Link
-        href={`/admin/instructors/${w.instructor.id}`}
-        className="dxc-row-actions__btn"
-      >
-        کیف پول / تأیید
-      </Link>
+<InstructorWithdrawalActions withdrawalId={w.id} status={w.status} />
     ),
   },
 ];
@@ -129,6 +126,7 @@ export default async function AdminSettlementsPage({
 }: {
   searchParams: Promise<{ status?: string; page?: string; pageSize?: string }>;
 }) {
+  await requireAdminPage("/admin/settlements");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page || "1") || 1);
   const pageSize = Math.min(100, Math.max(1, Number(sp.pageSize || "20") || 20));

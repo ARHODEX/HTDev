@@ -1,4 +1,5 @@
 import { Module, forwardRef } from "@nestjs/common";
+import { AdminAuthorizationModule } from "../admin-rbac/admin-authorization.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { SecurityModule } from "../security/security.module";
 import { IdentityController } from "./identity.controller";
@@ -12,6 +13,7 @@ import { MESSAGING_PROVIDER } from "./messaging/messaging.types";
 
 @Module({
   imports: [
+    AdminAuthorizationModule,
     forwardRef(() => NotificationsModule),
     forwardRef(() => SecurityModule),
   ],

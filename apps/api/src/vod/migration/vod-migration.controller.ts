@@ -18,6 +18,7 @@ import {
   MinLength,
 } from "class-validator";
 import { OwnerGuard } from "../../commerce/roles.guard";
+import { RequireAdminPermissions } from "../../admin-rbac/admin-permissions.decorator";
 import type { AuthedRequest } from "../../identity/auth.guard";
 import { VodMigrationService } from "./vod-migration.service";
 
@@ -52,6 +53,7 @@ export class VodMigrationController {
   constructor(private readonly migration: VodMigrationService) {}
 
   @Get("inventory")
+  @RequireAdminPermissions("vod.migration.read", "vod.migration.review")
   inventory(
     @Query("courseId") courseId?: string,
     @Query("courseSlug") courseSlug?: string,
@@ -60,11 +62,13 @@ export class VodMigrationController {
   }
 
   @Get("lessons/:lessonId/readiness")
+  @RequireAdminPermissions("vod.migration.read", "vod.migration.review")
   readiness(@Param("lessonId") lessonId: string) {
     return this.migration.readiness(lessonId);
   }
 
   @Patch("video-assets/:assetId/review")
+  @RequireAdminPermissions("vod.migration.review")
   review(
     @Req() req: AuthedRequest,
     @Param("assetId") assetId: string,
@@ -79,6 +83,7 @@ export class VodMigrationController {
   }
 
   @Post("lessons/:lessonId/cutover")
+  @RequireAdminPermissions("vod.migration.cutover")
   cutover(
     @Req() req: AuthedRequest,
     @Param("lessonId") lessonId: string,
@@ -93,6 +98,7 @@ export class VodMigrationController {
   }
 
   @Post("lessons/:lessonId/rollback")
+  @RequireAdminPermissions("vod.migration.rollback")
   rollback(
     @Req() req: AuthedRequest,
     @Param("lessonId") lessonId: string,

@@ -259,7 +259,7 @@ export class ContentAutomationService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  async enqueueNow(limit?: number) {
+  async enqueueNow(limit?: number, autoPublish?: boolean) {
     if (!this.queue) {
       this.queue = new Queue(CONTENT_JOBS_QUEUE, {
         connection: redisConnection(),
@@ -271,7 +271,7 @@ export class ContentAutomationService implements OnModuleInit, OnModuleDestroy {
       {
         triggeredBy: "admin",
         limit: limit ?? cfg.weeklyLimit,
-        autoPublish: cfg.autoPublish,
+        autoPublish: autoPublish ?? cfg.autoPublish,
       } satisfies ContentWeeklyJobData,
       {
         removeOnComplete: 20,

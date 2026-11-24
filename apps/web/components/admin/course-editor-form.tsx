@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminAccess } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useState, type ReactNode } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
@@ -10,7 +12,7 @@ import { SeoAssistantPanel } from "./seo-assistant-panel";
 import { TopicMultiSelect, type TopicOption } from "./topic-multi-select";
 
 type CategoryOption = { id: string; title: string };
-type InstructorOption = { id: string; publicName: string; commissionBps: number };
+type InstructorOption = { id: string; publicName: string; commissionBps: number | null };
 
 export type CourseEditorInitial = {
   slug: string;
@@ -121,6 +123,7 @@ export function CourseEditorForm({
   instructorOptions?: InstructorOption[];
 }) {
   const router = useRouter();
+  const { can } = useAdminAccess();
   const [values, setValues] = useState<CourseEditorInitial>({
     ...EMPTY,
     ...initial,
@@ -155,6 +158,7 @@ export function CourseEditorForm({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!can("courses.write")) return;
     setError(null);
     const selectedProfile = instructorOptions.find(
       (p) => p.id === values.instructorProfileId,
@@ -173,7 +177,7 @@ export function CourseEditorForm({
       instructorName: instructorRaw || null,
       showInstructor: Boolean(instructorRaw && values.showInstructor),
       categoryId: values.categoryId || null,
-      publicationStatus: values.publicationStatus,
+      ...(can("courses.publish") ? { publicationStatus: values.publicationStatus } : {}),
       offerKind,
       priceToman: offerKind === "FREE" ? 0 : priceToman,
       compareAtToman: compareRaw ? Number(compareRaw) : null,
@@ -201,7 +205,7 @@ export function CourseEditorForm({
           body: JSON.stringify(body),
         },
       );
-      if (selectedProfile) {
+      if (selectedProfile && can("instructors.manage")) {
         await authFetch("/api/admin/instructors/assignments", {
           method: "POST",
           body: JSON.stringify({
@@ -313,7 +317,7 @@ export function CourseEditorForm({
                   {instructorOptions.map((instructor) => (
                     <option key={instructor.id} value={instructor.id}>
                       {instructor.publicName} (
-                      {(instructor.commissionBps / 100).toFixed(0)}%)
+                      {instructor.commissionBps == null ? "دسترسی محدود" : `${(instructor.commissionBps / 100).toFixed(0)}%`})
                     </option>
                   ))}
                   {!values.instructorProfileId && values.instructorName ? (
@@ -400,6 +404,7 @@ export function CourseEditorForm({
                   <select
                     className="z-field__control"
                     name="publicationStatus"
+                    disabled={!can("courses.publish")}
                     value={values.publicationStatus}
                     onChange={(e) =>
                       patch({ publicationStatus: e.target.value })
@@ -698,13 +703,13 @@ export function CourseEditorForm({
       </div>
 
       <div className="editor-form__actions admin-course-workspace__actions">
-        <Button type="submit" loading={loading}>
+        <Button type="submit" loading={loading} disabled={!can("courses.write")}>
           {courseId ? "ذخیره تغییرات" : "ایجاد دوره"}
         </Button>
         <Button href="/admin/courses" variant="secondary">
           بازگشت به فهرست
         </Button>
-        {courseId ? (
+        {courseId && can("courses.delete") ? (
           <Button
             type="button"
             variant="danger"

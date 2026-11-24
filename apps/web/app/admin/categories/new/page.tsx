@@ -1,8 +1,10 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { CategoryEditorForm } from "../../../../components/admin/category-editor-form";
 import { AdminPageHeader } from "../../../../components/admin/control/primitives";
 
-export default function NewCategoryPage() {
+export default async function NewCategoryPage() {
+  await requireAdminPage("/admin/categories/new");
   return (
     <section className="admin-page">
       <AdminPageHeader

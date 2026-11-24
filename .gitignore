@@ -28,3 +28,4 @@ apps/web/storage/media/lessons/*
 !apps/web/storage/media/lessons/.gitkeep
 apps/web/storage/media/covers/*
 !apps/web/storage/media/covers/.gitkeep
+.wave11-backup/

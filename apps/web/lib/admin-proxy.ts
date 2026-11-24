@@ -32,7 +32,10 @@ export async function proxyAdminJson(
   });
 
   const data = await res.json().catch(() => ({ message: "خطای سرور" }));
-  if (res.status === 401 || res.status === 403) {
+  if (res.status === 403) {
+    return NextResponse.json({ message: "مجوز این عملیات را ندارید." }, { status: 403 });
+  }
+  if (res.status === 401) {
     return NextResponse.json({ message: "یافت نشد." }, { status: 404 });
   }
 

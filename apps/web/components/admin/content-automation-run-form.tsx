@@ -1,5 +1,7 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Notice } from "@zharfa/ui";
@@ -10,7 +12,7 @@ type RunResult = {
   results?: Array<{ ok?: boolean }>;
 };
 
-export function ContentAutomationRunForm() {
+function ContentAutomationRunFormContent() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -87,3 +89,5 @@ export function ContentAutomationRunForm() {
     </div>
   );
 }
+
+export const ContentAutomationRunForm = withAdminPermission(ContentAutomationRunFormContent, "automation.run");

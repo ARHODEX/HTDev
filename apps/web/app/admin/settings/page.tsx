@@ -1,8 +1,10 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { SystemSettingsCenter } from "../../../components/admin/settings/system-settings-center";
 import { AdminPageHeader } from "../../../components/admin/control/primitives";
 
-export default function AdminSettingsPage() {
+export default async function AdminSettingsPage() {
+  await requireAdminPage("/admin/settings");
   return (
     <section className="admin-page" aria-labelledby="admin-settings-heading">
       <AdminPageHeader

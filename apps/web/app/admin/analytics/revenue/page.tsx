@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { Notice } from "@zharfa/ui";
 import { LineChart } from "../../../../components/admin/charts";
@@ -29,6 +30,7 @@ export default async function AdminRevenueAnalyticsPage({
 }: {
   searchParams: Promise<{ from?: string; to?: string }>;
 }) {
+  await requireAdminPage("/admin/analytics/revenue");
   const params = await searchParams;
   const fallback = defaultRange();
   const from = params.from || fallback.from;

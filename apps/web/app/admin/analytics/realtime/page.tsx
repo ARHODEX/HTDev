@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { Badge, Notice } from "@zharfa/ui";
 import {
@@ -18,6 +19,7 @@ const REALTIME_TABS = [
 ] as const;
 
 export default async function AdminRealtimePage() {
+  await requireAdminPage("/admin/analytics/realtime");
   const data = await fetchAdminRealtime();
   const generatedAt = new Date().toISOString();
 

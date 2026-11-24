@@ -1,10 +1,12 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@zharfa/ui";
 
-export function SpotPlayerReconcileForm({ licenseId }: { licenseId: string }) {
+function SpotPlayerReconcileFormContent({ licenseId }: { licenseId: string }) {
   const router = useRouter();
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -70,3 +72,5 @@ export function SpotPlayerReconcileForm({ licenseId }: { licenseId: string }) {
     </div>
   );
 }
+
+export const SpotPlayerReconcileForm = withAdminPermission(SpotPlayerReconcileFormContent, "spotplayer.reconcile");

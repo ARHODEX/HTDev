@@ -1,5 +1,7 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Button, Notice } from "@zharfa/ui";
@@ -78,7 +80,7 @@ function textToGroups(text: string): ChromeGroup[] {
   return groups;
 }
 
-export function FooterCmsEditorForm({
+function FooterCmsEditorFormContent({
   initial,
 }: {
   initial: FooterCmsInitial;
@@ -356,3 +358,5 @@ export function FooterCmsEditorForm({
     </form>
   );
 }
+
+export const FooterCmsEditorForm = withAdminPermission(FooterCmsEditorFormContent, "cms.manage");

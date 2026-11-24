@@ -143,8 +143,9 @@ export class UpsertCourseDto {
   @IsString()
   categoryId?: string | null;
 
+  @IsOptional()
   @IsEnum(CoursePublicationStatus)
-  publicationStatus!: CoursePublicationStatus;
+  publicationStatus?: CoursePublicationStatus;
 
   @IsEnum(CourseOfferKind)
   offerKind!: CourseOfferKind;

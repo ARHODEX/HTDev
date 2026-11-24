@@ -1,5 +1,7 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { FormEvent, useEffect, useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
 import { authFetch } from "../../lib/api-client";
@@ -21,7 +23,7 @@ type Draft = {
 
 const EMPTY: Draft = { body: "", sortOrder: "0", published: true };
 
-export function CourseNotesEditor({
+function CourseNotesEditorContent({
   courseId = null,
   title,
   hint,
@@ -237,3 +239,5 @@ export function CourseNotesEditor({
     </div>
   );
 }
+
+export const CourseNotesEditor = withAdminPermission(CourseNotesEditorContent, "cms.manage");

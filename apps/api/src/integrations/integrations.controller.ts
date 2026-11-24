@@ -9,6 +9,7 @@ import { IntegrationProvider } from "@zharfa/database";
 import { AiNotConfiguredError } from "../ai/ai-provider";
 import { AiRouterService } from "../ai/ai-router.service";
 import { OwnerGuard } from "../commerce/roles.guard";
+import { RequireAdminPermissions } from "../admin-rbac/admin-permissions.decorator";
 import {
   TestIntegrationDto,
   UpsertIntegrationDto,
@@ -24,16 +25,19 @@ export class IntegrationsController {
   ) {}
 
   @Get()
+  @RequireAdminPermissions("integrations.read")
   list() {
     return this.integrations.list();
   }
 
   @Post()
+  @RequireAdminPermissions("integrations.manage")
   upsert(@Body() body: UpsertIntegrationDto) {
     return this.integrations.upsertSecret(body.provider, body);
   }
 
   @Post("test")
+  @RequireAdminPermissions("integrations.manage")
   async test(@Body() body: TestIntegrationDto) {
     if (body.provider === IntegrationProvider.OPENAI) {
       try {

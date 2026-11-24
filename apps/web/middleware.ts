@@ -43,6 +43,36 @@ async function isOwner(token: string) {
   return (await fetchMeRole(token)) === "OWNER";
 }
 
+function isAdminRbacV1Enabled() {
+  return (
+    process.env.ADMIN_RBAC_V1 === "true" || process.env.ADMIN_RBAC_V1 === "1"
+  );
+}
+
+/** When RBAC is on, STAFF with active membership may enter /admin (Nest still enforces perms). */
+async function isAdminPrincipal(token: string): Promise<boolean> {
+  if (await isOwner(token)) return true;
+  if (!isAdminRbacV1Enabled()) return false;
+  const api =
+    process.env.API_INTERNAL_URL ??
+    process.env.NEXT_PUBLIC_API_URL ??
+    "http://127.0.0.1:4000";
+  try {
+    const res = await fetch(`${api}/admin/me/permissions`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "x-session-token": token,
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { isOwner?: boolean; isStaff?: boolean };
+    return Boolean(data.isOwner || data.isStaff);
+  } catch {
+    return false;
+  }
+}
+
 async function isInstructorRole(token: string) {
   return (await fetchMeRole(token)) === "INSTRUCTOR";
 }
@@ -108,20 +138,23 @@ export async function middleware(request: NextRequest) {
   }
 
   let owner = false;
+  let adminOk = false;
   let mintOwnerMarker: string | null = null;
   if (hiddenAdmin && token) {
     const existing = request.cookies.get(OWNER_MARKER_COOKIE)?.value;
     if (await verifyOwnerMarker(token, existing)) {
       owner = true;
+      adminOk = true;
     } else {
-      owner = await isOwner(token);
+      adminOk = await isAdminPrincipal(token);
+      owner = adminOk && (await isOwner(token));
       if (owner) {
         mintOwnerMarker = await createOwnerMarker(token);
       }
     }
   }
 
-  if (hiddenAdmin && !owner) {
+  if (hiddenAdmin && !adminOk) {
     if (process.env.MAINTENANCE_MODE === "true") {
       const redirect = NextResponse.redirect(new URL("/maintenance", request.url));
       applySecurityHeaders(redirect.headers, { pathname, isDev, enableHsts });
@@ -137,7 +170,7 @@ export async function middleware(request: NextRequest) {
   if (
     process.env.MAINTENANCE_MODE === "true" &&
     pathname !== "/maintenance" &&
-    !(hiddenAdmin && owner) &&
+    !(hiddenAdmin && adminOk) &&
     !pathname.startsWith("/api/") &&
     pathname !== "/login"
   ) {

@@ -1,5 +1,7 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Button, Notice } from "@zharfa/ui";
@@ -118,7 +120,7 @@ function Meter({
   );
 }
 
-export function SeoAssistantPanel({
+function SeoAssistantPanelContent({
   values,
   onApply,
 }: {
@@ -420,3 +422,5 @@ export function SeoAssistantPanel({
     </aside>
   );
 }
+
+export const SeoAssistantPanel = withAdminPermission(SeoAssistantPanelContent, "seo.manage");

@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { AdminListCapNotice } from "../../../components/admin/control/list-cap-notice";
 import {
@@ -58,6 +59,7 @@ const columns: DataTableColumn<CategoryRow>[] = [
 ];
 
 export default async function AdminCategoriesPage() {
+  await requireAdminPage("/admin/categories");
   const data = await fetchAdminCategories();
 
   return (

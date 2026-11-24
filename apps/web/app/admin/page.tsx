@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../components/admin/require-owner";
 import Link from "next/link";
 import { Notice } from "@zharfa/ui";
 import { BarBreakdown, LineChart } from "../../components/admin/charts";
@@ -33,6 +34,7 @@ export default async function AdminDashboardPage({
 }: {
   searchParams: Promise<{ from?: string; to?: string }>;
 }) {
+  await requireAdminPage("/admin");
   const sp = await searchParams;
   const fallback = defaultRange();
   const from = sp.from || fallback.from;
@@ -94,13 +96,13 @@ export default async function AdminDashboardPage({
       ) : (
         <>
           <div className="dxc-kpi-grid" aria-label="شاخص‌های بازه">
-            <AdminKpiStat
+            {data.summary.revenueToman !== null ? <AdminKpiStat
               label="درآمد پرداخت‌شده"
               value={formatTomanFa(data.summary.revenueToman)}
               hint="جمع سفارش‌های PAID در بازه"
               href="/admin/analytics/revenue"
               tone="cobalt"
-            />
+            /> : null}
             <AdminKpiStat
               label="سفارش‌های پرداخت‌شده"
               value={data.summary.paidOrders.toLocaleString("fa-IR")}
@@ -135,7 +137,7 @@ export default async function AdminDashboardPage({
           </div>
 
           <div className="dxc-dash-split">
-            <AdminSurface>
+            {data.summary.revenueToman !== null ? <AdminSurface>
               <AdminSectionHeader
                 eyebrow="روند"
                 title="درآمد روزانه"
@@ -150,7 +152,7 @@ export default async function AdminDashboardPage({
                 }))}
                 valueSuffix=" هزارتومن"
               />
-            </AdminSurface>
+            </AdminSurface> : null}
             <AdminSurface>
               <AdminSectionHeader
                 eyebrow="فعالیت"

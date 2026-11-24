@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminAccess } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useState, type ReactNode } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
@@ -88,6 +90,7 @@ export function ArticleEditorForm({
   topicOptions?: TopicOption[];
 }) {
   const router = useRouter();
+  const { can } = useAdminAccess();
   const [values, setValues] = useState<ArticleEditorInitial>({
     ...EMPTY,
     ...initial,
@@ -120,6 +123,7 @@ export function ArticleEditorForm({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!can("articles.write")) return;
     const minutes = values.readingMinutes.trim();
     setLoading(true);
     setError(null);
@@ -138,7 +142,7 @@ export function ArticleEditorForm({
             seoDescription: values.seoDescription.trim() || null,
             ogImage: values.ogImage.trim() || null,
             noIndex: values.noIndex,
-            published: values.published,
+            ...(can("articles.publish") ? { published: values.published } : {}),
             readingMinutes: minutes ? Number(minutes) : null,
             sortOrder: Number(values.sortOrder || 0),
             topicIds: values.topicIds,
@@ -266,6 +270,7 @@ export function ArticleEditorForm({
                 <input
                   type="checkbox"
                   name="published"
+                  disabled={!can("articles.publish")}
                   checked={values.published}
                   onChange={(e) => patch({ published: e.target.checked })}
                 />
@@ -384,13 +389,13 @@ export function ArticleEditorForm({
       </div>
 
       <div className="editor-form__actions admin-course-workspace__actions">
-        <Button type="submit" loading={loading}>
+        <Button type="submit" loading={loading} disabled={!can("articles.write")}>
           {articleId ? "ذخیره مقاله" : "ایجاد مقاله"}
         </Button>
         <Button href="/admin/journal" variant="secondary">
           بازگشت
         </Button>
-        {articleId ? (
+        {articleId && can("articles.delete") ? (
           <Button
             type="button"
             variant="danger"

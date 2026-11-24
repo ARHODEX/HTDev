@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import { notFound } from "next/navigation";
 import { CouponEditorForm } from "../../../../components/admin/coupon-editor-form";
 import { AdminPageHeader } from "../../../../components/admin/control/primitives";
@@ -6,6 +7,7 @@ import { fetchAdminCoupon } from "../../../../lib/admin";
 type Params = Promise<{ id: string }>;
 
 export default async function EditCouponPage({ params }: { params: Params }) {
+  await requireAdminPage("/admin/coupons/[id]");
   const { id } = await params;
   const coupon = await fetchAdminCoupon(id);
   if (!coupon) notFound();

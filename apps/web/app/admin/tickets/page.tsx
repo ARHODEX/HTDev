@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import {
   AdminEmptyState,
@@ -118,6 +119,7 @@ export default async function AdminTicketsPage({
     pageSize?: string;
   }>;
 }) {
+  await requireAdminPage("/admin/tickets");
   const sp = await searchParams;
   const status =
     sp.status &&

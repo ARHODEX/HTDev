@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import {
   VodMigrationCutoverButton,
@@ -60,6 +61,7 @@ export default async function AdminVodMigrationPage({
 }: {
   searchParams: SearchParams;
 }) {
+  await requireAdminPage("/admin/vod-migration");
   const sp = await searchParams;
   const courseSlug = sp.courseSlug?.trim() || undefined;
   const bucketFilter = sp.bucket?.trim() || undefined;

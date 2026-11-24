@@ -168,6 +168,16 @@ export const ADMIN_MENU: Array<{ label: string; items: AdminNavItem[] }> = [
         label: "مرکز امنیت",
         match: "/admin/security",
       },
+      {
+        href: "/admin/staff",
+        label: "مدیریت کارکنان",
+        match: "/admin/staff",
+      },
+      {
+        href: "/admin/roles",
+        label: "نقش‌ها و مجوزها",
+        match: "/admin/roles",
+      },
       { href: "/admin/account", label: "پروفایل مدیر", match: "/admin/account" },
     ],
   },

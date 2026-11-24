@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import { Notice } from "@zharfa/ui";
 import { PaymentGatewayAdminForm } from "../../../components/admin/payment-gateway-form";
 import {
@@ -79,6 +80,7 @@ const columns: DataTableColumn<GatewayRow>[] = [
 ];
 
 export default async function AdminPaymentsPage() {
+  await requireAdminPage("/admin/payments");
   const data = await fetchAdminGateways();
 
   return (

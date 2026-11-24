@@ -1,5 +1,8 @@
 "use client";
 
+import { useAdminAccess } from "./admin-access";
+import { allowedOrderTransitions } from "../../lib/admin-rbac";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, Notice } from "@zharfa/ui";
@@ -9,8 +12,8 @@ import { orderStatusLabel } from "../../lib/commerce-shared";
 export function OrderActionsForm({
   orderId,
   status,
-  allowedNextStatuses,
-  canRetryLicense,
+  allowedNextStatuses: possibleStatuses,
+  canRetryLicense: retryAvailable,
 }: {
   orderId: string;
   status: string;
@@ -18,6 +21,9 @@ export function OrderActionsForm({
   canRetryLicense: boolean;
 }) {
   const router = useRouter();
+  const { can, permissions, isOwner } = useAdminAccess();
+  const allowedNextStatuses = allowedOrderTransitions(possibleStatuses, permissions, isOwner);
+  const canRetryLicense = retryAvailable && can("spotplayer.retry");
   const [nextStatus, setNextStatus] = useState(allowedNextStatuses[0] ?? "");
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -25,10 +31,10 @@ export function OrderActionsForm({
 
   useEffect(() => {
     setNextStatus(allowedNextStatuses[0] ?? "");
-  }, [allowedNextStatuses]);
+  }, [possibleStatuses, permissions, isOwner]);
 
   async function updateStatus() {
-    if (!nextStatus) return;
+    if (!allowedNextStatuses.includes(nextStatus)) return;
     if (nextStatus === "REFUNDED") {
       const ok = window.confirm(
         "بازپرداخت اداری: وضعیت سفارش REFUNDED می‌شود، دسترسی داخلی طبق Wave A لغو می‌شود، و دفترکل جبران می‌شود. این عمل اثبات برگشت پول از درگاه نیست. ادامه می‌دهید؟",
@@ -123,8 +129,7 @@ export function OrderActionsForm({
         </div>
       ) : (
         <p className="admin-page__hint">
-          وضعیت فعلی ({orderStatusLabel(status)}) پایانی است و انتقال دیگری
-          ندارد.
+          برای وضعیت فعلی ({orderStatusLabel(status)}) انتقال مجازی در دسترس نیست.
         </p>
       )}
 

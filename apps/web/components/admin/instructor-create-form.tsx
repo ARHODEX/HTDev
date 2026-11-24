@@ -1,12 +1,15 @@
 "use client";
 
+import { useAdminAccess, withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Button, Notice } from "@zharfa/ui";
 import { authFetch } from "../../lib/api-client";
 
-export function InstructorCreateForm() {
+function InstructorCreateFormContent() {
   const router = useRouter();
+  const { can } = useAdminAccess();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -28,7 +31,7 @@ export function InstructorCreateForm() {
             phone,
             publicName,
             bio: String(form.get("bio") ?? "").trim() || null,
-            commissionBps,
+            ...(can("settlements.manage") ? { commissionBps } : {}),
             publicProfileVisible: form.get("publicProfileVisible") === "on",
           }),
         },
@@ -68,6 +71,7 @@ export function InstructorCreateForm() {
         <input
           className="z-field__control"
           name="commissionBps"
+          disabled={!can("settlements.manage")}
           type="number"
           min={0}
           max={10000}
@@ -93,3 +97,5 @@ export function InstructorCreateForm() {
     </form>
   );
 }
+
+export const InstructorCreateForm = withAdminPermission(InstructorCreateFormContent, "instructors.manage");

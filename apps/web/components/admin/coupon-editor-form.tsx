@@ -1,5 +1,7 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
@@ -27,7 +29,7 @@ const EMPTY: CouponEditorInitial = {
   active: true,
 };
 
-export function CouponEditorForm({
+function CouponEditorFormContent({
   couponId,
   initial,
 }: {
@@ -212,3 +214,5 @@ export function CouponEditorForm({
     </form>
   );
 }
+
+export const CouponEditorForm = withAdminPermission(CouponEditorFormContent, "coupons.manage");

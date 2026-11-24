@@ -1,5 +1,7 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
@@ -12,7 +14,7 @@ export type PathsCmsInitial = {
   seoDescription: string;
 };
 
-export function PathsCmsEditorForm({ initial }: { initial: PathsCmsInitial }) {
+function PathsCmsEditorFormContent({ initial }: { initial: PathsCmsInitial }) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -103,3 +105,5 @@ export function PathsCmsEditorForm({ initial }: { initial: PathsCmsInitial }) {
     </form>
   );
 }
+
+export const PathsCmsEditorForm = withAdminPermission(PathsCmsEditorFormContent, "cms.manage");

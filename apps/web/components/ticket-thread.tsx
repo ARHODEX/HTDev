@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminAccess } from "./admin/admin-access";
+
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Badge, Button, Notice } from "@zharfa/ui";
@@ -20,6 +22,7 @@ export function TicketThread({
   isAdmin: boolean;
 }) {
   const router = useRouter();
+  const { can } = useAdminAccess();
   const [body, setBody] = useState("");
   const [bodyError, setBodyError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +38,7 @@ export function TicketThread({
     setBodyError(null);
     setPending(true);
     try {
-      await authFetch(`/api/tickets/${ticket.id}/reply`, {
+      await authFetch(`/api/${isAdmin ? "admin/" : ""}tickets/${ticket.id}/reply`, {
         method: "POST",
         body: JSON.stringify({ body: body.trim() }),
       });
@@ -52,7 +55,7 @@ export function TicketThread({
     setError(null);
     setPending(true);
     try {
-      await authFetch(`/api/tickets/${ticket.id}/status`, {
+      await authFetch(`/api/${isAdmin ? "admin/" : ""}tickets/${ticket.id}/status`, {
         method: "PATCH",
         body: JSON.stringify({ status }),
       });
@@ -121,7 +124,7 @@ export function TicketThread({
         ))}
       </div>
 
-      {ticket.status !== "CLOSED" ? (
+      {ticket.status !== "CLOSED" && (!isAdmin || can("tickets.reply")) ? (
         <form className="ticket-form" onSubmit={onReply} noValidate>
           <div className={"z-field" + (bodyError ? " z-field--error" : "")}>
             <label className="ticket-form__label z-field__label" htmlFor="reply-body">
@@ -159,7 +162,7 @@ export function TicketThread({
         </Notice>
       )}
 
-      {isAdmin && ticket.allowedTransitions.length > 0 ? (
+      {isAdmin && can("tickets.manage") && ticket.allowedTransitions.length > 0 ? (
         <div className="ticket-thread__actions">
           <p>تغییر وضعیت (ادمین)</p>
           <div className="ticket-thread__btns">

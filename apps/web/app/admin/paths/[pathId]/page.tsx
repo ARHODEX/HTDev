@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Notice } from "@zharfa/ui";
@@ -12,6 +13,7 @@ import { fetchAdminPath } from "../../../../lib/admin";
 type Params = Promise<{ pathId: string }>;
 
 export default async function EditPathPage({ params }: { params: Params }) {
+  await requireAdminPage("/admin/paths/[pathId]");
   const { pathId } = await params;
   const path = await fetchAdminPath(pathId);
   if (!path) notFound();

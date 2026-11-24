@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminAccess } from "../admin-access";
+
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
@@ -133,6 +135,7 @@ function sourceLabel(source: string) {
 }
 
 export function SystemSettingsCenter() {
+  const { can } = useAdminAccess();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [section, setSection] = useState<"overview" | CategoryId | "audit">(
     "overview",
@@ -574,13 +577,13 @@ export function SystemSettingsCenter() {
                           />
                         )}
                         <div className="admin-settings__actions">
-                          <Button type="submit" disabled={busy}>
+                          <Button type="submit" disabled={busy || !can("settings.manage")}>
                             ذخیره
                           </Button>
                           <Button
                             type="button"
                             variant="ghost"
-                            disabled={busy}
+                            disabled={busy || !can("settings.manage")}
                             onClick={() => {
                               setDrafts((d) => {
                                 const next = { ...d };
@@ -637,7 +640,7 @@ export function SystemSettingsCenter() {
                         />
                         <Button
                           type="button"
-                          disabled={busy}
+                          disabled={busy || !can("settings.manage")}
                           onClick={() => void testSms()}
                         >
                           ارسال پیامک آزمون

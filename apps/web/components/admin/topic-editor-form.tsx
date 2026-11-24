@@ -1,5 +1,7 @@
 "use client";
 
+import { withAdminPermission } from "./admin-access";
+
 import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
@@ -7,7 +9,7 @@ import { authFetch } from "../../lib/api-client";
 
 type Option = { id: string; label: string; slug?: string };
 
-export function TopicEditorForm({
+function TopicEditorFormContent({
   topicId,
   initial,
   parentOptions,
@@ -417,3 +419,5 @@ export function TopicEditorForm({
     </form>
   );
 }
+
+export const TopicEditorForm = withAdminPermission(TopicEditorFormContent, "topics.manage");

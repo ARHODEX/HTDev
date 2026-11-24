@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import type { Request } from "express";
 import { OwnerGuard } from "../commerce/roles.guard";
+import { RequireAdminPermissions } from "../admin-rbac/admin-permissions.decorator";
 import { extractSessionToken } from "../identity/auth.guard";
 import { SessionService } from "../identity/session.service";
 import { ProductAnalyticsService } from "./analytics.service";
@@ -49,11 +50,13 @@ export class AnalyticsController {
 
   @Get("admin/analytics/realtime")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("analytics.read")
   realtime(@Query("limit") limit?: string) {
     return this.analytics.realtime(Number(limit) || 40);
   }
 
   @Get("admin/analytics/traffic")
+  @RequireAdminPermissions("analytics.read")
   @UseGuards(OwnerGuard)
   async traffic(
     @Query("from") from?: string,

@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { Button } from "@zharfa/ui";
 import { CoursesOperationsTable } from "../../../components/admin/courses-operations";
@@ -35,6 +36,7 @@ export default async function AdminCoursesPage({
     sortDir?: string;
   }>;
 }) {
+  await requireAdminPage("/admin/courses");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page || "1") || 1);
   const pageSize = Math.min(100, Math.max(1, Number(sp.pageSize || "20") || 20));

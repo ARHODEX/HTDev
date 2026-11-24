@@ -24,6 +24,8 @@ import { AdminBreadcrumb } from "./control/primitives";
 import { buildAdminBreadcrumb } from "./control/breadcrumb";
 import { AdminSignalRail } from "./control/signal-rail";
 import type { AdminSignalItem } from "./control/types";
+import { canAccessAdminPath } from "../../lib/admin-rbac";
+import { AdminAccessProvider } from "./admin-access";
 
 const COLLAPSE_KEY = "dxc-admin-sidebar-collapsed";
 
@@ -31,11 +33,15 @@ export function AdminShell({
   displayName,
   badges = {},
   signals = [],
+  permissions = [],
+  isOwner = false,
   children,
 }: {
   displayName: string;
   badges?: Record<string, number>;
   signals?: AdminSignalItem[];
+  permissions?: string[];
+  isOwner?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname() || "/admin";
@@ -84,6 +90,7 @@ export function AdminShell({
     .join(" ");
 
   return (
+    <AdminAccessProvider value={{ isOwner, permissions }}>
     <div className={shellClass}>
       {open ? (
         <button
@@ -121,14 +128,19 @@ export function AdminShell({
                 <span className="admin-shell__brand-copy">
                   <DxCodeWordmark className="admin-shell__brand-kicker" />
                   <span className="admin-shell__brand-name">DXCode Control</span>
-                  <span className="admin-shell__brand-tag">مرکز فرمان مالک</span>
+                  <span className="admin-shell__brand-tag">مرکز مدیریت</span>
                 </span>
               </Link>
               <AdminLiveBadge refresh={false} />
             </div>
           </div>
           <nav className="admin-shell__nav" aria-label="منوی مدیریت">
-            {ADMIN_MENU.map((group, groupIndex) => (
+            {ADMIN_MENU.map((group, groupIndex) => {
+              const visibleItems = group.items.filter((item) =>
+                canAccessAdminPath(item.href, permissions, isOwner),
+              );
+              if (visibleItems.length === 0) return null;
+              return (
               <section
                 key={group.label}
                 className="admin-menu__group"
@@ -136,7 +148,7 @@ export function AdminShell({
               >
                 <p className="admin-menu__label">{group.label}</p>
                 <ul>
-                  {group.items.map((item, itemIndex) => {
+                  {visibleItems.map((item, itemIndex) => {
                     const current = isAdminNavCurrent(pathname, item);
                     const count = badges[item.href] ?? 0;
                     const label =
@@ -182,7 +194,8 @@ export function AdminShell({
                   })}
                 </ul>
               </section>
-            ))}
+            );
+            })}
           </nav>
           <div className="admin-shell__aside-foot">
             <div className="admin-shell__who">
@@ -203,7 +216,7 @@ export function AdminShell({
                   {displayName}
                 </Link>
                 <p className="admin-shell__role">
-                  مالک <DxCodeWordmark className="dx-wordmark--inline" />
+                  {isOwner ? "مالک" : "کارمند"} <DxCodeWordmark className="dx-wordmark--inline" />
                 </p>
               </div>
             </div>
@@ -245,17 +258,18 @@ export function AdminShell({
             </div>
           </div>
           <div className="admin-shell__top-actions">
-            <CachePurgeButton />
+            {isOwner || permissions.includes("cache.purge") ? <CachePurgeButton /> : null}
             <ThemeToggle />
             <LogoutButton />
           </div>
         </header>
-        <AdminSignalRail items={signals} />
+        <AdminSignalRail items={signals.filter((item) => !item.href || canAccessAdminPath(item.href, permissions, isOwner))} />
         <div className="admin-shell__content disinab-admin__content">
           <AdminBreadcrumb items={crumbs} />
           {children}
         </div>
       </div>
     </div>
+    </AdminAccessProvider>
   );
 }

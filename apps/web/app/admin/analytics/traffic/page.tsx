@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { Notice } from "@zharfa/ui";
 import {
@@ -30,6 +31,7 @@ export default async function AdminTrafficPage({
 }: {
   searchParams: Promise<{ from?: string; to?: string }>;
 }) {
+  await requireAdminPage("/admin/analytics/traffic");
   const sp = await searchParams;
   const fallback = defaultRange();
   const from = sp.from || fallback.from;

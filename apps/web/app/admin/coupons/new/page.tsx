@@ -1,8 +1,10 @@
+import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { CouponEditorForm } from "../../../../components/admin/coupon-editor-form";
 import { AdminPageHeader } from "../../../../components/admin/control/primitives";
 
-export default function NewCouponPage() {
+export default async function NewCouponPage() {
+  await requireAdminPage("/admin/coupons/new");
   return (
     <section className="admin-page">
       <AdminPageHeader

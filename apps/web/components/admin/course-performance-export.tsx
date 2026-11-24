@@ -2,8 +2,8 @@
 
 import type { CoursePerformanceReport } from "../../lib/admin";
 
-function csvCell(value: string | number): string {
-  const text = String(value);
+function csvCell(value: string | number | null): string {
+  const text = value == null ? "" : String(value);
   const safe =
     typeof value === "string" && /^[\s\u0000-\u001f]*[=+\-@]/.test(text)
       ? `'${text}`

@@ -12,6 +12,7 @@ import {
 import { SpotPlayerLicenseStatus } from "@zharfa/database";
 import { AuthGuard, type AuthedRequest } from "../identity/auth.guard";
 import { OwnerGuard } from "../commerce/roles.guard";
+import { RequireAdminPermissions } from "../admin-rbac/admin-permissions.decorator";
 import {
   GrantFreeAccessDto,
   UpdateSpotPlayerSettingsDto,
@@ -68,30 +69,35 @@ export class SpotPlayerController {
 
   @Get("admin/config")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("spotplayer.read")
   async adminConfig() {
     return this.spotplayer.getPublicConfig();
   }
 
   @Patch("admin/config")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("spotplayer.manage")
   async updateConfig(@Body() body: UpdateSpotPlayerSettingsDto) {
     return this.spotplayer.updateSettings(body);
   }
 
   @Get("admin/mappings")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("spotplayer.read")
   async listMappings() {
     return this.spotplayer.listMappings();
   }
 
   @Post("admin/mappings")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("spotplayer.manage")
   async upsertMapping(@Body() body: UpsertCourseMappingDto) {
     return this.spotplayer.upsertMapping(body);
   }
 
   @Get("admin/licenses")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("spotplayer.read")
   async adminLicenses(
     @Query("status") status?: string,
     @Query("q") q?: string,
@@ -117,12 +123,14 @@ export class SpotPlayerController {
 
   @Post("admin/licenses/:id/retry")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("spotplayer.retry")
   async retry(@Param("id") id: string) {
     return this.spotplayer.retryLicense(id);
   }
 
   @Get("admin/diagnostics")
   @UseGuards(OwnerGuard)
+  @RequireAdminPermissions("spotplayer.read")
   async diagnostics() {
     return this.spotplayer.adminDiagnostics();
   }

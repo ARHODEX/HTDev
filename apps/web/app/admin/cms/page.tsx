@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { CourseNotesEditor } from "../../../components/admin/course-notes-editor";
 import { FooterCmsEditorForm } from "../../../components/admin/footer-cms-editor-form";
@@ -16,6 +17,7 @@ import {
 } from "../../../lib/admin";
 
 export default async function AdminCmsPage() {
+  await requireAdminPage("/admin/cms");
   const [home, footer, pathsCms] = await Promise.all([
     fetchAdminHomeCms(),
     fetchAdminFooterCms(),

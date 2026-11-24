@@ -5,11 +5,12 @@ import {
 } from "../../../lib/admin";
 import type { AdminSignalItem } from "./types";
 
-export async function fetchAdminOperationalSignals(): Promise<AdminSignalItem[]> {
+export async function fetchAdminOperationalSignals(permissions: string[] = [], isOwner = false): Promise<AdminSignalItem[]> {
+  const can = (permission: string) => isOwner || permissions.includes(permission);
   const [badges, sessions, vod] = await Promise.all([
     fetchAdminNavBadges(),
-    fetchInstructorSessionQueue(),
-    fetchAdminVodOpsOverview(),
+    can("instructor_sessions.read") ? fetchInstructorSessionQueue() : Promise.resolve(null),
+    can("vod.read") ? fetchAdminVodOpsOverview() : Promise.resolve(null),
   ]);
 
   const tickets = badges["/admin/tickets"] ?? 0;
