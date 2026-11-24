@@ -5,7 +5,7 @@
 | Worktree | `/Users/dn/Desktop/htdev-admin-tailadmin` |
 | Branch | `feat/dxcode-admin-tailadmin-unification` |
 | Baseline SHA | `d508dc1acd043ecaec334685170e56507f8af42d` |
-| Final HEAD | *(filled at commit)* |
+| Final HEAD | a0a6258e590d9108c04bfc729068c755ed360d38 |
 | Push / Production | **Not performed** |
 
 ## Decision
