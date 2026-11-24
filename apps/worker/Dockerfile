@@ -1,5 +1,4 @@
-# syntax=docker/dockerfile:1
-FROM node:20-bookworm-slim AS base
+FROM public.ecr.aws/docker/library/node:20-bookworm-slim AS base
 WORKDIR /app
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
@@ -24,7 +23,7 @@ RUN pnpm --filter @zharfa/database exec prisma generate
 RUN pnpm --filter @zharfa/database build
 RUN pnpm --filter @zharfa/worker build
 
-FROM node:20-bookworm-slim AS runner
+FROM public.ecr.aws/docker/library/node:20-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 # FFmpeg/ffprobe required for DX VOD HLS AES-128 packaging

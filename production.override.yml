@@ -1,0 +1,46 @@
+services:
+  api:
+    ports: !override
+      - "127.0.0.1:4100:4000"
+
+  web:
+    ports: !override
+      - "127.0.0.1:3100:3000"
+
+  worker:
+    ports: !override
+      - "127.0.0.1:4101:4001"
+
+volumes:
+  zharfa_prod_pg:
+    external: true
+    name: htdev_zharfa_prod_pg
+
+  zharfa_prod_redis:
+    external: true
+    name: htdev_zharfa_prod_redis
+
+  zharfa_prod_attachments:
+    external: true
+    name: htdev_zharfa_prod_attachments
+
+  zharfa_prod_media:
+    external: true
+    name: htdev_zharfa_prod_media
+
+  zharfa_prod_vod_masters:
+    external: true
+    name: htdev_zharfa_prod_vod_masters
+
+  zharfa_prod_vod_packages:
+    external: true
+    name: htdev_zharfa_prod_vod_packages
+
+  zharfa_prod_vod_keys:
+    external: true
+    name: htdev_zharfa_prod_vod_keys
+
+networks:
+  zharfa_prod:
+    external: true
+    name: htdev_zharfa_prod

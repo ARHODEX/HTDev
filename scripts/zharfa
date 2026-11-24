@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="/root/htdev-main"
+ENV_FILE="$ROOT/.env.production"
+COMPOSE_BASE="$ROOT/docker-compose.prod.yml"
+COMPOSE_OVERRIDE="$ROOT/production.override.yml"
+
+DC=(
+  docker compose
+  -p htdev
+  --env-file "$ENV_FILE"
+  -f "$COMPOSE_BASE"
+  -f "$COMPOSE_OVERRIDE"
+)
+
+die() {
+  echo "[ZHARFA ERROR] $*" >&2
+  exit 1
+}
+
+command="${1:-help}"
+
+[[ -d "$ROOT" ]] || die "Project directory not found"
+[[ -s "$ENV_FILE" ]] || die "Production environment file missing"
+[[ -f "$COMPOSE_BASE" ]] || die "Production Compose missing"
+[[ -f "$COMPOSE_OVERRIDE" ]] || die "Production override missing"
+
+case "$command" in
+
+  run)
+    echo "======================================"
+    echo " ZHARFA PRODUCTION DEPLOYMENT"
+    echo "======================================"
+
+    cd "$ROOT"
+
+    echo "[1/4] Validating configuration..."
+
+    "${DC[@]}" config -q ||
+      die "Invalid production configuration"
+
+    echo "[2/4] Building and deploying..."
+
+    "${DC[@]}" up \
+      -d \
+      --build \
+      --wait \
+      --wait-timeout 300 ||
+      die "Deployment failed or services did not become healthy"
+
+    echo "[3/4] Checking service health..."
+
+    "${DC[@]}" ps -a
+
+    echo "[4/4] Deployment completed successfully."
+
+    echo "======================================"
+    echo " ZHARFA PRODUCTION READY"
+    echo "======================================"
+    ;;
+
+  ps)
+    "${DC[@]}" ps -a
+    ;;
+
+  config)
+    "${DC[@]}" config -q &&
+      echo "Production configuration OK"
+    ;;
+
+  help|*)
+    echo "Usage:"
+    echo "  zharfa run     Build and deploy production"
+    echo "  zharfa ps      Show production status"
+    echo "  zharfa config  Validate production config"
+    ;;
+esac

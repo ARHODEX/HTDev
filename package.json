@@ -18,12 +18,13 @@
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:ps": "docker compose ps",
-    "prod:up": "docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build",
-    "prod:down": "docker compose -f docker-compose.prod.yml --env-file .env.production down",
-    "prod:ps": "docker compose -f docker-compose.prod.yml --env-file .env.production ps",
-    "prod:migrate": "docker compose -f docker-compose.prod.yml --env-file .env.production --profile tools run --rm migrate",
+    "prod:up": "docker compose -p htdev --env-file .env.production -f docker-compose.prod.yml -f production.override.yml up -d --build",
+    "prod:down": "docker compose -p htdev --env-file .env.production -f docker-compose.prod.yml -f production.override.yml down",
+    "prod:ps": "docker compose -p htdev --env-file .env.production -f docker-compose.prod.yml -f production.override.yml ps -a",
+    "prod:migrate": "docker compose -p htdev --env-file .env.production -f docker-compose.prod.yml -f production.override.yml --profile tools run --rm migrate",
     "admin:build": "pnpm --filter @zharfa/admin build",
-    "admin:typecheck": "pnpm --filter @zharfa/admin typecheck"
+    "admin:typecheck": "pnpm --filter @zharfa/admin typecheck",
+    "prod:config": "docker compose -p htdev --env-file .env.production -f docker-compose.prod.yml -f production.override.yml config -q"
   },
   "devDependencies": {
     "turbo": "^2.5.4",
