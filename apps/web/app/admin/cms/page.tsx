@@ -9,6 +9,7 @@ import {
   AdminPageHeader,
   AdminSectionHeader,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   fetchAdminFooterCms,
@@ -25,7 +26,8 @@ export default async function AdminCmsPage() {
   ]);
 
   return (
-    <section className="admin-page" aria-labelledby="admin-cms-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-cms-heading">
       <AdminPageHeader
         eyebrow="محتوا · Wave 6"
         title="فضای کاری CMS پرمیوم"
@@ -140,5 +142,6 @@ export default async function AdminCmsPage() {
         />
       </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

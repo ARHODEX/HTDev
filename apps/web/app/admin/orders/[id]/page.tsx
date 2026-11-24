@@ -8,6 +8,7 @@ import {
   AdminBreadcrumb,
   AdminPageHeader,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../../components/admin/control/primitives";
 import { fetchAdminOrder, formatDateFa } from "../../../../lib/admin";
 import { orderStatusLabel, providerLabel } from "../../../../lib/commerce-shared";
@@ -71,7 +72,8 @@ export default async function AdminOrderDetailPage({
       (primaryLicense.status === "SUCCEEDED" && !primaryLicense.licenseKey));
 
   return (
-    <section className="admin-page" aria-labelledby="admin-order-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-order-heading">
       <AdminBreadcrumb
         items={[
           { label: "سفارش‌ها", href: "/admin/orders" },
@@ -374,5 +376,6 @@ export default async function AdminOrderDetailPage({
         </div>
       ) : null}
     </section>
+    </AdminPageContainer>
   );
 }

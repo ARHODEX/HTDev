@@ -5,6 +5,7 @@ import {
   AdminErrorState,
   AdminPageHeader,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -108,7 +109,8 @@ export default async function AdminActivityPage({
   });
 
   return (
-    <section className="admin-page" aria-labelledby="admin-activity-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-activity-heading">
       <AdminPageHeader
         eyebrow="امنیت · Wave 8"
         title="مرکز فعالیت و ممیزی"
@@ -190,5 +192,6 @@ export default async function AdminActivityPage({
         </AdminSurface>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

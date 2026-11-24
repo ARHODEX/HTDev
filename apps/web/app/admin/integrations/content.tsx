@@ -5,7 +5,10 @@ import { useAdminAccess } from "../../../components/admin/admin-access";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
-import { AdminPageHeader } from "../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminSurface,
+} from "../../../components/admin/control/primitives";
 import { authFetch } from "../../../lib/api-client";
 
 type IntegrationView = {
@@ -250,9 +253,9 @@ export default function IntegrationsPage() {
         })}
       </ul>
 
-      <div className="admin-panel" style={{ marginBottom: 20 }}>
+      <AdminSurface className="dxc-editor-shell">
         <h2>OpenAI</h2>
-        <p style={{ color: "var(--zharfa-text-secondary)", lineHeight: 1.7 }}>
+        <p className="dxc-page-desc">
           آزمایش اتصال یک completeJson واقعی و کم‌هزینه می‌زند — نه دکمهٔ نمایشی.
         </p>
         <form className="editor-form" onSubmit={(e) => void saveOpenAi(e)}>
@@ -288,11 +291,11 @@ export default function IntegrationsPage() {
             </Button>
           </div>
         </form>
-      </div>
+      </AdminSurface>
 
-      <div className="admin-panel" style={{ marginBottom: 20 }}>
+      <AdminSurface className="dxc-editor-shell">
         <h2>Google OAuth</h2>
-        <p style={{ color: "var(--zharfa-text-secondary)", lineHeight: 1.7 }}>
+        <p className="dxc-page-desc">
           بررسی وضعیت فقط حضور Client ID/Secret را تأیید می‌کند. callback و متریک
           GA4/GSC در این موج فعال نیست.
         </p>
@@ -329,7 +332,7 @@ export default function IntegrationsPage() {
             </Button>
           </div>
         </form>
-      </div>
+      </AdminSurface>
     </section>
   );
 }

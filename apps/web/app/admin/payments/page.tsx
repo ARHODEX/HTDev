@@ -6,6 +6,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -84,7 +85,8 @@ export default async function AdminPaymentsPage() {
   const data = await fetchAdminGateways();
 
   return (
-    <section className="admin-page" aria-labelledby="admin-pay-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-pay-heading">
       <AdminPageHeader
         eyebrow="فروش و امور مالی"
         title="درگاه‌های پرداخت"
@@ -117,5 +119,6 @@ export default async function AdminPaymentsPage() {
         </>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

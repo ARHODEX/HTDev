@@ -2,7 +2,11 @@ import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CategoryEditorForm } from "../../../../components/admin/category-editor-form";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+  AdminSurface,
+} from "../../../../components/admin/control/primitives";
 import { fetchAdminCategory } from "../../../../lib/admin";
 
 type Params = Promise<{ id: string }>;
@@ -14,7 +18,8 @@ export default async function EditCategoryPage({ params }: { params: Params }) {
   if (!category) notFound();
 
   return (
-    <section className="admin-page">
+    <AdminPageContainer>
+      <section className="admin-page">
       <AdminPageHeader
         eyebrow="کاتالوگ · Wave 10"
         title={category.title}
@@ -25,7 +30,8 @@ export default async function EditCategoryPage({ params }: { params: Params }) {
           </Link>
         }
       />
-      <CategoryEditorForm
+      <AdminSurface className="dxc-editor-shell">
+        <CategoryEditorForm
         categoryId={category.id}
         initial={{
           slug: category.slug,
@@ -34,6 +40,8 @@ export default async function EditCategoryPage({ params }: { params: Params }) {
           sortOrder: String(category.sortOrder),
         }}
       />
+      </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

@@ -7,6 +7,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -159,7 +160,8 @@ export default async function AdminJournalPage({
   };
 
   return (
-    <section className="admin-page" aria-labelledby="admin-journal-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-journal-heading">
       <AdminPageHeader
         eyebrow="انتشار · Wave 6"
         title="مرکز مقالات پرمیوم"
@@ -263,5 +265,6 @@ export default async function AdminJournalPage({
         </>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

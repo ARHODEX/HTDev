@@ -5,13 +5,15 @@ import {
   AdminPageHeader,
   AdminSurface,
   AdminStatusIndicator,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 
 export default async function AdminAccountPage() {
   const { user, authz } = await requireAdminPage("/admin/account");
 
   return (
-    <section className="admin-page" aria-labelledby="admin-account-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-account-heading">
       <AdminPageHeader
         eyebrow="حساب مدیریت"
         title="حساب مدیر"
@@ -67,5 +69,6 @@ export default async function AdminAccountPage() {
 
       <AccountProfileSettings user={user} roleLabel="مدیر" />
     </section>
+    </AdminPageContainer>
   );
 }

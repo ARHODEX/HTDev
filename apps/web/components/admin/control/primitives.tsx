@@ -215,3 +215,213 @@ export function AdminFormActions({
     </div>
   );
 }
+
+export function AdminSection({
+  children,
+  className = "",
+  title,
+  description,
+}: {
+  children: ReactNode;
+  className?: string;
+  title?: string;
+  description?: string;
+}) {
+  return (
+    <section className={`dxc-section ${className}`.trim()}>
+      {title ? (
+        <AdminSectionHeader title={title} description={description} />
+      ) : null}
+      {children}
+    </section>
+  );
+}
+
+export function AdminContentGrid({
+  children,
+  className = "",
+  cols = 2,
+}: {
+  children: ReactNode;
+  className?: string;
+  cols?: 1 | 2 | 3 | 4;
+}) {
+  return (
+    <div
+      className={`dxc-content-grid dxc-content-grid--${cols} ${className}`.trim()}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function AdminWorkspaceLayout({
+  children,
+  sidebar,
+  className = "",
+}: {
+  children: ReactNode;
+  sidebar?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`dxc-workspace ${sidebar ? "dxc-workspace--split" : ""} ${className}`.trim()}
+    >
+      <div className="dxc-workspace__main">{children}</div>
+      {sidebar ? <aside className="dxc-workspace__side">{sidebar}</aside> : null}
+    </div>
+  );
+}
+
+export function AdminStatusBadge({
+  tone = "neutral",
+  children,
+}: {
+  tone?: "neutral" | "ok" | "attention" | "critical" | "info";
+  children: ReactNode;
+}) {
+  return <span className={`dxc-badge dxc-badge--${tone}`}>{children}</span>;
+}
+
+export function AdminInfoSection({
+  title,
+  children,
+  className = "",
+}: {
+  title: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <AdminSurface className={`dxc-info-section ${className}`.trim()}>
+      <h3 className="dxc-info-section__title">{title}</h3>
+      <div className="dxc-info-section__body">{children}</div>
+    </AdminSurface>
+  );
+}
+
+/** Alias — Wave 19 catalog name */
+export const AdminBreadcrumbs = AdminBreadcrumb;
+
+export function AdminMetricComparison({
+  label,
+  current,
+  previous,
+  unit = "",
+}: {
+  label: string;
+  current: string | number;
+  previous?: string | number;
+  unit?: string;
+}) {
+  return (
+    <AdminSurface className="dxc-metric-compare">
+      <p className="dxc-kpi__label">{label}</p>
+      <p className="dxc-kpi__value">
+        {current}
+        {unit}
+      </p>
+      {previous !== undefined ? (
+        <p className="dxc-kpi__hint">قبلی: {previous}{unit}</p>
+      ) : null}
+    </AdminSurface>
+  );
+}
+
+export function AdminChartContainer({
+  title,
+  description,
+  children,
+  className = "",
+}: {
+  title?: string;
+  description?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <AdminSurface className={`dxc-chart-container ${className}`.trim()}>
+      {title ? (
+        <AdminSectionHeader title={title} description={description} />
+      ) : null}
+      <div className="dxc-chart-container__body">{children}</div>
+    </AdminSurface>
+  );
+}
+
+export function AdminActivityTimeline({
+  items,
+}: {
+  items: Array<{ id: string; title: string; meta?: string; at?: string }>;
+}) {
+  if (!items.length) {
+    return <AdminEmptyState title="رویدادی نیست" description="هنوز فعالیتی ثبت نشده." />;
+  }
+  return (
+    <ol className="dxc-activity-timeline">
+      {items.map((item) => (
+        <li key={item.id} className="dxc-activity-timeline__item">
+          <div className="dxc-activity-timeline__dot" aria-hidden />
+          <div>
+            <p className="dxc-activity-timeline__title">{item.title}</p>
+            {item.meta ? <p className="dxc-activity-timeline__meta">{item.meta}</p> : null}
+            {item.at ? <time className="dxc-activity-timeline__at">{item.at}</time> : null}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function AdminSignalPanel({
+  title,
+  children,
+  className = "",
+}: {
+  title?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <AdminSurface className={`dxc-signal-panel ${className}`.trim()}>
+      {title ? <h3 className="dxc-info-section__title">{title}</h3> : null}
+      {children}
+    </AdminSurface>
+  );
+}
+
+export function AdminDetailPanel({
+  title,
+  children,
+  className = "",
+}: {
+  title?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <AdminSurface className={`dxc-detail-panel ${className}`.trim()}>
+      {title ? <h3 className="dxc-info-section__title">{title}</h3> : null}
+      {children}
+    </AdminSurface>
+  );
+}
+
+export function AdminAuditTimeline({
+  items,
+}: {
+  items: Array<{ id: string; action: string; summary?: string; actor?: string; at?: string }>;
+}) {
+  return (
+    <AdminActivityTimeline
+      items={items.map((i) => ({
+        id: i.id,
+        title: i.action,
+        meta: [i.summary, i.actor].filter(Boolean).join(" · ") || undefined,
+        at: i.at,
+      }))}
+    />
+  );
+}
+

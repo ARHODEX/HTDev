@@ -7,6 +7,7 @@ import {
   AdminKpiStat,
   AdminPageHeader,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../../components/admin/control/primitives";
 import {
   fetchAdminRevenueAnalytics,
@@ -38,7 +39,8 @@ export default async function AdminRevenueAnalyticsPage({
   const report = await fetchAdminRevenueAnalytics({ from, to });
 
   return (
-    <section className="admin-page" aria-labelledby="revenue-analytics-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="revenue-analytics-heading">
       <AdminPageHeader
         eyebrow="تحلیل‌ها · درآمد · Wave 8"
         title="تحلیل درآمد"
@@ -200,5 +202,6 @@ export default async function AdminRevenueAnalyticsPage({
         </>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

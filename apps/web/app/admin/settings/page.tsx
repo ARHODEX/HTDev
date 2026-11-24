@@ -1,12 +1,17 @@
 import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { SystemSettingsCenter } from "../../../components/admin/settings/system-settings-center";
-import { AdminPageHeader } from "../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+  AdminSurface,
+} from "../../../components/admin/control/primitives";
 
 export default async function AdminSettingsPage() {
   await requireAdminPage("/admin/settings");
   return (
-    <section className="admin-page" aria-labelledby="admin-settings-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-settings-heading">
       <AdminPageHeader
         eyebrow="سیستم · Wave 8"
         title="فضای کاری تنظیمات"
@@ -25,7 +30,10 @@ export default async function AdminSettingsPage() {
           </>
         }
       />
-      <SystemSettingsCenter />
+      <AdminSurface className="dxc-editor-shell">
+        <SystemSettingsCenter />
+      </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

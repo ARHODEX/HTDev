@@ -2,7 +2,10 @@ import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { Badge, Notice } from "@zharfa/ui";
 import { RealtimeRefresh } from "../../../components/admin/realtime-refresh";
-import { AdminPageHeader } from "../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+} from "../../../components/admin/control/primitives";
 import {
   fetchAdminVodOpsEvents,
   fetchAdminVodOpsOverview,
@@ -81,7 +84,8 @@ export default async function AdminVodOpsPage({
   ]);
 
   return (
-    <section className="admin-page" aria-labelledby="vod-ops-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="vod-ops-heading">
       <AdminPageHeader
         eyebrow="ویدیو · DX VOD · Wave 7"
         title="مرکز فرماندهی عملیات ویدیو"
@@ -459,6 +463,7 @@ export default async function AdminVodOpsPage({
         </>
       )}
     </section>
+    </AdminPageContainer>
   );
 }
 

@@ -7,7 +7,10 @@ import {
   CUSTOMER_WORKSPACE_TABS,
 } from "../../../../components/admin/admin-workspace-tabs";
 import { CustomerEditorForm } from "../../../../components/admin/customer-editor-form";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+} from "../../../../components/admin/control/primitives";
 import {
   fetchAdminCustomer,
   formatDateFa,
@@ -27,7 +30,8 @@ export default async function AdminCustomerDetailPage({
   if (!user) notFound();
 
   return (
-    <section
+    <AdminPageContainer>
+      <section
       className="admin-page admin-course-editor-page admin-customer-page"
       aria-labelledby="admin-customer-heading"
     >
@@ -563,5 +567,6 @@ export default async function AdminCustomerDetailPage({
         </article>
       </AdminWorkspaceTabs>
     </section>
+    </AdminPageContainer>
   );
 }

@@ -7,7 +7,11 @@ import {
   ARTICLE_WORKSPACE_TABS,
 } from "../../../../components/admin/admin-workspace-tabs";
 import { ArticleEditorForm } from "../../../../components/admin/article-editor-form";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+  AdminSurface,
+} from "../../../../components/admin/control/primitives";
 import { fetchAdminArticle } from "../../../../lib/admin";
 import { loadTopicOptionsForEditors } from "../../../../lib/admin-topic-options";
 
@@ -23,7 +27,8 @@ export default async function EditArticlePage({ params }: { params: Params }) {
   if (!article) notFound();
 
   return (
-    <section className="admin-page admin-course-editor-page admin-article-editor-page">
+    <AdminPageContainer>
+      <section className="admin-page admin-course-editor-page admin-article-editor-page">
       <AdminPageHeader
         eyebrow="ژورنال · Wave 10"
         title={article.title}
@@ -66,7 +71,8 @@ export default async function EditArticlePage({ params }: { params: Params }) {
         }
       />
 
-      <AdminWorkspaceTabs
+      <AdminSurface className="dxc-editor-shell">
+        <AdminWorkspaceTabs
         tabs={ARTICLE_WORKSPACE_TABS}
         ariaLabel="بخش‌های ویرایش مقاله"
       >
@@ -93,6 +99,8 @@ export default async function EditArticlePage({ params }: { params: Params }) {
           }}
         />
       </AdminWorkspaceTabs>
+      </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

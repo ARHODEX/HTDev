@@ -5,6 +5,7 @@ import {
   AdminErrorState,
   AdminPageHeader,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -70,7 +71,8 @@ export default async function AdminCategoriesPage({
   const data = await fetchAdminCategories({ page, pageSize, q: sp.q });
 
   return (
-    <section className="admin-page" aria-labelledby="admin-cats-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-cats-heading">
       <AdminPageHeader
         eyebrow="کاتالوگ · Wave 14"
         title="دسته‌بندی‌ها"
@@ -115,5 +117,6 @@ export default async function AdminCategoriesPage({
         </AdminSurface>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

@@ -7,6 +7,7 @@ import { CourseWorkspaceTabs } from "../../../../components/admin/course-workspa
 import { CurriculumEditor } from "../../../../components/admin/curriculum-editor";
 import {
   AdminPageHeader,
+  AdminPageContainer,
 } from "../../../../components/admin/control/primitives";
 import {
   fetchAllAdminCategories,
@@ -51,7 +52,8 @@ export default async function EditCoursePage({ params }: { params: Params }) {
 
   if (!course) {
     return (
-      <section className="admin-page admin-course-editor-page">
+      <AdminPageContainer>
+        <section className="admin-page admin-course-editor-page">
         <AdminPageHeader
           eyebrow="کاتالوگ"
           title="دوره پیدا نشد"
@@ -67,6 +69,7 @@ export default async function EditCoursePage({ params }: { params: Params }) {
           برگردید.
         </Notice>
       </section>
+      </AdminPageContainer>
     );
   }
 
@@ -77,7 +80,8 @@ export default async function EditCoursePage({ params }: { params: Params }) {
   );
 
   return (
-    <section className="admin-page admin-course-editor-page">
+    <AdminPageContainer>
+      <section className="admin-page admin-course-editor-page">
       <header className="admin-course-workspace__hero">
         <div className="admin-course-workspace__hero-copy">
           <p className="admin-page__eyebrow">فضای کار دوره</p>
@@ -217,5 +221,6 @@ export default async function EditCoursePage({ params }: { params: Params }) {
         </article>
       </CourseWorkspaceTabs>
     </section>
+    </AdminPageContainer>
   );
 }

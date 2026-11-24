@@ -8,6 +8,7 @@ import {
   AdminStatusIndicator,
   AdminSurface,
   AdminSectionHeader,
+  AdminPageContainer,
 } from "../../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -172,7 +173,8 @@ export default async function AdminJournalAutomationPage() {
   ]);
 
   return (
-    <section className="admin-page" aria-labelledby="admin-content-auto-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-content-auto-heading">
       <AdminPageHeader
         eyebrow="انتشار · اتوماسیون"
         title="مرکز کنترل اتوماسیون محتوا"
@@ -275,5 +277,6 @@ export default async function AdminJournalAutomationPage() {
         )}
       </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

@@ -11,6 +11,7 @@ import {
   AdminSectionHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -193,7 +194,8 @@ export default async function AdminSpotPlayerPage({
   };
 
   return (
-    <section className="admin-page" aria-labelledby="admin-sp-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-sp-heading">
       <AdminPageHeader
         eyebrow="ویدیو · SpotPlayer · Wave 7"
         title="مرکز عملیات اسپات‌پلیر"
@@ -362,5 +364,6 @@ export default async function AdminSpotPlayerPage({
         )}
       </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

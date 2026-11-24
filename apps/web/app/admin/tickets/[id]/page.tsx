@@ -6,6 +6,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../../components/admin/control/primitives";
 import { TicketThread } from "../../../../components/ticket-thread";
 import { formatDateFa } from "../../../../lib/admin";
@@ -35,7 +36,8 @@ export default async function AdminTicketWorkspacePage({
   if (!ticket) notFound();
 
   return (
-    <section className="admin-page dxc-ticket-studio">
+    <AdminPageContainer>
+      <section className="admin-page dxc-ticket-studio">
       <p className="dxc-eyebrow">
         <Link href="/admin/tickets">صندوق تیکت</Link> · گفتگو
       </p>
@@ -132,5 +134,6 @@ export default async function AdminTicketWorkspacePage({
         </div>
       </div>
     </section>
+    </AdminPageContainer>
   );
 }

@@ -3,7 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice } from "@zharfa/ui";
 import { TopicEditorForm } from "../../../../components/admin/topic-editor-form";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+  AdminSurface,
+} from "../../../../components/admin/control/primitives";
 import {
   fetchAdminArticles,
   fetchAdminCourseOptions,
@@ -42,7 +46,8 @@ export default async function AdminTopicEditPage({
   }
 
   return (
-    <section className="admin-page" aria-labelledby="admin-topic-edit-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-topic-edit-heading">
       <AdminPageHeader
         eyebrow="کاتالوگ · Wave 10"
         title="ویرایش موضوع"
@@ -55,7 +60,8 @@ export default async function AdminTopicEditPage({
           </Link>
         }
       />
-      <TopicEditorForm
+      <AdminSurface className="dxc-editor-shell">
+        <TopicEditorForm
         topicId={topic.id}
         initial={{
           name: topic.name,
@@ -95,6 +101,8 @@ export default async function AdminTopicEditPage({
         }))}
         existingRelations={topic.relations}
       />
+      </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

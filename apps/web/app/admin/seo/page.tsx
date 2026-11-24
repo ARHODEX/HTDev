@@ -9,6 +9,7 @@ import {
   AdminSectionHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -131,7 +132,8 @@ export default async function SeoCenterPage() {
   ];
 
   return (
-    <section className="admin-page" aria-labelledby="admin-seo-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-seo-heading">
       <AdminPageHeader
         eyebrow="سئو · Wave 6"
         title="مرکز عملیات سئو"
@@ -250,5 +252,6 @@ export default async function SeoCenterPage() {
         )}
       </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

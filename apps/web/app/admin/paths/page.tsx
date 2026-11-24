@@ -6,6 +6,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -58,7 +59,8 @@ export default async function AdminPathsPage({
   const data = await fetchAdminPaths({ page, pageSize, q: sp.q });
 
   return (
-    <section className="admin-page" aria-labelledby="admin-paths-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-paths-heading">
       <AdminPageHeader
         eyebrow="نقشهٔ راه · Wave 14"
         title="مسیرها"
@@ -109,5 +111,6 @@ export default async function AdminPathsPage({
         </AdminSurface>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

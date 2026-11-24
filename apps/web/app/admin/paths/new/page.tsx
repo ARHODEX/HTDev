@@ -5,12 +5,17 @@ import {
   PATH_CREATE_WORKSPACE_TABS,
 } from "../../../../components/admin/admin-workspace-tabs";
 import { PathEditorForm } from "../../../../components/admin/path-editor-form";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+  AdminSurface,
+} from "../../../../components/admin/control/primitives";
 
 export default async function NewPathPage() {
   await requireAdminPage("/admin/paths/new");
   return (
-    <section className="admin-page admin-course-editor-page admin-path-editor-page">
+    <AdminPageContainer>
+      <section className="admin-page admin-course-editor-page admin-path-editor-page">
       <AdminPageHeader
         eyebrow="نقشهٔ راه · Wave 10"
         title="ساخت مسیر"
@@ -25,8 +30,11 @@ export default async function NewPathPage() {
         tabs={PATH_CREATE_WORKSPACE_TABS}
         ariaLabel="بخش‌های ساخت مسیر"
       >
+        <AdminSurface className="dxc-editor-shell">
         <PathEditorForm />
+      </AdminSurface>
       </AdminWorkspaceTabs>
     </section>
+    </AdminPageContainer>
   );
 }

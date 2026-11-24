@@ -9,6 +9,7 @@ import {
   AdminKpiStat,
   AdminPageHeader,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../../components/admin/control/primitives";
 import {
   fetchAdminTraffic,
@@ -39,7 +40,8 @@ export default async function AdminTrafficPage({
   const data = await fetchAdminTraffic({ from, to });
 
   return (
-    <section
+    <AdminPageContainer>
+      <section
       className="admin-page admin-course-editor-page"
       aria-labelledby="admin-traffic-heading"
     >
@@ -278,5 +280,6 @@ export default async function AdminTrafficPage({
         </AdminWorkspaceTabs>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

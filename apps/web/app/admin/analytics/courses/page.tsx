@@ -6,7 +6,10 @@ import {
   COURSE_PERFORMANCE_TABS,
 } from "../../../../components/admin/admin-workspace-tabs";
 import { CoursePerformanceExport } from "../../../../components/admin/course-performance-export";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+} from "../../../../components/admin/control/primitives";
 import {
   fetchAdminCoursePerformance,
   formatDateFa,
@@ -40,7 +43,8 @@ export default async function AdminCoursePerformancePage({
   const topCourse = report?.items.find((row) => row.paidOrders > 0) ?? null;
 
   return (
-    <section
+    <AdminPageContainer>
+      <section
       className="admin-page admin-course-editor-page admin-course-performance"
       aria-labelledby="course-performance-heading"
     >
@@ -334,5 +338,6 @@ export default async function AdminCoursePerformancePage({
         </AdminWorkspaceTabs>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

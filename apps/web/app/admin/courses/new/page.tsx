@@ -1,7 +1,11 @@
 import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { CourseEditorForm } from "../../../../components/admin/course-editor-form";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+  AdminSurface,
+} from "../../../../components/admin/control/primitives";
 import {
   fetchAllAdminCategories,
   fetchAdminInstructorOptions,
@@ -16,7 +20,8 @@ export default async function NewCoursePage() {
     fetchAdminInstructorOptions(),
   ]);
   return (
-    <section className="admin-page admin-course-editor-page">
+    <AdminPageContainer>
+      <section className="admin-page admin-course-editor-page">
       <AdminPageHeader
         eyebrow="فضای کار دوره · Wave 10"
         title="ساخت دوره"
@@ -31,7 +36,8 @@ export default async function NewCoursePage() {
         پس از ذخیره، نوع پیشنهاد تجاری سیاست پخش را تعیین می‌کند. قابلیت‌های
         فرم و API فعلی بدون حذف فیلد حفظ شده‌اند.
       </p>
-      <div className="admin-course-workspace">
+      <AdminSurface className="dxc-editor-shell">
+        <div className="admin-course-workspace">
         <CourseEditorForm
           categories={(categories ?? []).map((category) => ({
             id: category.id,
@@ -41,6 +47,8 @@ export default async function NewCoursePage() {
           instructorOptions={instructorOptions ?? []}
         />
       </div>
-    </section>
+    
+      </AdminSurface></section>
+    </AdminPageContainer>
   );
 }

@@ -6,6 +6,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -132,7 +133,8 @@ export default async function AdminInstructorSessionsPage({
   });
 
   return (
-    <section className="admin-page" aria-labelledby="admin-sessions-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-sessions-heading">
       <AdminPageHeader
         eyebrow="عملیات مدرسین · بازبینی"
         title="صف بازبینی جلسات"
@@ -220,5 +222,6 @@ export default async function AdminInstructorSessionsPage({
         )}
       </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

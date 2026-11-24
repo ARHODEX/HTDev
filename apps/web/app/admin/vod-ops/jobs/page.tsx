@@ -6,6 +6,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -106,7 +107,8 @@ export default async function AdminVodJobsPage({
   ];
 
   return (
-    <section className="admin-page">
+    <AdminPageContainer>
+      <section className="admin-page">
       <AdminPageHeader
         eyebrow="ویدیو · جاب‌ها · Wave 7"
         title="جاب‌های پردازش ویدیو"
@@ -166,5 +168,6 @@ export default async function AdminVodJobsPage({
         </AdminSurface>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

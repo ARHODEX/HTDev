@@ -6,6 +6,7 @@ import {
   AdminErrorState,
   AdminPageHeader,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminFilterBar,
@@ -72,7 +73,8 @@ export default async function AdminCoursesPage({
   });
 
   return (
-    <section className="admin-page" aria-labelledby="admin-courses-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-courses-heading">
       <AdminPageHeader
         eyebrow="آموزش و کاتالوگ"
         title="عملیات دوره‌ها"
@@ -167,5 +169,6 @@ export default async function AdminCoursesPage({
         )}
       </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

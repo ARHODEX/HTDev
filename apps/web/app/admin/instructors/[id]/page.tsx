@@ -10,6 +10,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../../components/admin/control/primitives";
 import {
   fetchAdminInstructor,
@@ -86,12 +87,14 @@ export default async function AdminInstructorDetailPage({
 
   if (!profile) {
     return (
-      <section className="admin-page">
+      <AdminPageContainer>
+        <section className="admin-page">
         <Notice tone="warning" title="یافت نشد">
           پروفایل مدرس در دسترس نیست.{" "}
           <Link href="/admin/instructors">بازگشت</Link>
         </Notice>
       </section>
+      </AdminPageContainer>
     );
   }
 
@@ -103,7 +106,8 @@ export default async function AdminInstructorDetailPage({
         : "attention";
 
   return (
-    <section className="admin-page">
+    <AdminPageContainer>
+      <section className="admin-page">
       <p className="dxc-eyebrow">
         <Link href="/admin/instructors">مدرسین</Link> · میزکار
       </p>
@@ -386,5 +390,6 @@ export default async function AdminInstructorDetailPage({
         </article>
       </AdminWorkspaceTabs>
     </section>
+    </AdminPageContainer>
   );
 }

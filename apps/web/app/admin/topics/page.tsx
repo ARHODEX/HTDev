@@ -5,6 +5,7 @@ import {
   AdminErrorState,
   AdminPageHeader,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -104,7 +105,8 @@ export default async function AdminTopicsPage({
   });
 
   return (
-    <section className="admin-page" aria-labelledby="admin-topics-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-topics-heading">
       <AdminPageHeader
         eyebrow="کاتالوگ · Wave 9"
         title="موضوعات (هاب سئو)"
@@ -167,5 +169,6 @@ export default async function AdminTopicsPage({
         </AdminSurface>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

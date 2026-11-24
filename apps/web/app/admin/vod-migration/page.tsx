@@ -12,6 +12,7 @@ import {
   AdminSectionHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -147,7 +148,8 @@ export default async function AdminVodMigrationPage({
   const tableRows = rows.map((r) => ({ ...r, id: r.lessonId }));
 
   return (
-    <section className="admin-page" aria-labelledby="vod-mig-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="vod-mig-heading">
       <AdminPageHeader
         eyebrow="ویدیو · مهاجرت · Wave 7"
         title="مرکز کنترل مهاجرت Progressive → DX VOD"
@@ -236,5 +238,6 @@ export default async function AdminVodMigrationPage({
         </>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

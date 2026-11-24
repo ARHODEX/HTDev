@@ -7,6 +7,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -145,7 +146,8 @@ export default async function AdminVodAssetsPage({
   ];
 
   return (
-    <section className="admin-page">
+    <AdminPageContainer>
+      <section className="admin-page">
       <AdminPageHeader
         eyebrow="ویدیو · دارایی · Wave 7"
         title="مدیریت دارایی‌های DX VOD"
@@ -215,5 +217,6 @@ export default async function AdminVodAssetsPage({
         </AdminSurface>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

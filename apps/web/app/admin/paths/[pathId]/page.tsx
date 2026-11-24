@@ -7,7 +7,10 @@ import {
   PATH_WORKSPACE_TABS,
 } from "../../../../components/admin/admin-workspace-tabs";
 import { PathEditorForm } from "../../../../components/admin/path-editor-form";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+} from "../../../../components/admin/control/primitives";
 import { fetchAdminPath } from "../../../../lib/admin";
 
 type Params = Promise<{ pathId: string }>;
@@ -19,7 +22,8 @@ export default async function EditPathPage({ params }: { params: Params }) {
   if (!path) notFound();
 
   return (
-    <section
+    <AdminPageContainer>
+      <section
       className="admin-page admin-course-editor-page admin-path-editor-page"
       aria-labelledby="admin-path-heading"
     >
@@ -152,5 +156,6 @@ export default async function EditPathPage({ params }: { params: Params }) {
         </article>
       </AdminWorkspaceTabs>
     </section>
+    </AdminPageContainer>
   );
 }

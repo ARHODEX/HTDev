@@ -5,6 +5,7 @@ import {
   AdminPageHeader,
   AdminSurface,
   AdminErrorState,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import { AdminRolesPanel } from "../../../components/admin/roles-panel";
 import {
@@ -22,7 +23,8 @@ export default async function AdminRolesPage() {
   const audit = await adminFetchAuthzAudit("roles");
 
   return (
-    <section className="admin-page" aria-labelledby="admin-roles-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-roles-heading">
       <AdminPageHeader
         titleId="admin-roles-heading"
         eyebrow="مدیریت دسترسی"
@@ -37,5 +39,6 @@ export default async function AdminRolesPage() {
         {audit ? <RbacAudit rows={audit} /> : <AdminErrorState title="تاریخچه در دسترس نیست" description="دریافت رخدادهای دسترسی ناموفق بود." />}
       </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

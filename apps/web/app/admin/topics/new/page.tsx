@@ -2,7 +2,11 @@ import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { Notice } from "@zharfa/ui";
 import { TopicEditorForm } from "../../../../components/admin/topic-editor-form";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+  AdminSurface,
+} from "../../../../components/admin/control/primitives";
 import {
   fetchAdminArticles,
   fetchAdminCourseOptions,
@@ -35,7 +39,8 @@ export default async function AdminNewTopicPage() {
   }
 
   return (
-    <section className="admin-page" aria-labelledby="admin-topic-new-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-topic-new-heading">
       <AdminPageHeader
         eyebrow="کاتالوگ · Wave 10"
         title="موضوع جدید"
@@ -46,7 +51,8 @@ export default async function AdminNewTopicPage() {
           </Link>
         }
       />
-      <TopicEditorForm
+      <AdminSurface className="dxc-editor-shell">
+        <TopicEditorForm
         parentOptions={topics.map((t) => ({
           id: t.id,
           label: t.name,
@@ -68,6 +74,8 @@ export default async function AdminNewTopicPage() {
           slug: t.slug,
         }))}
       />
+      </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

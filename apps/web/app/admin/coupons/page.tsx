@@ -7,6 +7,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -96,7 +97,8 @@ export default async function AdminCouponsPage({
   const data = await fetchAdminCoupons({ page, pageSize, q: sp.q });
 
   return (
-    <section className="admin-page" aria-labelledby="admin-coupons-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-coupons-heading">
       <AdminPageHeader
         eyebrow="فروش و امور مالی · Wave 14"
         title="کوپن‌ها"
@@ -138,5 +140,6 @@ export default async function AdminCouponsPage({
         )}
       </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

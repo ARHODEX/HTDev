@@ -1,12 +1,17 @@
 import { requireAdminPage } from "../../../../components/admin/require-owner";
 import Link from "next/link";
 import { CategoryEditorForm } from "../../../../components/admin/category-editor-form";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+  AdminSurface,
+} from "../../../../components/admin/control/primitives";
 
 export default async function NewCategoryPage() {
   await requireAdminPage("/admin/categories/new");
   return (
-    <section className="admin-page">
+    <AdminPageContainer>
+      <section className="admin-page">
       <AdminPageHeader
         eyebrow="کاتالوگ · Wave 10"
         title="دسته جدید"
@@ -17,7 +22,10 @@ export default async function NewCategoryPage() {
           </Link>
         }
       />
-      <CategoryEditorForm />
+      <AdminSurface className="dxc-editor-shell">
+        <CategoryEditorForm />
+      </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

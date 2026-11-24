@@ -6,6 +6,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../../components/admin/control/primitives";
 import {
   fetchInstructorSessionReviewItem,
@@ -34,17 +35,20 @@ export default async function AdminInstructorSessionStudioPage({
 
   if (!item) {
     return (
-      <section className="admin-page">
+      <AdminPageContainer>
+        <section className="admin-page">
         <Notice tone="warning" title="یافت نشد">
           جلسه بازبینی در دسترس نیست.{" "}
           <Link href="/admin/instructor-sessions">بازگشت به صف</Link>
         </Notice>
       </section>
+      </AdminPageContainer>
     );
   }
 
   return (
-    <section className="admin-page dxc-review-studio">
+    <AdminPageContainer>
+      <section className="admin-page dxc-review-studio">
       <p className="dxc-eyebrow">
         <Link href="/admin/instructor-sessions">صف بازبینی</Link> · استودیو
       </p>
@@ -205,5 +209,6 @@ export default async function AdminInstructorSessionStudioPage({
         </div>
       </div>
     </section>
+    </AdminPageContainer>
   );
 }

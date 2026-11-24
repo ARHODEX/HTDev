@@ -5,6 +5,7 @@ import {
   AdminPageHeader,
   AdminSurface,
   AdminErrorState,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import { AdminStaffPanel } from "../../../components/admin/staff-panel";
 import { adminFetchStaff, adminFetchRoles } from "../../../lib/admin-staff";
@@ -19,7 +20,8 @@ export default async function AdminStaffPage() {
   const audit = await adminFetchAuthzAudit("staff");
 
   return (
-    <section className="admin-page" aria-labelledby="admin-staff-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-staff-heading">
       <AdminPageHeader
         titleId="admin-staff-heading"
         eyebrow="مدیریت دسترسی"
@@ -34,5 +36,6 @@ export default async function AdminStaffPage() {
         {audit ? <RbacAudit rows={audit} /> : <AdminErrorState title="تاریخچه در دسترس نیست" description="دریافت رخدادهای دسترسی ناموفق بود." />}
       </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

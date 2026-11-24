@@ -1,7 +1,11 @@
 import { requireAdminPage } from "../../../../components/admin/require-owner";
 import { notFound } from "next/navigation";
 import { CouponEditorForm } from "../../../../components/admin/coupon-editor-form";
-import { AdminPageHeader } from "../../../../components/admin/control/primitives";
+import {
+  AdminPageHeader,
+  AdminPageContainer,
+  AdminSurface,
+} from "../../../../components/admin/control/primitives";
 import { fetchAdminCoupon } from "../../../../lib/admin";
 
 type Params = Promise<{ id: string }>;
@@ -13,13 +17,15 @@ export default async function EditCouponPage({ params }: { params: Params }) {
   if (!coupon) notFound();
 
   return (
-    <section className="admin-page">
+    <AdminPageContainer>
+      <section className="admin-page">
       <AdminPageHeader
         eyebrow="تجارت · Wave 9"
         title={coupon.code}
         description="ویرایش کوپن از GET /admin/coupons/:id — بدون بارگذاری کل فهرست."
       />
-      <CouponEditorForm
+      <AdminSurface className="dxc-editor-shell">
+        <CouponEditorForm
         couponId={coupon.id}
         initial={{
           code: coupon.code,
@@ -40,6 +46,8 @@ export default async function EditCouponPage({ params }: { params: Params }) {
           active: coupon.active,
         }}
       />
+      </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

@@ -8,6 +8,7 @@ import {
   AdminSectionHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -76,7 +77,8 @@ export default async function AdminSecurityPage() {
   ];
 
   return (
-    <section className="admin-page" aria-labelledby="admin-security-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-security-heading">
       <AdminPageHeader
         eyebrow="امنیت · Wave 8"
         title="مرکز عملیات امنیت"
@@ -159,5 +161,6 @@ export default async function AdminSecurityPage() {
         </>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

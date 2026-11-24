@@ -7,6 +7,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
@@ -170,7 +171,8 @@ export default async function AdminCustomersPage({
   });
 
   return (
-    <section className="admin-page" aria-labelledby="admin-customers-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-customers-heading">
       <AdminPageHeader
         eyebrow="عملیات مشتری"
         title="فهرست مشتریان"
@@ -253,5 +255,6 @@ export default async function AdminCustomersPage({
         )}
       </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }

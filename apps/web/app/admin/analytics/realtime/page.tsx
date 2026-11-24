@@ -7,6 +7,7 @@ import {
 import {
   AdminPageHeader,
   AdminStatusIndicator,
+  AdminPageContainer,
 } from "../../../../components/admin/control/primitives";
 import { RealtimeRefresh } from "../../../../components/admin/realtime-refresh";
 import { fetchAdminRealtime, formatDateFa } from "../../../../lib/admin";
@@ -24,7 +25,8 @@ export default async function AdminRealtimePage() {
   const generatedAt = new Date().toISOString();
 
   return (
-    <section
+    <AdminPageContainer>
+      <section
       className="admin-page admin-course-editor-page admin-realtime-page"
       aria-labelledby="admin-realtime-heading"
     >
@@ -197,5 +199,6 @@ export default async function AdminRealtimePage() {
         </AdminWorkspaceTabs>
       )}
     </section>
+    </AdminPageContainer>
   );
 }

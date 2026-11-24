@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireAdminPage } from "../../../../components/admin/require-owner";
-import { AdminPageHeader,
+import {
+  AdminPageHeader,
   AdminPageContainer,
+  AdminSurface,
 } from "../../../../components/admin/control/primitives";
 import { AiStudioTechnicalAuditPanel } from "../../../../components/admin/ai-studio/ai-studio-technical-audit-panel";
 
@@ -19,7 +21,9 @@ export default async function Page() {
           </Link>
         }
       />
-      <AiStudioTechnicalAuditPanel />
+      <AdminSurface className="dxc-editor-shell">
+        <AiStudioTechnicalAuditPanel />
+      </AdminSurface>
     </AdminPageContainer>
   );
 }

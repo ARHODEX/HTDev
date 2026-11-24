@@ -6,6 +6,7 @@ import {
   AdminPageHeader,
   AdminStatusIndicator,
   AdminSurface,
+  AdminPageContainer,
 } from "../../../components/admin/control/primitives";
 import {
   AdminFilterBar,
@@ -158,7 +159,8 @@ export default async function AdminTransactionsPage({
   });
 
   return (
-    <section className="admin-page" aria-labelledby="admin-tx-heading">
+    <AdminPageContainer>
+      <section className="admin-page" aria-labelledby="admin-tx-heading">
       <AdminPageHeader
         eyebrow="فروش و امور مالی"
         title="مرکز تراکنش‌ها"
@@ -255,5 +257,6 @@ export default async function AdminTransactionsPage({
         )}
       </AdminSurface>
     </section>
+    </AdminPageContainer>
   );
 }
