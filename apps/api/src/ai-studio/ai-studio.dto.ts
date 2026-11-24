@@ -202,3 +202,66 @@ export class GscSyncDto {
   @MaxLength(20)
   endDate?: string;
 }
+
+
+export class KeywordInputDto {
+  @IsString()
+  @MaxLength(200)
+  text!: string;
+
+  @IsIn([
+    "GOOGLE_SEARCH_CONSOLE",
+    "GOOGLE_ADS",
+    "SERP_PROVIDER",
+    "COMPETITOR_OBSERVED",
+    "AI_SUGGESTED",
+    "SITE_OBSERVED",
+    "MANUAL",
+  ])
+  source!:
+    | "GOOGLE_SEARCH_CONSOLE"
+    | "GOOGLE_ADS"
+    | "SERP_PROVIDER"
+    | "COMPETITOR_OBSERVED"
+    | "AI_SUGGESTED"
+    | "SITE_OBSERVED"
+    | "MANUAL";
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  confidence?: number;
+}
+
+export class IngestKeywordsDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => KeywordInputDto)
+  keywords!: KeywordInputDto[];
+}
+
+export class StrategyDecideDto {
+  @IsIn(["APPROVED", "REJECTED"])
+  decision!: "APPROVED" | "REJECTED";
+
+  @IsString()
+  @MaxLength(64)
+  contentVersionHash!: string;
+}
+
+export class WeekStartDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  weekStart?: string;
+}
+
+export class TechnicalAuditDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  baseUrl?: string;
+}

@@ -22,16 +22,20 @@ import {
   CompetitorEnabledDto,
   CompetitorScanDto,
   GscSyncDto,
+  IngestKeywordsDto,
   OpportunityDecideDto,
   PlannerStatusDto,
   PlannerWeekDto,
   PublishArticleDto,
   ReviewRejectDto,
   RunResearchDto,
+  StrategyDecideDto,
   SuggestKeywordsDto,
+  TechnicalAuditDto,
   TopicDto,
   UpdateAiStudioSettingsDto,
   UpsertCompetitorDto,
+  WeekStartDto,
 } from "./ai-studio.dto";
 import { AiStudioService } from "./ai-studio.service";
 import { AuditReadonlyService } from "./audit-readonly.service";
@@ -40,6 +44,7 @@ import { CourseStudioService } from "./course-studio.service";
 import { GoogleSearchIntelligenceService } from "./google-search-intelligence.service";
 import { PlannerService } from "./planner.service";
 import { ReviewStudioService } from "./review-studio.service";
+import { SeoIntelligenceService } from "./seo-intelligence.service";
 
 type AuthedRequest = {
   user?: { id?: string };
@@ -57,6 +62,7 @@ export class AiStudioController {
     private readonly audit: AuditReadonlyService,
     private readonly competitors: CompetitorIntelligenceService,
     private readonly googleIntel: GoogleSearchIntelligenceService,
+    private readonly seo: SeoIntelligenceService,
   ) {}
 
   @Get("status")
@@ -221,6 +227,176 @@ export class AiStudioController {
   @RequireAdminPermissions("ai_studio.research")
   gscSync(@Body() body: GscSyncDto) {
     return this.googleIntel.syncSearchAnalytics(body);
+  }
+
+
+  // ── Wave 18: SEO Intelligence ────────────────────────────────
+
+  @Get("seo-intelligence")
+  @RequireAdminPermissions("ai_studio.read")
+  seoOverview(): Promise<unknown> {
+    return this.seo.getSeoOverview();
+  }
+
+  @Post("keywords/ingest")
+  @RequireAdminPermissions("ai_studio.research")
+  ingestKeywords(@Body() body: IngestKeywordsDto, @Req() req: AuthedRequest): Promise<unknown> {
+    return this.seo.ingestAndClusterKeywords(req.user?.id ?? null, body.keywords);
+  }
+
+  @Get("keywords")
+  @RequireAdminPermissions("ai_studio.research")
+  listKeywords(
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+    @Query("source") source?: string,
+    @Query("q") q?: string,
+  ): Promise<unknown> {
+    return this.seo.listKeywords({
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+      source,
+      q,
+    });
+  }
+
+  @Get("clusters")
+  @RequireAdminPermissions("ai_studio.research")
+  listClusters(
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+    @Query("domain") domain?: string,
+  ): Promise<unknown> {
+    return this.seo.listClusters({
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+      domain,
+    });
+  }
+
+  @Post("cannibalization/scan")
+  @RequireAdminPermissions("ai_studio.research")
+  cannibalScan(@Req() req: AuthedRequest): Promise<unknown> {
+    return this.seo.runCannibalizationScan(req.user?.id ?? null);
+  }
+
+  @Get("cannibalization")
+  @RequireAdminPermissions("ai_studio.research")
+  listCannibal(
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ): Promise<unknown> {
+    return this.seo.listCannibalization({
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+    });
+  }
+
+  @Post("content-gaps/scan")
+  @RequireAdminPermissions("ai_studio.research")
+  gapScan(@Req() req: AuthedRequest): Promise<unknown> {
+    return this.seo.runContentGapScan(req.user?.id ?? null);
+  }
+
+  @Get("content-gaps")
+  @RequireAdminPermissions("ai_studio.research")
+  listGaps(
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+    @Query("domain") domain?: string,
+  ): Promise<unknown> {
+    return this.seo.listContentGaps({
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+      domain,
+    });
+  }
+
+  @Post("topic-map/build")
+  @RequireAdminPermissions("ai_studio.research")
+  topicBuild(@Req() req: AuthedRequest): Promise<unknown> {
+    return this.seo.buildTopicMap(req.user?.id ?? null);
+  }
+
+  @Get("topic-map")
+  @RequireAdminPermissions("ai_studio.research")
+  topicMap(@Query("domain") domain?: string): Promise<unknown> {
+    return this.seo.getTopicMap(domain);
+  }
+
+  @Post("heading-intel/run")
+  @RequireAdminPermissions("ai_studio.research")
+  headingRun(@Body() body: TopicDto, @Req() req: AuthedRequest): Promise<unknown> {
+    return this.seo.runHeadingIntelligence(req.user?.id ?? null, body.topic);
+  }
+
+  @Get("heading-intel")
+  @RequireAdminPermissions("ai_studio.research")
+  headingList(
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ): Promise<unknown> {
+    return this.seo.listHeadingSuggestions({
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+    });
+  }
+
+  @Post("internal-links/scan")
+  @RequireAdminPermissions("ai_studio.research")
+  linkScan(@Req() req: AuthedRequest): Promise<unknown> {
+    return this.seo.runInternalLinkScan(req.user?.id ?? null);
+  }
+
+  @Get("internal-links")
+  @RequireAdminPermissions("ai_studio.research")
+  listLinks(
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ): Promise<unknown> {
+    return this.seo.listInternalLinks({
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+    });
+  }
+
+  @Post("technical-audit/run")
+  @RequireAdminPermissions("ai_studio.audit.read")
+  techAudit(@Body() body: TechnicalAuditDto, @Req() req: AuthedRequest): Promise<unknown> {
+    return this.seo.runTechnicalAudit(req.user?.id ?? null, body.baseUrl);
+  }
+
+  @Get("technical-audit")
+  @RequireAdminPermissions("ai_studio.audit.read")
+  techList(): Promise<unknown> {
+    return this.seo.listTechnicalAudits();
+  }
+
+  @Post("strategy/week/generate")
+  @RequireAdminPermissions("ai_studio.schedule.manage")
+  strategyGenerate(@Body() body: WeekStartDto, @Req() req: AuthedRequest): Promise<unknown> {
+    return this.seo.generateWeeklyStrategy(req.user?.id ?? null, body.weekStart);
+  }
+
+  @Get("strategy/week")
+  @RequireAdminPermissions("ai_studio.schedule.manage")
+  strategyWeek(@Query("weekStart") weekStart?: string): Promise<unknown> {
+    return this.seo.listStrategy(weekStart);
+  }
+
+  @Post("strategy/:id/decide")
+  @RequireAdminPermissions("ai_studio.review")
+  strategyDecide(
+    @Param("id") id: string,
+    @Body() body: StrategyDecideDto,
+    @Req() req: AuthedRequest,
+  ): Promise<unknown> {
+    return this.seo.decideStrategy(
+      req.user?.id ?? null,
+      id,
+      body.decision,
+      body.contentVersionHash,
+    );
   }
 
   // ── Article Studio ───────────────────────────────────────────

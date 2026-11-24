@@ -1919,6 +1919,14 @@ enum AiStudioJobType {
   COMPETITOR_SCAN
   OPPORTUNITY_SCORE
   GSC_SYNC
+  KEYWORD_CLUSTER
+  CANNIBALIZATION_SCAN
+  CONTENT_GAP_SCAN
+  TOPIC_AUTHORITY_BUILD
+  INTERNAL_LINK_SCAN
+  TECHNICAL_SEO_AUDIT
+  STRATEGY_WEEK
+  HEADING_INTEL
 }
 
 enum AiStudioJobStatus {
@@ -2107,6 +2115,7 @@ enum AiStudioKeywordSource {
   SERP_PROVIDER
   COMPETITOR_OBSERVED
   AI_SUGGESTED
+  SITE_OBSERVED
   MANUAL
 }
 
@@ -2258,4 +2267,304 @@ model AiStudioGoogleConnection {
 
   @@unique([product])
   @@index([status])
+}
+
+
+/// Wave 18 — Advanced SEO Intelligence
+
+enum AiStudioSearchIntent {
+  INFORMATIONAL
+  COMMERCIAL
+  TRANSACTIONAL
+  NAVIGATIONAL
+  UNKNOWN
+}
+
+enum AiStudioTopicTier {
+  MAIN
+  PILLAR
+  SUPPORTING
+}
+
+enum AiStudioFindingSeverity {
+  INFO
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AiStudioSeoFindingStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+  DISMISSED
+}
+
+enum AiStudioStrategyProposalStatus {
+  DRAFT
+  PROPOSED
+  APPROVED
+  REJECTED
+  SCHEDULED
+  SUPERSEDED
+}
+
+/// Normalized keyword with explicit provenance (never confuse AI with Google).
+model AiStudioKeyword {
+  id              String                 @id @default(cuid())
+  normalized      String
+  displayText     String
+  language        String                 @default("fa")
+  searchIntent    AiStudioSearchIntent   @default(UNKNOWN)
+  source          AiStudioKeywordSource  @default(AI_SUGGESTED)
+  provenance      AiStudioDataProvenance @default(AI_SUGGESTED)
+  confidence      Int                    @default(50)
+  isPrimary       Boolean                @default(false)
+  isLongTail      Boolean                @default(false)
+  clusterId       String?
+  notes           String?
+  metadataJson    Json?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  cluster   AiStudioKeywordCluster?      @relation(fields: [clusterId], references: [id], onDelete: SetNull)
+  mappings  AiStudioKeywordMapping[]
+  clusterMembers AiStudioKeywordClusterMember[]
+
+  @@unique([normalized, language])
+  @@index([source, createdAt])
+  @@index([clusterId])
+  @@index([searchIntent, isLongTail])
+  @@index([provenance, confidence])
+}
+
+model AiStudioKeywordCluster {
+  id              String                 @id @default(cuid())
+  slug            String                 @unique
+  label           String
+  domain          String
+  primaryKeyword  String?
+  intent          AiStudioSearchIntent   @default(UNKNOWN)
+  recommendation  String?
+  coverageScore   Int                    @default(0)
+  provenance      AiStudioDataProvenance @default(AI_SUGGESTED)
+  evidenceJson    Json?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  keywords AiStudioKeyword[]
+  members  AiStudioKeywordClusterMember[]
+
+  @@index([domain, coverageScore])
+  @@index([intent])
+}
+
+model AiStudioKeywordClusterMember {
+  id         String   @id @default(cuid())
+  clusterId  String
+  keywordId  String
+  weight     Int      @default(100)
+  createdAt  DateTime @default(now())
+
+  cluster AiStudioKeywordCluster @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+  keyword AiStudioKeyword        @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@unique([clusterId, keywordId])
+  @@index([keywordId])
+}
+
+/// Keyword ↔ article/course mapping (evidence-based).
+model AiStudioKeywordMapping {
+  id          String   @id @default(cuid())
+  keywordId   String
+  targetType  String
+  targetId    String?
+  targetUrl   String
+  role        String   @default("SECONDARY")
+  confidence  Int      @default(50)
+  evidence    String?
+  createdAt   DateTime @default(now())
+
+  keyword AiStudioKeyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@unique([keywordId, targetType, targetUrl])
+  @@index([targetType, targetUrl])
+  @@index([keywordId, role])
+}
+
+model AiStudioCannibalizationFinding {
+  id                 String                 @id @default(cuid())
+  primaryKeyword     String
+  affectedUrlsJson   Json
+  overlapExplanation String
+  severity           AiStudioFindingSeverity @default(MEDIUM)
+  confidence         Int                    @default(50)
+  evidenceJson       Json?
+  recommendedAction  String
+  status             AiStudioSeoFindingStatus @default(OPEN)
+  jobId              String?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@index([status, severity])
+  @@index([primaryKeyword, createdAt])
+  @@index([jobId])
+}
+
+model AiStudioContentGap {
+  id                   String                   @id @default(cuid())
+  topic                String
+  domain               String
+  gapKind              String
+  audienceLevel        String?
+  competitorEvidenceJson Json?
+  dxcodeEvidenceJson   Json?
+  microlearningFit     Int                      @default(50)
+  severity             AiStudioFindingSeverity  @default(MEDIUM)
+  confidence           Int                      @default(50)
+  recommendation       String?
+  status               AiStudioSeoFindingStatus @default(OPEN)
+  jobId                String?
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+
+  @@index([domain, status])
+  @@index([gapKind, severity])
+  @@index([jobId])
+}
+
+model AiStudioTopicNode {
+  id                 String                 @id @default(cuid())
+  domain             String
+  slug               String
+  label              String
+  tier               AiStudioTopicTier      @default(SUPPORTING)
+  parentSlug         String?
+  relatedKeywordsJson Json?
+  articleUrlsJson    Json?
+  courseUrlsJson     Json?
+  missingArticlesJson Json?
+  missingModulesJson Json?
+  competitorCoverageJson Json?
+  /// Internal DXCode coverage indicator (0–100), NOT a Google authority claim.
+  authorityScore     Int                    @default(0)
+  coverageLabel      String                 @default("WEAK")
+  evidenceJson       Json?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@unique([domain, slug])
+  @@index([domain, tier])
+  @@index([authorityScore])
+}
+
+model AiStudioInternalLinkRec {
+  id                    String                   @id @default(cuid())
+  sourceUrl             String
+  destinationUrl        String
+  suggestedAnchor       String
+  relevanceExplanation  String
+  priority              Int                      @default(50)
+  confidence            Int                      @default(50)
+  kind                  String                   @default("ARTICLE_TO_ARTICLE")
+  isBroken              Boolean                  @default(false)
+  status                AiStudioSeoFindingStatus @default(OPEN)
+  jobId                 String?
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @updatedAt
+
+  @@index([status, priority])
+  @@index([sourceUrl])
+  @@index([destinationUrl])
+  @@index([jobId])
+}
+
+model AiStudioTechnicalAuditRun {
+  id              String   @id @default(cuid())
+  jobId           String?
+  baseUrl         String
+  score           Int      @default(0)
+  criticalCount   Int      @default(0)
+  warningCount    Int      @default(0)
+  opportunityCount Int     @default(0)
+  summaryJson     Json?
+  rulesVersion    String   @default("wave18-v1")
+  createdAt       DateTime @default(now())
+
+  findings AiStudioTechnicalAuditFinding[]
+
+  @@index([createdAt])
+  @@index([jobId])
+}
+
+model AiStudioTechnicalAuditFinding {
+  id              String                  @id @default(cuid())
+  runId           String
+  code            String
+  severity        AiStudioFindingSeverity @default(MEDIUM)
+  title           String
+  affectedUrl     String
+  evidence        String?
+  suggestedFix    String?
+  createdAt       DateTime                @default(now())
+
+  run AiStudioTechnicalAuditRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId, severity])
+  @@index([code])
+  @@index([affectedUrl])
+}
+
+model AiStudioHeadingSuggestion {
+  id                 String   @id @default(cuid())
+  competitorPageId   String?
+  competitorUrl      String?
+  dxcodeUrl          String?
+  topic              String
+  originalPlanJson   Json
+  competitorOutlineHash String?
+  notes              String?
+  jobId              String?
+  createdAt          DateTime @default(now())
+
+  @@index([topic, createdAt])
+  @@index([jobId])
+}
+
+/// Weekly microlearning editorial proposals (max ~3/week target) — never auto-publish.
+model AiStudioStrategyProposal {
+  id                   String                        @id @default(cuid())
+  weekStart            DateTime
+  domain               String
+  proposedTitle        String
+  seoTitle             String?
+  metaDescription      String?
+  primaryKeyword       String
+  secondaryKeywordsJson Json?
+  searchIntent         AiStudioSearchIntent          @default(INFORMATIONAL)
+  targetAudience       String?
+  estimatedReadingMin  Int?
+  learningObjectivesJson Json?
+  headingPlanJson      Json?
+  competitorEvidenceJson Json?
+  gapJustification     String?
+  internalLinksJson    Json?
+  imageSuggestionsJson Json?
+  publishingPriority   Int                           @default(50)
+  opportunityScore     Int                           @default(0)
+  confidence           Int                           @default(50)
+  provenance           AiStudioDataProvenance        @default(AI_SUGGESTED)
+  status               AiStudioStrategyProposalStatus @default(PROPOSED)
+  contentVersionHash   String?
+  decidedByUserId      String?
+  decidedAt            DateTime?
+  jobId                String?
+  createdAt            DateTime                      @default(now())
+  updatedAt            DateTime                      @updatedAt
+
+  @@index([weekStart, publishingPriority])
+  @@index([domain, status])
+  @@index([status, opportunityScore])
+  @@index([jobId])
 }

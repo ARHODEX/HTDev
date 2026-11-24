@@ -118,6 +118,51 @@ export const ADMIN_MENU: Array<{ label: string; items: AdminNavItem[] }> = [
         match: "/admin/ai-studio/google",
       },
       {
+        href: "/admin/ai-studio/seo-intelligence",
+        label: "SEO Intelligence",
+        match: "/admin/ai-studio/seo-intelligence",
+      },
+      {
+        href: "/admin/ai-studio/keywords",
+        label: "Keywords",
+        match: "/admin/ai-studio/keywords",
+      },
+      {
+        href: "/admin/ai-studio/clusters",
+        label: "Keyword Clusters",
+        match: "/admin/ai-studio/clusters",
+      },
+      {
+        href: "/admin/ai-studio/cannibalization",
+        label: "Cannibalization",
+        match: "/admin/ai-studio/cannibalization",
+      },
+      {
+        href: "/admin/ai-studio/content-gaps",
+        label: "Content Gaps",
+        match: "/admin/ai-studio/content-gaps",
+      },
+      {
+        href: "/admin/ai-studio/topic-map",
+        label: "Topic Authority Map",
+        match: "/admin/ai-studio/topic-map",
+      },
+      {
+        href: "/admin/ai-studio/internal-links",
+        label: "Internal Links",
+        match: "/admin/ai-studio/internal-links",
+      },
+      {
+        href: "/admin/ai-studio/technical-audit",
+        label: "Technical SEO Audit",
+        match: "/admin/ai-studio/technical-audit",
+      },
+      {
+        href: "/admin/ai-studio/strategy",
+        label: "Microlearning Strategy",
+        match: "/admin/ai-studio/strategy",
+      },
+      {
         href: "/admin/ai-studio/articles",
         label: "AI Article Studio",
         match: "/admin/ai-studio/articles",

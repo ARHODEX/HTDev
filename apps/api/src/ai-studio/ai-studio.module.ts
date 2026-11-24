@@ -13,6 +13,7 @@ import { CourseStudioService } from "./course-studio.service";
 import { GoogleSearchIntelligenceService } from "./google-search-intelligence.service";
 import { PlannerService } from "./planner.service";
 import { ReviewStudioService } from "./review-studio.service";
+import { SeoIntelligenceService } from "./seo-intelligence.service";
 
 @Module({
   imports: [PrismaModule, IdentityModule, IntegrationsModule],
@@ -28,6 +29,7 @@ import { ReviewStudioService } from "./review-studio.service";
     AuditReadonlyService,
     CompetitorIntelligenceService,
     GoogleSearchIntelligenceService,
+    SeoIntelligenceService,
   ],
   exports: [
     AiStudioService,
@@ -39,6 +41,7 @@ import { ReviewStudioService } from "./review-studio.service";
     AuditReadonlyService,
     CompetitorIntelligenceService,
     GoogleSearchIntelligenceService,
+    SeoIntelligenceService,
   ],
 })
 export class AiStudioModule {}
