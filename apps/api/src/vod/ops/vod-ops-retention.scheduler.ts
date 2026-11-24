@@ -4,24 +4,14 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from "@nestjs/common";
-import { Queue, Worker, type ConnectionOptions, type Job } from "bullmq";
+import { Queue, Worker, type Job } from "bullmq";
+import { parseRedisConnection } from "@zharfa/config/redis-connection";
 import { AuditService } from "../../admin/audit.service";
 import { VodOpsTelemetryService } from "./vod-ops-telemetry.service";
 
 export const VOD_OPS_QUEUE = "zharfa-vod-ops";
 export const VOD_OPS_RETENTION_JOB = "vod-ops-retention-purge";
 export const VOD_OPS_RETENTION_JOB_ID = "vod-ops-retention-purge-repeatable";
-
-function redisConnection(): ConnectionOptions {
-  const redisUrl = process.env.REDIS_URL ?? "redis://127.0.0.1:6379";
-  const url = new URL(redisUrl);
-  return {
-    host: url.hostname,
-    port: Number(url.port || 6379),
-    password: url.password || undefined,
-    maxRetriesPerRequest: null,
-  };
-}
 
 function envFlag(name: string, fallback: boolean): boolean {
   const raw = process.env[name]?.trim().toLowerCase();
@@ -54,7 +44,7 @@ export class VodOpsRetentionScheduler
       return;
     }
     try {
-      const connection = redisConnection();
+      const connection = parseRedisConnection();
       this.queue = new Queue(VOD_OPS_QUEUE, { connection });
       this.worker = new Worker(
         VOD_OPS_QUEUE,

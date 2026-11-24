@@ -10,7 +10,8 @@ import {
   ContentRunStatus,
   Prisma,
 } from "@zharfa/database";
-import { Queue, Worker, type ConnectionOptions, type Job } from "bullmq";
+import { Queue, Worker, type Job } from "bullmq";
+import { parseRedisConnection } from "@zharfa/config/redis-connection";
 import { AiNotConfiguredError } from "../ai/ai-provider";
 import { AiRouterService } from "../ai/ai-router.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -28,17 +29,6 @@ import {
   writeArticleWithAi,
   type WriterOutline,
 } from "./content-writer";
-
-function redisConnection(): ConnectionOptions {
-  const redisUrl = process.env.REDIS_URL ?? "redis://127.0.0.1:6379";
-  const url = new URL(redisUrl);
-  return {
-    host: url.hostname,
-    port: Number(url.port || 6379),
-    password: url.password || undefined,
-    maxRetriesPerRequest: null,
-  };
-}
 
 function asBool(raw: string | null, fallback: boolean): boolean {
   if (raw == null || raw === "") return fallback;
@@ -74,7 +64,7 @@ export class ContentAutomationService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     try {
-      const connection = redisConnection();
+      const connection = parseRedisConnection();
       this.queue = new Queue(CONTENT_JOBS_QUEUE, { connection });
       this.worker = new Worker(
         CONTENT_JOBS_QUEUE,
@@ -262,7 +252,7 @@ export class ContentAutomationService implements OnModuleInit, OnModuleDestroy {
   async enqueueNow(limit?: number, autoPublish?: boolean) {
     if (!this.queue) {
       this.queue = new Queue(CONTENT_JOBS_QUEUE, {
-        connection: redisConnection(),
+        connection: parseRedisConnection(),
       });
     }
     const cfg = await this.resolveConfig();

@@ -1,27 +1,17 @@
-import { Queue, type ConnectionOptions } from "bullmq";
+import { Queue } from "bullmq";
+import { parseRedisConnection } from "@zharfa/config/redis-connection";
 import {
   VIDEO_TRANSCODE_JOB,
   ZHARFA_VIDEO_QUEUE,
   type VideoTranscodeJobData,
 } from "./video-processing.types";
 
-function redisConnection(): ConnectionOptions {
-  const redisUrl = process.env.REDIS_URL ?? "redis://127.0.0.1:6379";
-  const url = new URL(redisUrl);
-  return {
-    host: url.hostname,
-    port: Number(url.port || 6379),
-    password: url.password || undefined,
-    maxRetriesPerRequest: null,
-  };
-}
-
 let queueSingleton: Queue<VideoTranscodeJobData> | null = null;
 
 export function getVideoTranscodeQueue(): Queue<VideoTranscodeJobData> {
   if (!queueSingleton) {
     queueSingleton = new Queue<VideoTranscodeJobData>(ZHARFA_VIDEO_QUEUE, {
-      connection: redisConnection(),
+      connection: parseRedisConnection(),
       defaultJobOptions: {
         attempts: 3,
         backoff: { type: "exponential", delay: 10_000 },

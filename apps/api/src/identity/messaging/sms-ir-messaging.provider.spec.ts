@@ -105,4 +105,35 @@ describe("SmsIrMessagingProvider", () => {
       }),
     );
   });
+
+  it("logs DEV OTP in production only when ALLOW_INSECURE_HTTP is set and SMS is unset", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_INSECURE_HTTP", "true");
+    vi.stubEnv("SMS_IR_API_KEY", "");
+    vi.stubEnv("SMS_IR_OTP_TEMPLATE_ID", "");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      new SmsIrMessagingProvider(mockPrisma()).sendVerificationCode({
+        to: "09120000000",
+        code: "654321",
+      }),
+    ).resolves.toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses OTP send in production without SMS and without ALLOW_INSECURE_HTTP", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_INSECURE_HTTP", "false");
+    vi.stubEnv("SMS_IR_API_KEY", "");
+    vi.stubEnv("SMS_IR_OTP_TEMPLATE_ID", "");
+
+    await expect(
+      new SmsIrMessagingProvider(mockPrisma()).sendVerificationCode({
+        to: "09120000000",
+        code: "654321",
+      }),
+    ).rejects.toThrow(/پیکربندی نشده/);
+  });
 });

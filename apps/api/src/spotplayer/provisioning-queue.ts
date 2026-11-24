@@ -1,27 +1,17 @@
-import { Queue, type ConnectionOptions } from "bullmq";
+import { Queue } from "bullmq";
+import { parseRedisConnection } from "@zharfa/config/redis-connection";
 import {
   ACCESS_PROVISIONING_JOB,
   ZHARFA_JOBS_QUEUE,
   type AccessProvisioningJobData,
 } from "./spotplayer.types";
 
-function redisConnection(): ConnectionOptions {
-  const redisUrl = process.env.REDIS_URL ?? "redis://127.0.0.1:6379";
-  const url = new URL(redisUrl);
-  return {
-    host: url.hostname,
-    port: Number(url.port || 6379),
-    password: url.password || undefined,
-    maxRetriesPerRequest: null,
-  };
-}
-
 let queueSingleton: Queue<AccessProvisioningJobData> | null = null;
 
 export function getAccessProvisioningQueue(): Queue<AccessProvisioningJobData> {
   if (!queueSingleton) {
     queueSingleton = new Queue<AccessProvisioningJobData>(ZHARFA_JOBS_QUEUE, {
-      connection: redisConnection(),
+      connection: parseRedisConnection(),
       defaultJobOptions: {
         attempts: 5,
         backoff: { type: "exponential", delay: 5000 },

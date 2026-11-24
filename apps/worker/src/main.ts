@@ -1,5 +1,6 @@
-import { Queue, Worker, type ConnectionOptions } from "bullmq";
+import { Queue, Worker } from "bullmq";
 import { assertProductionEnv } from "@zharfa/config/assert-production-env";
+import { parseRedisConnection } from "@zharfa/config/redis-connection";
 import { PrismaClient } from "@zharfa/database";
 import { createServer } from "node:http";
 import {
@@ -13,20 +14,8 @@ import {
 
 assertProductionEnv("worker");
 
-const redisUrl = process.env.REDIS_URL ?? "redis://127.0.0.1:6379";
 const healthPort = Number(process.env.WORKER_HEALTH_PORT ?? 4001);
-
-function redisConnection(): ConnectionOptions {
-  const url = new URL(redisUrl);
-  return {
-    host: url.hostname,
-    port: Number(url.port || 6379),
-    password: url.password || undefined,
-    maxRetriesPerRequest: null,
-  };
-}
-
-const connection = redisConnection();
+const connection = parseRedisConnection(process.env.REDIS_URL);
 const queueName = "zharfa-jobs";
 const videoQueueName = "zharfa-video";
 const ACCESS_PROVISIONING_JOB = "access-provisioning";

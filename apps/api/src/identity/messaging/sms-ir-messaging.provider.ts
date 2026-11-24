@@ -38,7 +38,12 @@ export class SmsIrMessagingProvider implements MessagingProvider {
     const parameterName = cfg.parameterName;
 
     if (!apiKey && !templateId) {
-      if (process.env.NODE_ENV !== "production") {
+      // Local/staging rehearsal may run NODE_ENV=production with ALLOW_INSECURE_HTTP
+      // and no SMS provider — log DEV OTP only in that explicit insecure mode.
+      const allowInsecureHttp =
+        process.env.ALLOW_INSECURE_HTTP === "true" ||
+        process.env.ALLOW_INSECURE_HTTP === "1";
+      if (process.env.NODE_ENV !== "production" || allowInsecureHttp) {
         this.logger.warn(
           `[DEV OTP → ${message.to}] ${message.code} (set SMS_IR_API_KEY and SMS_IR_OTP_TEMPLATE_ID to send via SMS.ir)`,
         );

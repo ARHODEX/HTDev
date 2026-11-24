@@ -7,7 +7,10 @@
     "tsconfig*.json",
     "assert-production-env.js",
     "assert-production-env.cjs",
-    "assert-production-env.d.ts"
+    "assert-production-env.d.ts",
+    "redis-connection.js",
+    "redis-connection.cjs",
+    "redis-connection.d.ts"
   ],
   "exports": {
     "./assert-production-env": {
@@ -15,6 +18,12 @@
       "import": "./assert-production-env.js",
       "require": "./assert-production-env.cjs",
       "default": "./assert-production-env.cjs"
+    },
+    "./redis-connection": {
+      "types": "./redis-connection.d.ts",
+      "import": "./redis-connection.js",
+      "require": "./redis-connection.cjs",
+      "default": "./redis-connection.cjs"
     }
   },
   "scripts": {
