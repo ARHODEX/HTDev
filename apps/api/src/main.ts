@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import { createRequire } from "node:module";
 import { AppModule } from "./app.module";
 import { securityHeadersMiddleware } from "./security/security-headers.middleware";
+import { adminAuthzAls } from "./admin-rbac/admin-authz-als";
 
 const requireConfig = createRequire(__filename);
 const { assertProductionEnv } = requireConfig(
@@ -17,6 +18,10 @@ async function bootstrap() {
   assertProductionEnv("api");
   const app = await NestFactory.create(AppModule);
   app.use(cookieParser());
+  // Request-scoped RBAC snapshot memo (never cross-request / cross-user).
+  app.use((_req: unknown, _res: unknown, next: () => void) => {
+    adminAuthzAls.run(new Map(), () => next());
+  });
   app.use(securityHeadersMiddleware);
   app.useGlobalPipes(
     new ValidationPipe({

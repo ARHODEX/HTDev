@@ -564,6 +564,7 @@ model Order {
 
   @@index([userId, createdAt])
   @@index([status])
+  @@index([status, userId])
   @@index([courseId])
 }
 

@@ -1,7 +1,6 @@
 import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
 import { Button } from "@zharfa/ui";
-import { AdminListCapNotice } from "../../../components/admin/control/list-cap-notice";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -11,6 +10,7 @@ import {
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
+  AdminPagination,
   type DataTableColumn,
 } from "../../../components/admin/control/data-table";
 import { fetchAdminCoupons, formatDateFa, formatTomanFa } from "../../../lib/admin";
@@ -84,16 +84,23 @@ const columns: DataTableColumn<CouponRow>[] = [
   },
 ];
 
-export default async function AdminCouponsPage() {
+export default async function AdminCouponsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; pageSize?: string; q?: string }>;
+}) {
   await requireAdminPage("/admin/coupons");
-  const data = await fetchAdminCoupons();
+  const sp = await searchParams;
+  const page = Math.max(1, Number(sp.page || "1") || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(sp.pageSize || "50") || 50));
+  const data = await fetchAdminCoupons({ page, pageSize, q: sp.q });
 
   return (
     <section className="admin-page" aria-labelledby="admin-coupons-heading">
       <AdminPageHeader
-        eyebrow="فروش و امور مالی"
+        eyebrow="فروش و امور مالی · Wave 14"
         title="کوپن‌ها"
-        description="کدهای تخفیف واقعی با منطق چک‌اوت موجود. محاسبهٔ تخفیف در این موج تغییر نکرده است."
+        description="کدهای تخفیف با صفحه‌بندی سمت پایگاه‌داده. محاسبهٔ تخفیف چک‌اوت تغییر نکرده است."
         actions={<Button href="/admin/coupons/new">کوپن جدید</Button>}
       />
 
@@ -103,15 +110,30 @@ export default async function AdminCouponsPage() {
             title="دریافت کوپن‌ها ممکن نشد"
             description="API `/admin/coupons` پاسخ نداد."
           />
-        ) : data.length === 0 ? (
-          <AdminEmptyState
-            title="کوپنی ثبت نشده"
-            description="با «کوپن جدید» شروع کنید."
-          />
         ) : (
           <>
-            <AdminListCapNotice loaded={data.length} cap={500} noun="کوپن" />
-            <AdminDataTable columns={columns} rows={data} />
+            <AdminDataTable
+              columns={columns}
+              rows={data.items}
+              empty={
+                <AdminEmptyState
+                  title="کوپنی ثبت نشده"
+                  description="با «کوپن جدید» شروع کنید."
+                />
+              }
+            />
+            <AdminPagination
+              page={data.page}
+              totalPages={data.totalPages}
+              total={data.total}
+              buildHref={(p) => {
+                const qs = new URLSearchParams();
+                if (sp.q) qs.set("q", sp.q);
+                qs.set("page", String(p));
+                qs.set("pageSize", String(pageSize));
+                return `/admin/coupons?${qs.toString()}`;
+              }}
+            />
           </>
         )}
       </AdminSurface>

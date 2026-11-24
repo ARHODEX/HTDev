@@ -1,6 +1,5 @@
 import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
-import { AdminListCapNotice } from "../../../components/admin/control/list-cap-notice";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -10,6 +9,7 @@ import {
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
+  AdminPagination,
   type DataTableColumn,
 } from "../../../components/admin/control/data-table";
 import { fetchAdminPaths, type AdminPath } from "../../../lib/admin";
@@ -46,20 +46,27 @@ const columns: DataTableColumn<AdminPath>[] = [
   },
 ];
 
-export default async function AdminPathsPage() {
+export default async function AdminPathsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; pageSize?: string; q?: string }>;
+}) {
   await requireAdminPage("/admin/paths");
-  const paths = await fetchAdminPaths();
+  const sp = await searchParams;
+  const page = Math.max(1, Number(sp.page || "1") || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(sp.pageSize || "50") || 50));
+  const data = await fetchAdminPaths({ page, pageSize, q: sp.q });
 
   return (
     <section className="admin-page" aria-labelledby="admin-paths-heading">
       <AdminPageHeader
-        eyebrow="نقشهٔ راه · Wave 9"
+        eyebrow="نقشهٔ راه · Wave 14"
         title="مسیرها"
         description={
           <>
             هر مسیر منتشرشده در{" "}
-            <Link href="/paths">صفحهٔ نقشهٔ راه</Link> دیده می‌شود. عنوان و لید
-            صفحه را از <Link href="/admin/cms">CMS پایه</Link> ویرایش کنید.
+            <Link href="/paths">صفحهٔ نقشهٔ راه</Link> دیده می‌شود. فهرست با
+            صفحه‌بندی پایگاه‌داده و شمارش کل دقیق است.
           </>
         }
         actions={
@@ -72,14 +79,13 @@ export default async function AdminPathsPage() {
         }
       />
 
-      {!paths ? (
+      {!data ? (
         <AdminErrorState title="خطا" description="دریافت مسیرها ممکن نشد." />
       ) : (
         <AdminSurface className="dxc-orders-panel">
-          <AdminListCapNotice loaded={paths.length} cap={500} noun="مسیر" />
           <AdminDataTable
             columns={columns}
-            rows={paths}
+            rows={data.items}
             caption="مسیرهای یادگیری"
             empty={
               <AdminEmptyState
@@ -88,9 +94,18 @@ export default async function AdminPathsPage() {
               />
             }
           />
-          <p className="dxc-pagination__meta">
-            {paths.length.toLocaleString("fa-IR")} مسیر
-          </p>
+          <AdminPagination
+            page={data.page}
+            totalPages={data.totalPages}
+            total={data.total}
+            buildHref={(p) => {
+              const qs = new URLSearchParams();
+              if (sp.q) qs.set("q", sp.q);
+              qs.set("page", String(p));
+              qs.set("pageSize", String(pageSize));
+              return `/admin/paths?${qs.toString()}`;
+            }}
+          />
         </AdminSurface>
       )}
     </section>

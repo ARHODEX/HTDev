@@ -460,8 +460,19 @@ export type AdminPath = {
   steps: AdminPathStepSummary[];
 };
 
-export async function fetchAdminPaths() {
-  return adminFetch<AdminPath[]>("/admin/paths");
+export async function fetchAdminPaths(params?: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  if (params?.q?.trim()) qs.set("q", params.q.trim());
+  const suffix = qs.toString();
+  return adminFetch<AdminListResult<AdminPath>>(
+    `/admin/paths${suffix ? `?${suffix}` : ""}`,
+  );
 }
 
 export async function fetchAdminPath(pathId: string) {
@@ -498,8 +509,33 @@ export type AdminCategory = {
   updatedAt?: string;
 };
 
-export async function fetchAdminCategories() {
-  return adminFetch<AdminCategory[]>("/admin/categories");
+export async function fetchAdminCategories(params?: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  if (params?.q?.trim()) qs.set("q", params.q.trim());
+  const suffix = qs.toString();
+  return adminFetch<AdminListResult<AdminCategory>>(
+    `/admin/categories${suffix ? `?${suffix}` : ""}`,
+  );
+}
+
+/** Walk paginated category API for editors that need the full selector set. */
+export async function fetchAllAdminCategories() {
+  const pageSize = 100;
+  const first = await fetchAdminCategories({ page: 1, pageSize });
+  if (!first) return null;
+  const items = [...first.items];
+  for (let p = 2; p <= first.totalPages; p += 1) {
+    const next = await fetchAdminCategories({ page: p, pageSize });
+    if (!next) break;
+    items.push(...next.items);
+  }
+  return items;
 }
 
 export async function fetchAdminCategory(id: string) {
@@ -1090,8 +1126,19 @@ export type AdminCoupon = {
   updatedAt?: string;
 };
 
-export async function fetchAdminCoupons() {
-  return adminFetch<AdminCoupon[]>("/admin/coupons");
+export async function fetchAdminCoupons(params?: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  if (params?.q?.trim()) qs.set("q", params.q.trim());
+  const suffix = qs.toString();
+  return adminFetch<AdminListResult<AdminCoupon>>(
+    `/admin/coupons${suffix ? `?${suffix}` : ""}`,
+  );
 }
 
 export async function fetchAdminCoupon(id: string) {

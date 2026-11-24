@@ -711,6 +711,9 @@ export class AdminCustomersQueryDto extends AdminListQueryDto {
   sortDir?: "asc" | "desc";
 }
 
+/** Paginated catalog lists (categories / coupons / paths) — Wave 14. */
+export class AdminCatalogListQueryDto extends AdminListQueryDto {}
+
 export class UpdateCustomerDto {
   @IsOptional()
   @IsString()

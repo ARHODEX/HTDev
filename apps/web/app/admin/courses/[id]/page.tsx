@@ -9,7 +9,7 @@ import {
   AdminPageHeader,
 } from "../../../../components/admin/control/primitives";
 import {
-  fetchAdminCategories,
+  fetchAllAdminCategories,
   fetchAdminCourse,
   fetchAdminInstructorOptions,
 } from "../../../../lib/admin";
@@ -44,7 +44,7 @@ export default async function EditCoursePage({ params }: { params: Params }) {
   const [course, categories, topicOptions, instructorOptions] =
     await Promise.all([
       fetchAdminCourse(id),
-      fetchAdminCategories(),
+      fetchAllAdminCategories(),
       loadTopicOptionsForEditors(),
       fetchAdminInstructorOptions(),
     ]);

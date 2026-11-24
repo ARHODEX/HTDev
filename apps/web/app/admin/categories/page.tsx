@@ -1,6 +1,5 @@
 import { requireAdminPage } from "../../../components/admin/require-owner";
 import Link from "next/link";
-import { AdminListCapNotice } from "../../../components/admin/control/list-cap-notice";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -9,6 +8,7 @@ import {
 } from "../../../components/admin/control/primitives";
 import {
   AdminDataTable,
+  AdminPagination,
   type DataTableColumn,
 } from "../../../components/admin/control/data-table";
 import { fetchAdminCategories } from "../../../lib/admin";
@@ -58,16 +58,23 @@ const columns: DataTableColumn<CategoryRow>[] = [
   },
 ];
 
-export default async function AdminCategoriesPage() {
+export default async function AdminCategoriesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; pageSize?: string; q?: string }>;
+}) {
   await requireAdminPage("/admin/categories");
-  const data = await fetchAdminCategories();
+  const sp = await searchParams;
+  const page = Math.max(1, Number(sp.page || "1") || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(sp.pageSize || "50") || 50));
+  const data = await fetchAdminCategories({ page, pageSize, q: sp.q });
 
   return (
     <section className="admin-page" aria-labelledby="admin-cats-heading">
       <AdminPageHeader
-        eyebrow="کاتالوگ · Wave 9"
+        eyebrow="کاتالوگ · Wave 14"
         title="دسته‌بندی‌ها"
-        description="ساختار موضوعی دوره‌ها. فهرست فعلی بدون صفحه‌بندی API است؛ حجم کاتالوگ معمولاً کوچک می‌ماند."
+        description="ساختار موضوعی دوره‌ها با صفحه‌بندی سمت پایگاه‌داده و شمارش کل دقیق."
         actions={
           <Link
             href="/admin/categories/new"
@@ -82,10 +89,9 @@ export default async function AdminCategoriesPage() {
         <AdminErrorState title="خطا" description="دریافت دسته‌ها ممکن نشد." />
       ) : (
         <AdminSurface className="dxc-orders-panel">
-          <AdminListCapNotice loaded={data.length} cap={500} noun="دسته" />
           <AdminDataTable
             columns={columns}
-            rows={data}
+            rows={data.items}
             caption="دسته‌بندی‌ها"
             empty={
               <AdminEmptyState
@@ -94,9 +100,18 @@ export default async function AdminCategoriesPage() {
               />
             }
           />
-          <p className="dxc-pagination__meta">
-            {data.length.toLocaleString("fa-IR")} دسته
-          </p>
+          <AdminPagination
+            page={data.page}
+            totalPages={data.totalPages}
+            total={data.total}
+            buildHref={(p) => {
+              const qs = new URLSearchParams();
+              if (sp.q) qs.set("q", sp.q);
+              qs.set("page", String(p));
+              qs.set("pageSize", String(pageSize));
+              return `/admin/categories?${qs.toString()}`;
+            }}
+          />
         </AdminSurface>
       )}
     </section>

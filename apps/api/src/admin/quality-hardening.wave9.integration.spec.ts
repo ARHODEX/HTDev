@@ -12,7 +12,7 @@ import { AdminService } from "./admin.service";
 
 const url = process.env.DATABASE_URL ?? "";
 const isolated =
-  /zharfa_wave3_test|zharfa_wave8_test|zharfa_wave9_test|zharfa_wave_a_test/.test(
+  /zharfa_wave3_test|zharfa_wave8_test|zharfa_wave9_test|zharfa_wave_a_test|zharfa_wave14_test/.test(
     url,
   );
 
@@ -90,16 +90,19 @@ describe.skipIf(!isolated)("Wave 9 quality hardening (isolated DB)", () => {
     );
   });
 
-  it("bounds coupon / category / path list queries", async () => {
-    const coupons = await admin.listCoupons();
-    expect(Array.isArray(coupons)).toBe(true);
-    expect(coupons.length).toBeLessThanOrEqual(500);
+  it("paginates coupon / category / path list queries (Wave 14)", async () => {
+    const coupons = await admin.listCoupons({ page: 1, pageSize: 50 });
+    expect(Array.isArray(coupons.items)).toBe(true);
+    expect(coupons.items.length).toBeLessThanOrEqual(50);
+    expect(typeof coupons.total).toBe("number");
 
-    const categories = await admin.listCategories();
-    expect(categories.length).toBeLessThanOrEqual(500);
+    const categories = await admin.listCategories({ page: 1, pageSize: 50 });
+    expect(categories.items.length).toBeLessThanOrEqual(50);
+    expect(typeof categories.total).toBe("number");
 
-    const paths = await admin.listLearningPaths();
-    expect(paths.length).toBeLessThanOrEqual(500);
+    const paths = await admin.listLearningPaths({ page: 1, pageSize: 50 });
+    expect(paths.items.length).toBeLessThanOrEqual(50);
+    expect(typeof paths.total).toBe("number");
   });
 
   it("loads category by id when present", async () => {

@@ -811,24 +811,50 @@ export class AdminService {
     return { ok: true };
   }
 
-  async listLearningPaths() {
-    return this.prisma.learningPath.findMany({
-      orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
-      take: 500,
-      include: {
-        steps: {
-          orderBy: { sortOrder: "asc" },
-          select: {
-            id: true,
-            slug: true,
-            title: true,
-            sortOrder: true,
-            noIndex: true,
-            updatedAt: true,
+  async listLearningPaths(query: {
+    page?: number;
+    pageSize?: number;
+    q?: string;
+  } = {}) {
+    const page = query.page ?? 1;
+    const pageSize = Math.min(query.pageSize ?? 50, 100);
+    const where: Prisma.LearningPathWhereInput = {};
+    if (query.q?.trim()) {
+      const q = query.q.trim();
+      where.OR = [
+        { title: { contains: q, mode: "insensitive" } },
+        { slug: { contains: q, mode: "insensitive" } },
+      ];
+    }
+    const [total, rows] = await Promise.all([
+      this.prisma.learningPath.count({ where }),
+      this.prisma.learningPath.findMany({
+        where,
+        orderBy: [{ sortOrder: "asc" }, { title: "asc" }, { id: "asc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: {
+          steps: {
+            orderBy: { sortOrder: "asc" },
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              sortOrder: true,
+              noIndex: true,
+              updatedAt: true,
+            },
           },
         },
-      },
-    });
+      }),
+    ]);
+    return {
+      items: rows,
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
   }
 
   async getLearningPath(pathId: string) {
@@ -1448,13 +1474,38 @@ export class AdminService {
 
   // ── Categories ───────────────────────────────────────────────────────
 
-  async listCategories() {
-    const rows = await this.prisma.category.findMany({
-      orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
-      take: 500,
-      include: { _count: { select: { courses: true } } },
-    });
-    return rows.map((c) => this.mapCategory(c));
+  async listCategories(query: {
+    page?: number;
+    pageSize?: number;
+    q?: string;
+  } = {}) {
+    const page = query.page ?? 1;
+    const pageSize = Math.min(query.pageSize ?? 50, 100);
+    const where: Prisma.CategoryWhereInput = {};
+    if (query.q?.trim()) {
+      const q = query.q.trim();
+      where.OR = [
+        { title: { contains: q, mode: "insensitive" } },
+        { slug: { contains: q, mode: "insensitive" } },
+      ];
+    }
+    const [total, rows] = await Promise.all([
+      this.prisma.category.count({ where }),
+      this.prisma.category.findMany({
+        where,
+        orderBy: [{ sortOrder: "asc" }, { title: "asc" }, { id: "asc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: { _count: { select: { courses: true } } },
+      }),
+    ]);
+    return {
+      items: rows.map((c) => this.mapCategory(c)),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
   }
 
   async getCategory(id: string) {
@@ -2164,11 +2215,152 @@ export class AdminService {
       ];
     }
 
-    // Aggregate-backed sorts require a wider candidate set then page in memory.
     const needsSpendSort =
       sortBy === "paidOrderCount" || sortBy === "totalSpendToman";
 
     const total = await this.prisma.user.count({ where });
+
+    // Wave 14: DB-backed PAID spend sort across the full matching set
+    // (replaces Wave 9 in-memory 500-cap that broke global ranking).
+    if (needsSpendSort) {
+      const filterSql: Prisma.Sql[] = [];
+      if (where.role) {
+        filterSql.push(Prisma.sql`u.role = ${where.role}::"UserRole"`);
+      }
+      if (query.q) {
+        const like = `%${query.q}%`;
+        filterSql.push(Prisma.sql`(
+          u.username ILIKE ${like}
+          OR u.email ILIKE ${like}
+          OR u."displayName" ILIKE ${like}
+          OR u.phone LIKE ${like}
+        )`);
+      }
+      const whereSql =
+        filterSql.length > 0
+          ? Prisma.sql`WHERE ${Prisma.join(filterSql, " AND ")}`
+          : Prisma.empty;
+      const orderExpr =
+        sortBy === "paidOrderCount"
+          ? Prisma.sql`COALESCE(s."paidOrderCount", 0)`
+          : Prisma.sql`COALESCE(s."totalSpendToman", 0)`;
+      const dirSql =
+        sortDir === "asc" ? Prisma.raw("ASC") : Prisma.raw("DESC");
+      const offset = (page - 1) * pageSize;
+
+      // matched → scoped PAID aggregate → page.
+      // SET LOCAL enable_nestloop=off: planner underestimates LIKE filters and
+      // otherwise chooses Nested Loop over Hash Join (measured Wave 14 EXPLAIN).
+      const ranked = await this.prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT set_config('enable_nestloop', 'off', true)`;
+        return tx.$queryRaw<
+          Array<{
+            id: string;
+            paidOrderCount: number;
+            totalSpendToman: Prisma.Decimal | number | string;
+          }>
+        >`
+          WITH matched AS MATERIALIZED (
+            SELECT u.id
+            FROM "User" u
+            ${whereSql}
+          ),
+          paid_spend AS MATERIALIZED (
+            SELECT
+              o."userId",
+              COUNT(*)::int AS "paidOrderCount",
+              COALESCE(SUM(o."amountToman"), 0) AS "totalSpendToman"
+            FROM "Order" o
+            INNER JOIN matched m ON m.id = o."userId"
+            WHERE o.status = 'PAID'::"OrderStatus"
+            GROUP BY o."userId"
+          )
+          SELECT
+            m.id,
+            COALESCE(s."paidOrderCount", 0)::int AS "paidOrderCount",
+            COALESCE(s."totalSpendToman", 0) AS "totalSpendToman"
+          FROM matched m
+          LEFT JOIN paid_spend s ON s."userId" = m.id
+          ORDER BY ${orderExpr} ${dirSql}, m.id ASC
+          LIMIT ${pageSize} OFFSET ${offset}
+        `;
+      });
+
+      const ids = ranked.map((r) => r.id);
+      if (ids.length === 0) {
+        return {
+          items: [],
+          page,
+          pageSize,
+          total,
+          totalPages: Math.max(1, Math.ceil(total / pageSize)),
+        };
+      }
+
+      const rows = await this.prisma.user.findMany({
+        where: { id: { in: ids } },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          phone: true,
+          displayName: true,
+          role: true,
+          createdAt: true,
+          emailVerifiedAt: true,
+          phoneVerifiedAt: true,
+          _count: {
+            select: { orders: true, tickets: true, enrollments: true },
+          },
+        },
+      });
+      const byId = new Map(rows.map((u) => [u.id, u]));
+      const spendById = new Map(
+        ranked.map((r) => [
+          r.id,
+          {
+            paidOrderCount: Number(r.paidOrderCount),
+            totalSpendToman: decimalToNumber(r.totalSpendToman as never),
+          },
+        ]),
+      );
+
+      const items = ids
+        .map((id) => {
+          const u = byId.get(id);
+          if (!u) return null;
+          const spend = spendById.get(id) ?? {
+            paidOrderCount: 0,
+            totalSpendToman: 0,
+          };
+          return {
+            id: u.id,
+            username: u.username,
+            email: publicEmail(u.email),
+            phone: maskPhone(u.phone),
+            displayName: u.displayName,
+            role: u.role,
+            emailVerified: Boolean(u.emailVerifiedAt),
+            phoneVerified: Boolean(u.phoneVerifiedAt),
+            createdAt: u.createdAt.toISOString(),
+            orderCount: u._count.orders,
+            ticketCount: u._count.tickets,
+            enrollmentCount: u._count.enrollments,
+            paidOrderCount: spend.paidOrderCount,
+            totalSpendToman: spend.totalSpendToman,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x != null);
+
+      return {
+        items,
+        page,
+        pageSize,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      };
+    }
+
     const rows = await this.prisma.user.findMany({
       where,
       select: {
@@ -2185,12 +2377,14 @@ export class AdminService {
           select: { orders: true, tickets: true, enrollments: true },
         },
       },
-      orderBy: needsSpendSort
-        ? { createdAt: "desc" }
-        : { [sortBy === "displayName" ? "displayName" : "createdAt"]: sortDir },
-      skip: needsSpendSort ? 0 : (page - 1) * pageSize,
-      // Hard cap: in-memory spend sort must stay bounded (Wave 9 hardening).
-      take: needsSpendSort ? Math.min(Math.max(total, pageSize), 500) : pageSize,
+      orderBy: [
+        {
+          [sortBy === "displayName" ? "displayName" : "createdAt"]: sortDir,
+        },
+        { id: "asc" },
+      ],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
     });
 
     const paidSpend = await this.prisma.order.groupBy({
@@ -2212,7 +2406,7 @@ export class AdminService {
       ]),
     );
 
-    let items = rows.map((u) => {
+    const items = rows.map((u) => {
       const spend = spendByUser.get(u.id) ?? {
         paidOrderCount: 0,
         totalSpendToman: 0,
@@ -2237,16 +2431,6 @@ export class AdminService {
         totalSpendToman: spend.totalSpendToman,
       };
     });
-
-    if (needsSpendSort) {
-      items = items.sort((a, b) => {
-        const av = a[sortBy];
-        const bv = b[sortBy];
-        const cmp = av === bv ? 0 : av < bv ? -1 : 1;
-        return sortDir === "asc" ? cmp : -cmp;
-      });
-      items = items.slice((page - 1) * pageSize, page * pageSize);
-    }
 
     return {
       items,
@@ -2746,12 +2930,33 @@ export class AdminService {
 
   // ── Coupons ──────────────────────────────────────────────────────────
 
-  async listCoupons() {
-    const rows = await this.prisma.coupon.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 500,
-    });
-    return rows.map((c) => this.mapCoupon(c));
+  async listCoupons(query: {
+    page?: number;
+    pageSize?: number;
+    q?: string;
+  } = {}) {
+    const page = query.page ?? 1;
+    const pageSize = Math.min(query.pageSize ?? 50, 100);
+    const where: Prisma.CouponWhereInput = {};
+    if (query.q?.trim()) {
+      where.code = { contains: query.q.trim(), mode: "insensitive" };
+    }
+    const [total, rows] = await Promise.all([
+      this.prisma.coupon.count({ where }),
+      this.prisma.coupon.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+    return {
+      items: rows.map((c) => this.mapCoupon(c)),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
   }
 
   async getCoupon(id: string) {

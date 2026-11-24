@@ -27,6 +27,7 @@ import { AnalyticsService } from "./analytics.service";
 import { AuditService } from "./audit.service";
 import {
   AdminArticlesQueryDto,
+  AdminCatalogListQueryDto,
   AdminCustomersQueryDto,
   AdminCourseListQueryDto,
   AdminListQueryDto,
@@ -278,8 +279,8 @@ export class AdminController {
   // Categories
   @Get("categories")
   @RequireAdminPermissions("categories.read")
-  categories() {
-    return this.admin.listCategories();
+  categories(@Query() query: AdminCatalogListQueryDto) {
+    return this.admin.listCategories(query);
   }
 
   @Post("categories")
@@ -462,8 +463,8 @@ export class AdminController {
   // Coupons
   @Get("coupons")
   @RequireAdminPermissions("coupons.read")
-  coupons() {
-    return this.admin.listCoupons();
+  coupons(@Query() query: AdminCatalogListQueryDto) {
+    return this.admin.listCoupons(query);
   }
 
   @Get("coupons/:id")
@@ -566,8 +567,8 @@ export class AdminController {
 
   @Get("paths")
   @RequireAdminPermissions("paths.read")
-  learningPaths() {
-    return this.admin.listLearningPaths();
+  learningPaths(@Query() query: AdminCatalogListQueryDto) {
+    return this.admin.listLearningPaths(query);
   }
 
   @Post("paths")

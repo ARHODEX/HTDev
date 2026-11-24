@@ -17,6 +17,7 @@ import {
   isKnownAdminPermission,
   isOwnerGrantOnlyPermission,
 } from "./permission-catalog";
+import { adminAuthzAls } from "./admin-authz-als";
 
 export type AdminAuthzSnapshot = {
   userId: string;
@@ -36,7 +37,26 @@ export class AdminAuthorizationService {
     return isAdminRbacV1Enabled();
   }
 
+  /**
+   * Resolve authz once per request (ALS memo). Keys are user-scoped.
+   * Never shared across requests — revocation applies on the next HTTP call.
+   */
   async resolveSnapshot(user: Pick<User, "id" | "role">): Promise<AdminAuthzSnapshot> {
+    const store = adminAuthzAls.getStore();
+    const key = `${user.id}:${user.role}`;
+    if (store) {
+      const hit = store.get(key);
+      if (hit) return hit;
+      const pending = this.resolveSnapshotUncached(user);
+      store.set(key, pending);
+      return pending;
+    }
+    return this.resolveSnapshotUncached(user);
+  }
+
+  private async resolveSnapshotUncached(
+    user: Pick<User, "id" | "role">,
+  ): Promise<AdminAuthzSnapshot> {
     if (user.role === UserRole.OWNER) {
       return {
         userId: user.id,
