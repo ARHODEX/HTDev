@@ -3,7 +3,7 @@
 **Branch / worktree:** `feat/admin-v2-wave-15-staging-integration`  
 **Path:** `/Users/dn/Desktop/htdev-admin-v2-wave-15-staging-integration`  
 **Baseline:** `ed9d3daff2d22452051341d30de2099c5421365f`  
-**Tip:** `1a11ea4628815dad53bbb506663169b6c3522faf`  
+**Tip:** `280bd1c840546d707156e83d0a73f4611bd3836a`  
 **DB:** `zharfa_wave15_test` (+ `zharfa_wave15_upgrade`, `zharfa_wave15_restore`)  
 **Ports:** Web `:3032` · API `:4032` · Worker health `:4033` (Wave 13 `:3031`/`:4031` preserved)
 

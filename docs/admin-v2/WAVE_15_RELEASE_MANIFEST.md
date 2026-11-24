@@ -5,7 +5,8 @@
 | Branch | `feat/admin-v2-wave-15-staging-integration` |
 | Worktree | `/Users/dn/Desktop/htdev-admin-v2-wave-15-staging-integration` |
 | Baseline SHA | `ed9d3daff2d22452051341d30de2099c5421365f` (Wave 14 tip) |
-| RC build SHA | b4b6c5ae89b58ecf7a8f13274925f339e6ce14dd |
+| RC tip SHA | `280bd1c840546d707156e83d0a73f4611bd3836a` |
+| RC feature commit | `b4b6c5ae89b58ecf7a8f13274925f339e6ce14dd` |
 | Node | v22.23.5 |
 | pnpm | 10.33.4 (`packageManager: pnpm@10.33.4`) |
 | Next.js | ^15.3.3 (resolved 15.5.29 in build) |
