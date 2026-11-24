@@ -34,11 +34,12 @@ import { TicketsService } from "../tickets/tickets.service";
 import { VodOpsService } from "../vod/ops/vod-ops.service";
 
 const run = process.env.WAVE11_RBAC_INTEGRATION === "1";
+const ISOLATED_RBAC_DB = /^\/zharfa_wave1[12]_test(?:_[a-z0-9_]+)?$/;
 if (run) {
   const url = new URL(process.env.DATABASE_URL ?? "");
   if (!['127.0.0.1', 'localhost'].includes(url.hostname) ||
-      !/^\/zharfa_wave11_test(?:_[a-z0-9_]+)?$/.test(url.pathname)) {
-    throw new Error("Wave 11 HTTP tests require an explicitly isolated local zharfa_wave11_test database");
+      !ISOLATED_RBAC_DB.test(url.pathname)) {
+    throw new Error("RBAC HTTP tests require an explicitly isolated local zharfa_wave11_test or zharfa_wave12_test database");
   }
 }
 @Controller("admin/rbac-test-unclassified")
