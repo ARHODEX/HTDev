@@ -87,6 +87,16 @@ export class IdentityService {
       throw new BadRequestException("شماره موبایل معتبر نیست.");
     }
 
+    const result = await this.otp.consumeChallenge({
+      challengeId: input.challengeId,
+      code: normalizeDigits(input.code),
+      purpose: OtpPurpose.PHONE_VERIFICATION,
+      destinationNormalized: phone,
+    });
+    if (!result.ok) {
+      throw new UnauthorizedException("کد تایید نامعتبر یا منقضی است.");
+    }
+
     let user = await this.prisma.user.findUnique({ where: { phone } });
     const username = input.username?.trim();
     const displayName = input.displayName?.trim();
@@ -123,16 +133,6 @@ export class IdentityService {
             : "این نام کاربری قبلاً استفاده شده است.",
         );
       }
-    }
-
-    const result = await this.otp.consumeChallenge({
-      challengeId: input.challengeId,
-      code: normalizeDigits(input.code),
-      purpose: OtpPurpose.PHONE_VERIFICATION,
-      destinationNormalized: phone,
-    });
-    if (!result.ok) {
-      throw new UnauthorizedException("کد تایید نامعتبر یا منقضی است.");
     }
 
     let isNewUser = false;
