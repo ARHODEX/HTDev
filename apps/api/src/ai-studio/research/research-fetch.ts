@@ -252,7 +252,7 @@ export async function fetchResearchPageWithTransport(
         if (
           length !== undefined &&
           (
-            !/^\\d+$/.test(length) ||
+            !/^\d+$/.test(length) ||
             !Number.isSafeInteger(Number(length)) ||
             Number(length) > MAX_BYTES
           )

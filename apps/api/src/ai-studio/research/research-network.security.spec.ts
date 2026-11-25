@@ -344,3 +344,124 @@ describe("Bounded research response handling", () => {
       .toBe("https://dxcode.ir/destination");
   });
 });
+
+
+describe("Research response lifecycle security", () => {
+  it("accepts a valid declared content length", async () => {
+    const html = "<title>Valid response</title>";
+
+    const incoming = response(
+      200,
+      {
+        "content-type": "text/html",
+        "content-length": String(Buffer.byteLength(html)),
+      },
+      html,
+    );
+
+    const transport = vi.fn()
+      .mockResolvedValue(incoming);
+
+    const result =
+      await fetchResearchPageWithTransport(
+        "https://dxcode.ir/",
+        transport,
+      );
+
+    expect(result.ok).toBe(true);
+    expect(result.title).toBe("Valid response");
+    expect(incoming.destroyed).toBe(true);
+  });
+
+  it("destroys rejected response streams", async () => {
+    const incoming = response(
+      200,
+      {
+        "content-type": "application/octet-stream",
+      },
+      "synthetic binary response",
+    );
+
+    const transport = vi.fn()
+      .mockResolvedValue(incoming);
+
+    const result =
+      await fetchResearchPageWithTransport(
+        "https://dxcode.ir/",
+        transport,
+      );
+
+    expect(result.ok).toBe(false);
+    expect(result.error)
+      .toBe("unsupported_content_type");
+
+    expect(incoming.destroyed).toBe(true);
+  });
+
+  it("destroys redirect responses", async () => {
+    const incoming = response(
+      302,
+      {
+        location: "https://example.invalid/",
+      },
+    );
+
+    const transport = vi.fn()
+      .mockResolvedValue(incoming);
+
+    const result =
+      await fetchResearchPageWithTransport(
+        "https://dxcode.ir/",
+        transport,
+      );
+
+    expect(result.ok).toBe(false);
+    expect(incoming.destroyed).toBe(true);
+  });
+
+  it("destroys oversized streamed responses", async () => {
+    const incoming = response(
+      200,
+      {
+        "content-type": "text/html",
+      },
+      "a".repeat(500001),
+    );
+
+    const transport = vi.fn()
+      .mockResolvedValue(incoming);
+
+    const result =
+      await fetchResearchPageWithTransport(
+        "https://dxcode.ir/",
+        transport,
+      );
+
+    expect(result.error)
+      .toBe("response_too_large");
+
+    expect(incoming.destroyed).toBe(true);
+  });
+
+  it("rejects malformed declared content lengths", async () => {
+    const incoming = response(
+      200,
+      {
+        "content-type": "text/html",
+        "content-length": "12invalid",
+      },
+    );
+
+    const transport = vi.fn()
+      .mockResolvedValue(incoming);
+
+    const result =
+      await fetchResearchPageWithTransport(
+        "https://dxcode.ir/",
+        transport,
+      );
+
+    expect(result.ok).toBe(false);
+    expect(incoming.destroyed).toBe(true);
+  });
+});
