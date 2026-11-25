@@ -41,6 +41,10 @@ export function assertSafeResearchUrl(raw: string): SsrfCheckResult {
   if (url.protocol !== "https:") {
     return { ok: false, reason: "https_only" };
   }
+  if (url.port && url.port !== "443") {
+    return { ok: false, reason: "port_forbidden" };
+  }
+
   if (url.username || url.password) {
     return { ok: false, reason: "credentials_forbidden" };
   }

@@ -62,6 +62,14 @@ export class SessionService {
   }
 
   async revokeByRawToken(rawToken: string): Promise<void> {
+    if (
+      typeof rawToken !== "string" ||
+      !/^[A-Za-z0-9_-]{43}$/.test(rawToken)
+    ) {
+      return;
+    }
+
+
     const tokenHash = this.hash(rawToken);
     await this.prisma.session.updateMany({
       where: { tokenHash, revokedAt: null },
