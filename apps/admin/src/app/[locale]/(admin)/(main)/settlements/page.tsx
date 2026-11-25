@@ -9,6 +9,7 @@ import {
   DxcPagination,
   DxcPanel,
   DxcRow,
+  DxcRowActions,
   DxcStatusBadge,
 } from "@/components/dxc/page-kit";
 import { fetchAdminWithdrawals, formatDateFa, formatTomanFa } from "@/lib/admin";
@@ -51,7 +52,9 @@ export default async function SettlementsPage({
           <DxcEmptyState title="درخواستی یافت نشد" />
         ) : (
           <>
-            <DxcDataTable headers={["مدرس", "مبلغ", "وضعیت", "درخواست", "تسویه"]}>
+            <DxcDataTable
+              headers={["مدرس", "مبلغ", "وضعیت", "درخواست", "تسویه", "عملیات"]}
+            >
               {data.items.map((w) => (
                 <DxcRow
                   key={w.id}
@@ -66,6 +69,11 @@ export default async function SettlementsPage({
                     formatDateFa(w.createdAt),
                     w.settledAt ? formatDateFa(w.settledAt) : "—",
                   ]}
+                  actions={
+                    <DxcRowActions
+                      editHref={`/instructors/${w.instructor.id}`}
+                    />
+                  }
                 />
               ))}
             </DxcDataTable>

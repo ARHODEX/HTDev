@@ -9,6 +9,7 @@ import {
   DxcPagination,
   DxcPanel,
   DxcRow,
+  DxcRowActions,
   DxcStatusBadge,
   DxcStatusTabs,
 } from "@/components/dxc/page-kit";
@@ -75,7 +76,17 @@ export default async function TicketsPage({
           <DxcEmptyState title="تیکتی یافت نشد" />
         ) : (
           <>
-            <DxcDataTable headers={["موضوع", "مشتری", "وضعیت", "دوره", "پیام", "آخرین فعالیت"]}>
+            <DxcDataTable
+              headers={[
+                "موضوع",
+                "مشتری",
+                "وضعیت",
+                "دوره",
+                "پیام",
+                "آخرین فعالیت",
+                "عملیات",
+              ]}
+            >
               {data.items.map((t) => (
                 <DxcRow
                   key={t.id}
@@ -100,6 +111,7 @@ export default async function TicketsPage({
                     (t.messageCount ?? 0).toLocaleString("fa-IR"),
                     formatDateFa(t.updatedAt),
                   ]}
+                  actions={<DxcRowActions editHref={`/tickets/${t.id}`} />}
                 />
               ))}
             </DxcDataTable>

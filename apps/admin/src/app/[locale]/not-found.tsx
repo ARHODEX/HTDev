@@ -1,51 +1,83 @@
 "use client";
 
-import GridShape from "@/components/common/grid-shape";
+import { DxCodeMark } from "@/components/dxc/dxcode-brand";
+import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import Image from "next/image";
 
 export default function NotFound() {
   const t = useTranslations("notFound");
+  const year = new Date().getFullYear();
 
   return (
-    <div className="relative z-1 flex min-h-screen flex-col items-center justify-center overflow-hidden p-6">
-      <GridShape />
-      <div className="mx-auto w-full max-w-60.5 text-center sm:max-w-118">
-        <h1 className="text-title-md xl:text-title-2xl mb-8 font-bold text-gray-800 dark:text-white/90">
-          {t("error")}
-        </h1>
+    <div
+      dir="rtl"
+      lang="fa"
+      className="dxc-glass-theme dxc-signin relative isolate flex min-h-screen w-full flex-1 items-center justify-center overflow-hidden px-4 py-10 sm:px-6"
+    >
+      <div aria-hidden className="dxc-signin__aura pointer-events-none absolute inset-0" />
+      <div aria-hidden className="dxc-signin__grid pointer-events-none absolute inset-0" />
+      <div
+        aria-hidden
+        className="dxc-signin__orb pointer-events-none absolute top-[-6rem] start-1/2 size-[32rem] -translate-x-1/2 rounded-full bg-brand-500/25 blur-3xl dark:bg-brand-400/20"
+      />
 
-        <Image
-          src="/images/error/404.svg"
-          alt="404"
-          className="dark:hidden"
-          width={472}
-          height={152}
+      <section className="dxc-signin__plate relative z-10 w-full max-w-[28rem] overflow-hidden rounded-[24px] border border-brand-500/20 bg-white/90 shadow-theme-xl backdrop-blur-md dark:border-brand-400/25 dark:bg-[#0c1220]/88 dark:shadow-[0_28px_56px_-20px_rgba(0,0,0,0.65)]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-brand-400/70 to-transparent"
         />
-        <Image
-          src="/images/error/404-dark.svg"
-          alt="404"
-          className="hidden dark:block"
-          width={472}
-          height={152}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-brand-500/12 to-transparent dark:from-brand-500/18"
         />
 
-        <p className="mt-10 mb-6 text-base text-gray-700 sm:text-lg dark:text-gray-400">
-          {t("message")}
-        </p>
+        <header className="dxc-signin__brand relative px-6 pt-8 pb-6 text-center sm:px-8 sm:pt-10">
+          <div className="mx-auto mb-5 inline-flex">
+            <div className="dxc-signin__mark relative">
+              <span
+                aria-hidden
+                className="absolute inset-0 -m-4 rounded-[1.5rem] bg-brand-500/20 blur-2xl dark:bg-brand-400/25"
+              />
+              <DxCodeMark size={80} className="relative shadow-theme-lg" />
+            </div>
+          </div>
+          <h1
+            lang="en"
+            dir="ltr"
+            className="font-outfit text-[2.6rem] leading-none font-semibold tracking-tight text-gray-950 sm:text-[3rem] dark:text-white"
+          >
+            DXCode
+          </h1>
+          <p
+            lang="en"
+            dir="ltr"
+            className="mt-5 font-outfit text-[3.25rem] leading-none font-semibold tracking-tight text-gray-900/90 tabular-nums sm:text-[3.75rem] dark:text-white/90"
+            aria-hidden
+          >
+            404
+          </p>
+          <p className="mt-4 text-sm font-medium tracking-wide text-brand-600 dark:text-brand-300">
+            {t("kicker")}
+          </p>
+        </header>
 
-        <Link
-          href="/"
-          className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3.5 text-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 dark:hover:text-gray-200"
-        >
-          {t("backHome")}
-        </Link>
-      </div>
-      {/* <!-- Footer --> */}
-      <p className="absolute bottom-6 left-1/2 -translate-x-1/2 text-center text-sm text-gray-500 dark:text-gray-400">
-        &copy; {new Date().getFullYear()} - TailAdmin
-      </p>
+        <div className="relative border-t border-gray-100 px-6 pt-5 pb-6 sm:px-8 sm:pb-8 dark:border-white/8">
+          <Button
+            size="lg"
+            className="w-full"
+            nativeButton={false}
+            render={<Link href="/" />}
+          >
+            {t("backHome")}
+          </Button>
+          <p className="mt-5 text-center text-xs text-gray-400 dark:text-gray-500">
+            <span lang="en" dir="ltr">
+              © {year} DXCode
+            </span>
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

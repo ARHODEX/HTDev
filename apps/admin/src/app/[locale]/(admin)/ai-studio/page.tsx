@@ -20,7 +20,7 @@ export default async function AiStudioHomePage() {
       <DxcPageHeader
         eyebrow="AI Product"
         title="DXCode AI Studio"
-        description="تحقیق، تولید، بازبینی و انتشار با کنترل انسانی."
+        description="ابزارهای عمیق AI Studio. دستیار روی همه صفحات دکمه شناور است، نه آیتم منو. انتشار بدون بازبینی فقط وقتی استاندارد QA، تنظیم سیستم و مجوز اجازه بدهند."
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href="/ai-studio/settings">

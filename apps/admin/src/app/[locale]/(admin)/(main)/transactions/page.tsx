@@ -9,6 +9,7 @@ import {
   DxcPagination,
   DxcPanel,
   DxcRow,
+  DxcRowActions,
   DxcStatusBadge,
 } from "@/components/dxc/page-kit";
 import { Input } from "@/components/ui/input";
@@ -59,7 +60,18 @@ export default async function TransactionsPage({
           <DxcEmptyState title="تراکنشی یافت نشد" />
         ) : (
           <>
-            <DxcDataTable headers={["تراکنش", "سفارش", "خریدار", "مبلغ", "درگاه", "وضعیت", "تاریخ"]}>
+            <DxcDataTable
+              headers={[
+                "تراکنش",
+                "سفارش",
+                "خریدار",
+                "مبلغ",
+                "درگاه",
+                "وضعیت",
+                "تاریخ",
+                "عملیات",
+              ]}
+            >
               {data.items.map((tx) => (
                 <DxcRow
                   key={tx.id}
@@ -75,6 +87,9 @@ export default async function TransactionsPage({
                     <DxcStatusBadge key="s" status={tx.status} label={tx.status} />,
                     formatDateFa(tx.createdAt),
                   ]}
+                  actions={
+                    <DxcRowActions editHref={`/orders/${tx.orderId}`} />
+                  }
                 />
               ))}
             </DxcDataTable>

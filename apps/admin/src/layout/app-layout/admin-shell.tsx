@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminAccessProvider } from "@/components/dxc/admin-access";
+import { AiStudioFab } from "@/components/dxc/ai-studio-fab";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import AppHeader from "@/layout/app-layout/header";
 import AppSidebar from "@/layout/app-layout/sidebar";
@@ -25,10 +26,14 @@ export default function AdminShell({
           <AppSidebar />
           <SidebarInset>
             <AppHeader />
-            <div className="mx-auto w-full max-w-(--breakpoint-2xl) p-4 md:p-6">
+            <div
+              data-admin-page
+              className="min-w-0 w-full max-w-none flex-1 p-4 pb-24 md:p-6 md:pb-28"
+            >
               {children}
             </div>
           </SidebarInset>
+          <AiStudioFab />
         </SidebarProvider>
       </AdminAccessProvider>
     </AdminShellProvider>

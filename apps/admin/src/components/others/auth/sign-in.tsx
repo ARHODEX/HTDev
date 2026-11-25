@@ -2,14 +2,8 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { DxCodeMark } from "@/components/dxc/dxcode-brand";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -87,28 +81,64 @@ export default function SignIn() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-gray-50 p-4 dark:bg-gray-900">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardDescription>DXCode Admin · TailAdmin</CardDescription>
-          <CardTitle>ورود مدیران</CardTitle>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+    <div className="dxc-glass-theme dxc-signin relative isolate flex min-h-screen w-full flex-1 items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
+      <div aria-hidden className="dxc-signin__aura pointer-events-none absolute inset-0" />
+      <div aria-hidden className="dxc-signin__grid pointer-events-none absolute inset-0" />
+      <div
+        aria-hidden
+        className="dxc-signin__orb pointer-events-none absolute top-[-6rem] start-1/2 size-[32rem] -translate-x-1/2 rounded-full bg-brand-500/25 blur-3xl dark:bg-brand-400/20"
+      />
+
+      <section className="dxc-signin__plate relative z-10 w-full max-w-[28rem] overflow-hidden rounded-[24px] border border-brand-500/20 bg-white/90 shadow-theme-xl backdrop-blur-md dark:border-brand-400/25 dark:bg-[#0c1220]/88 dark:shadow-[0_28px_56px_-20px_rgba(0,0,0,0.65)]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-brand-400/70 to-transparent"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-brand-500/12 to-transparent dark:from-brand-500/18"
+        />
+
+        <header className="dxc-signin__brand relative px-6 pt-8 pb-6 text-center sm:px-8 sm:pt-10">
+          <div className="mx-auto mb-5 inline-flex">
+            <div className="dxc-signin__mark relative">
+              <span
+                aria-hidden
+                className="absolute inset-0 -m-4 rounded-[1.5rem] bg-brand-500/20 blur-2xl dark:bg-brand-400/25"
+              />
+              <DxCodeMark size={80} className="relative shadow-theme-lg" />
+            </div>
+          </div>
+          <h1
+            lang="en"
+            dir="ltr"
+            className="font-outfit text-[2.6rem] leading-none font-semibold tracking-tight text-gray-950 sm:text-[3rem] dark:text-white"
+          >
+            DXCode
+          </h1>
+          <p className="mt-3 text-sm font-medium tracking-wide text-brand-600 dark:text-brand-300">
+            پنل مدیریت
+          </p>
+          <p className="mx-auto mt-2 max-w-[22rem] text-sm leading-relaxed text-gray-500 dark:text-gray-400">
             ورود با OTP موبایل — نشست مشترک با استورفرانت.
           </p>
-        </CardHeader>
-        <CardContent>
+        </header>
+
+        <div className="relative border-t border-gray-100 px-6 pt-5 pb-6 sm:px-8 sm:pb-8 dark:border-white/8">
           {step === "phone" ? (
-            <form onSubmit={requestOtp} className="space-y-4">
+            <form onSubmit={requestOtp} className="space-y-4 text-start">
               <div className="space-y-2">
                 <Label htmlFor="phone">شماره موبایل</Label>
                 <Input
                   id="phone"
                   dir="ltr"
                   inputMode="tel"
+                  autoComplete="tel"
                   placeholder="09xxxxxxxxx"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   required
+                  className="text-start tracking-wide"
                 />
               </div>
               {error ? (
@@ -116,21 +146,23 @@ export default function SignIn() {
                   {error}
                 </p>
               ) : null}
-              <Button type="submit" className="w-full" disabled={busy}>
+              <Button type="submit" size="lg" className="w-full" disabled={busy}>
                 {busy ? "…" : "دریافت کد"}
               </Button>
             </form>
           ) : (
-            <form onSubmit={verifyOtp} className="space-y-4">
+            <form onSubmit={verifyOtp} className="space-y-4 text-start">
               <div className="space-y-2">
                 <Label htmlFor="code">کد یک‌بارمصرف</Label>
                 <Input
                   id="code"
                   dir="ltr"
                   inputMode="numeric"
+                  autoComplete="one-time-code"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   required
+                  className="text-center text-lg tracking-[0.35em]"
                 />
               </div>
               {error ? (
@@ -138,21 +170,25 @@ export default function SignIn() {
                   {error}
                 </p>
               ) : null}
-              <Button type="submit" className="w-full" disabled={busy}>
+              <Button type="submit" size="lg" className="w-full" disabled={busy}>
                 {busy ? "…" : "ورود"}
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 className="w-full"
-                onClick={() => setStep("phone")}
+                onClick={() => {
+                  setStep("phone");
+                  setCode("");
+                  setError(null);
+                }}
               >
                 تغییر شماره
               </Button>
             </form>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }

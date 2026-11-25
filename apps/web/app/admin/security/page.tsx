@@ -14,7 +14,11 @@ import {
   AdminDataTable,
   type DataTableColumn,
 } from "../../../components/admin/control/data-table";
-import { fetchAdminSecurity, formatDateFa } from "../../../lib/admin";
+import {
+  fetchAdminSecurity,
+  formatDateFa,
+  type AdminSecurityEvent,
+} from "../../../lib/admin";
 
 const TYPE_LABEL: Record<string, string> = {
   SUSPICIOUS_PATH: "مسیر مشکوک",
@@ -24,20 +28,15 @@ const TYPE_LABEL: Record<string, string> = {
   API_ABUSE: "سوءاستفاده API",
 };
 
-type SecurityEvent = {
-  id: string;
-  type: string;
-  path: string;
-  method: string | null;
-  userAgent: string | null;
-  createdAt: string;
+const REASON_LABEL: Record<string, string> = {
+  invalid_or_expired_otp: "OTP نامعتبر یا منقضی",
 };
 
 export default async function AdminSecurityPage() {
   await requireAdminPage("/admin/security");
   const data = await fetchAdminSecurity();
 
-  const columns: DataTableColumn<SecurityEvent>[] = [
+  const columns: DataTableColumn<AdminSecurityEvent>[] = [
     {
       id: "time",
       header: "زمان",
@@ -54,6 +53,20 @@ export default async function AdminSecurityPage() {
       ),
     },
     {
+      id: "ip",
+      header: "IP",
+      cell: (row) =>
+        row.ipAddress ? (
+          <code dir="ltr">{row.ipAddress}</code>
+        ) : row.ipFingerprint ? (
+          <span className="dxc-table__muted" title="اثرانگشت هش IP">
+            <code dir="ltr">#{row.ipFingerprint}</code>
+          </span>
+        ) : (
+          "—"
+        ),
+    },
+    {
       id: "path",
       header: "مسیر",
       cell: (row) => (
@@ -66,13 +79,34 @@ export default async function AdminSecurityPage() {
       cell: (row) => row.method ?? "—",
     },
     {
-      id: "ua",
-      header: "UA",
-      cell: (row) => (
-        <span className="dxc-table__muted">
-          {(row.userAgent ?? "—").slice(0, 48)}
-        </span>
-      ),
+      id: "detail",
+      header: "جزئیات",
+      cell: (row) => {
+        const reason = row.reason
+          ? (REASON_LABEL[row.reason] ?? row.reason)
+          : null;
+        const ua = row.userAgent?.slice(0, 48) ?? null;
+        if (!reason && !row.phoneMasked && !row.actor && !ua) {
+          return <span className="dxc-table__muted">—</span>;
+        }
+        return (
+          <div className="dxc-table__muted" style={{ maxWidth: "14rem" }}>
+            {reason ? <div>{reason}</div> : null}
+            {row.phoneMasked ? (
+              <div>
+                تلفن: <code dir="ltr">{row.phoneMasked}</code>
+              </div>
+            ) : null}
+            {row.actor ? <div>عامل: {row.actor}</div> : null}
+            {ua ? (
+              <div dir="ltr" title={row.userAgent ?? undefined}>
+                {ua}
+                {(row.userAgent?.length ?? 0) > 48 ? "…" : ""}
+              </div>
+            ) : null}
+          </div>
+        );
+      },
     },
   ];
 
@@ -82,7 +116,7 @@ export default async function AdminSecurityPage() {
       <AdminPageHeader
         eyebrow="امنیت · Wave 8"
         title="مرکز عملیات امنیت"
-        description="رویدادهای SecurityEvent ثبت‌شده در سرور. نبود هشدار به معنای امنیت کامل نیست. IP خام و سکرت نمایش داده نمی‌شود."
+        description="رویدادهای SecurityEvent ثبت‌شده در سرور — IP، UA و دلیل شکست برای OWNER. نبود هشدار به معنای امنیت کامل نیست."
         actions={
           <>
             <Link href="/admin/activity" className="dxc-row-actions__btn">
@@ -148,7 +182,7 @@ export default async function AdminSecurityPage() {
             <AdminSectionHeader title="رویدادهای اخیر" />
             <AdminDataTable
               columns={columns}
-              rows={data.events as SecurityEvent[]}
+              rows={data.events}
               caption="رویدادهای امنیتی"
               empty={
                 <AdminEmptyState

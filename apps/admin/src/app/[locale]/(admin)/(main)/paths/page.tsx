@@ -4,16 +4,17 @@ import {
   DxcDataTable,
   DxcEmptyState,
   DxcErrorState,
-  DxcLink,
   DxcPageHeader,
   DxcPagination,
   DxcPanel,
   DxcRow,
+  DxcRowActions,
   DxcStatusBadge,
 } from "@/components/dxc/page-kit";
 import { fetchAdminPaths } from "@/lib/admin";
 import { buildListHref, parsePage, parsePageSize } from "@/lib/list-params";
 import { requireAdminPage } from "@/lib/require-admin";
+import { publicWebHref } from "@/lib/site-url";
 
 export default async function PathsPage({
   searchParams,
@@ -56,7 +57,7 @@ export default async function PathsPage({
           <DxcEmptyState title="مسیری ثبت نشده" />
         ) : (
           <>
-            <DxcDataTable headers={["مسیر", "گام‌ها", "وضعیت"]}>
+            <DxcDataTable headers={["مسیر", "گام‌ها", "وضعیت", "عملیات"]}>
               {data.items.map((p) => (
                 <DxcRow
                   key={p.id}
@@ -75,6 +76,12 @@ export default async function PathsPage({
                       label={p.published ? "منتشر" : "پیش‌نویس"}
                     />,
                   ]}
+                  actions={
+                    <DxcRowActions
+                      editHref={`/paths/${p.id}`}
+                      previewHref={publicWebHref(`/paths/${p.slug}`)}
+                    />
+                  }
                 />
               ))}
             </DxcDataTable>

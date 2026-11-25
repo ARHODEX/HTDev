@@ -53,6 +53,55 @@
   --color-brand-900: rgba(38, 46, 137, 1);
   --color-brand-950: rgba(22, 25, 80, 1);
 
+  /* TailAdmin status palettes — required for text/bg/border-success|warning|error-* */
+  --color-success-25: #f6fef9;
+  --color-success-50: #ecfdf3;
+  --color-success-100: #d1fadf;
+  --color-success-200: #a6f4c5;
+  --color-success-300: #6ce9a6;
+  --color-success-400: #32d583;
+  --color-success-500: #12b76a;
+  --color-success-600: #039855;
+  --color-success-700: #027a48;
+  --color-success-800: #05603a;
+  --color-success-900: #054f31;
+
+  --color-warning-25: #fffcf5;
+  --color-warning-50: #fffaeb;
+  --color-warning-100: #fef0c7;
+  --color-warning-200: #fedf89;
+  --color-warning-300: #fec84b;
+  --color-warning-400: #fdb022;
+  --color-warning-500: #f79009;
+  --color-warning-600: #dc6803;
+  --color-warning-700: #b54708;
+  --color-warning-800: #93370d;
+  --color-warning-900: #7a2e0e;
+
+  --color-error-25: #fffbfa;
+  --color-error-50: #fef3f2;
+  --color-error-100: #fee4e2;
+  --color-error-200: #fecdca;
+  --color-error-300: #fda29b;
+  --color-error-400: #f97066;
+  --color-error-500: #f04438;
+  --color-error-600: #d92d20;
+  --color-error-700: #b42318;
+  --color-error-800: #912018;
+  --color-error-900: #7a271a;
+
+  --color-blue-light-25: #f5fbff;
+  --color-blue-light-50: #f0f9ff;
+  --color-blue-light-100: #e0f2fe;
+  --color-blue-light-200: #b9e6fe;
+  --color-blue-light-300: #7cd4fd;
+  --color-blue-light-400: #36bffa;
+  --color-blue-light-500: #0ba5ec;
+  --color-blue-light-600: #0086c9;
+  --color-blue-light-700: #026aa2;
+  --color-blue-light-800: #065986;
+  --color-blue-light-900: #0b4a6f;
+
   --shadow-theme-md:
     0px 4px 8px -2px rgba(16, 24, 40, 0.1),
     0px 2px 4px -2px rgba(16, 24, 40, 0.06);
@@ -117,6 +166,11 @@
     border-color: var(--color-gray-200, currentColor);
   }
 
+  /* Default copy color — stops black titles/labels inheriting in .dark */
+  body {
+    @apply text-gray-800 dark:text-white/90;
+  }
+
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -125,6 +179,35 @@
   body {
     @apply relative z-1 bg-gray-50 font-outfit font-normal;
   }
+}
+
+/*
+  Native <select> chevron for admin filter bars.
+  @tailwindcss/forms places the arrow with physical `right` + `padding-right`,
+  which overlaps selected text in RTL once `px-*` resets that padding.
+  Use logical end padding + direction-aware background-position instead.
+*/
+.dxc-native-select,
+.dxc-filter-field__control select {
+  -webkit-appearance: none;
+  appearance: none;
+  /* Logical padding; clear physical L/R from @tailwindcss/forms + px-* */
+  padding-left: unset;
+  padding-right: unset;
+  padding-inline: 0.75rem 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 1.25rem 1.25rem;
+  background-position: right 0.75rem center;
+  print-color-adjust: exact;
+}
+
+:is([dir="rtl"], [dir="rtl"] *) :is(.dxc-native-select, .dxc-filter-field__control select) {
+  background-position: left 0.75rem center;
+}
+
+.dark :is(.dxc-native-select, .dxc-filter-field__control select) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
 }
 
 @utility menu-item {
@@ -824,5 +907,614 @@ pre[class*="language-"].line-numbers {
 @media (max-width: 640px) {
   .custom-calendar .fc-timegrid {
     min-width: 580px;
+  }
+}
+
+/*
+ * DXCodeGlassTheme — admin glass design system
+ * Surfaces: .dxc-signin (auth + 404), .dxc-editor-plate, .dxc-analytics-folio
+ * Additive root alias: .dxc-glass-theme (do not mass-rename surface classes)
+ * Docs: docs/admin-design/DXCodeGlassTheme.md
+ */
+.dxc-glass-theme {
+  --dxc-glass-theme: DXCodeGlassTheme;
+}
+
+/* DXCodeGlassTheme / sign-in — brand-first plate + short entrance motion */
+@keyframes dxc-signin-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dxc-signin-soft-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes dxc-signin-live {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(18, 183, 106, 0.45);
+  }
+  50% {
+    opacity: 0.7;
+    box-shadow: 0 0 0 5px rgba(18, 183, 106, 0);
+  }
+}
+
+.dxc-signin__aura {
+  background:
+    radial-gradient(
+      120% 80% at 50% -10%,
+      rgba(70, 95, 255, 0.22),
+      transparent 58%
+    ),
+    radial-gradient(
+      90% 60% at 100% 100%,
+      rgba(37, 45, 174, 0.12),
+      transparent 55%
+    ),
+    linear-gradient(180deg, #eef2ff 0%, #f8fafc 42%, #f1f5f9 100%);
+}
+
+.dark .dxc-signin__aura {
+  background:
+    radial-gradient(
+      120% 80% at 50% -10%,
+      rgba(70, 95, 255, 0.28),
+      transparent 58%
+    ),
+    radial-gradient(
+      80% 50% at 0% 100%,
+      rgba(54, 65, 245, 0.16),
+      transparent 50%
+    ),
+    linear-gradient(180deg, #080c16 0%, #101828 48%, #0b1220 100%);
+}
+
+.dxc-signin__grid {
+  background-image:
+    linear-gradient(rgba(70, 95, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(70, 95, 255, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+}
+
+.dark .dxc-signin__grid {
+  background-image:
+    linear-gradient(rgba(117, 146, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(117, 146, 255, 0.08) 1px, transparent 1px);
+}
+
+.dxc-signin__orb {
+  animation: dxc-signin-soft-pulse 7s ease-in-out infinite;
+}
+
+.dxc-signin__plate {
+  animation: dxc-signin-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dxc-signin__mark {
+  animation: dxc-signin-rise 640ms 80ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dxc-signin__live {
+  animation: dxc-signin-live 2.2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dxc-signin__orb,
+  .dxc-signin__plate,
+  .dxc-signin__mark,
+  .dxc-signin__live {
+    animation: none;
+  }
+}
+
+/* Premium editor plate — sign-in language inside TailAdmin content shell */
+.dxc-editor-plate__aura {
+  border-radius: 28px;
+  background:
+    radial-gradient(
+      110% 70% at 50% -20%,
+      rgba(70, 95, 255, 0.14),
+      transparent 58%
+    ),
+    radial-gradient(
+      80% 50% at 100% 100%,
+      rgba(37, 45, 174, 0.08),
+      transparent 55%
+    );
+}
+
+.dark .dxc-editor-plate__aura {
+  background:
+    radial-gradient(
+      110% 70% at 50% -20%,
+      rgba(70, 95, 255, 0.22),
+      transparent 58%
+    ),
+    radial-gradient(
+      70% 45% at 0% 100%,
+      rgba(54, 65, 245, 0.12),
+      transparent 50%
+    );
+}
+
+.dxc-editor-plate__orb {
+  animation: dxc-signin-soft-pulse 7s ease-in-out infinite;
+}
+
+.dxc-editor-plate__shell {
+  animation: dxc-signin-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 20px 24px -4px rgba(16, 24, 40, 0.08),
+    0 8px 8px -4px rgba(16, 24, 40, 0.03);
+}
+
+.dark .dxc-editor-plate__shell {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 28px 56px -20px rgba(0, 0, 0, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dxc-editor-plate__orb,
+  .dxc-editor-plate__shell {
+    animation: none;
+  }
+}
+
+/* Premium analytics folio — soft aura + glass plates (sign-in language, shell-safe) */
+.dxc-analytics-folio {
+  max-width: none;
+  overflow-x: clip;
+}
+
+.dxc-analytics-folio__aura {
+  border-radius: 28px;
+  background:
+    radial-gradient(
+      110% 70% at 50% -18%,
+      rgba(70, 95, 255, 0.13),
+      transparent 58%
+    ),
+    radial-gradient(
+      75% 48% at 100% 100%,
+      rgba(37, 45, 174, 0.07),
+      transparent 55%
+    );
+}
+
+.dark .dxc-analytics-folio__aura {
+  background:
+    radial-gradient(
+      110% 70% at 50% -18%,
+      rgba(70, 95, 255, 0.2),
+      transparent 58%
+    ),
+    radial-gradient(
+      70% 45% at 0% 100%,
+      rgba(54, 65, 245, 0.11),
+      transparent 50%
+    );
+}
+
+.dxc-analytics-folio__orb {
+  animation: dxc-signin-soft-pulse 7s ease-in-out infinite;
+}
+
+.dxc-analytics-folio__body > * {
+  animation: dxc-signin-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dxc-analytics-folio__body > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.dxc-analytics-folio__body > *:nth-child(3) {
+  animation-delay: 70ms;
+}
+
+.dxc-analytics-folio__body > *:nth-child(4) {
+  animation-delay: 100ms;
+}
+
+.dxc-analytics-folio__body > *:nth-child(5) {
+  animation-delay: 130ms;
+}
+
+.dxc-analytics-folio__body > *:nth-child(n + 6) {
+  animation-delay: 160ms;
+}
+
+.dxc-analytics-folio .dxc-filter-bar,
+.dxc-analytics-folio [data-slot="card"] {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  border-color: rgba(70, 95, 255, 0.2);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(70, 95, 255, 0.08) 0%,
+      transparent 42%
+    ),
+    rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 18px 28px -12px rgba(16, 24, 40, 0.1),
+    0 6px 10px -6px rgba(16, 24, 40, 0.04);
+}
+
+.dxc-analytics-folio [data-slot="card"]::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 10%;
+  top: 0;
+  height: 1px;
+  z-index: 1;
+  background: linear-gradient(
+    to left,
+    transparent,
+    rgba(70, 95, 255, 0.55),
+    transparent
+  );
+}
+
+.dark .dxc-analytics-folio .dxc-filter-bar,
+.dark .dxc-analytics-folio [data-slot="card"] {
+  border-color: rgba(117, 146, 255, 0.26);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(70, 95, 255, 0.14) 0%,
+      transparent 46%
+    ),
+    rgba(12, 18, 32, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 28px 52px -22px rgba(0, 0, 0, 0.62);
+}
+
+.dark .dxc-analytics-folio [data-slot="card"]::before {
+  background: linear-gradient(
+    to left,
+    transparent,
+    rgba(117, 146, 255, 0.65),
+    transparent
+  );
+}
+
+.dxc-analytics-folio [data-slot="card"] [data-slot="card-title"] {
+  letter-spacing: -0.02em;
+}
+
+.dxc-analytics-folio .dxc-filter-bar {
+  border-radius: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.dxc-analytics-folio .dxc-filter-bar::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(
+    to left,
+    transparent,
+    rgba(70, 95, 255, 0.55),
+    transparent
+  );
+}
+
+.dxc-analytics-folio .dxc-filter-bar > div:last-child {
+  background: linear-gradient(
+    180deg,
+    rgba(70, 95, 255, 0.04) 0%,
+    transparent 100%
+  );
+}
+
+.dark .dxc-analytics-folio .dxc-filter-bar > div:last-child {
+  background: linear-gradient(
+    180deg,
+    rgba(70, 95, 255, 0.08) 0%,
+    transparent 100%
+  );
+}
+
+.dxc-analytics-folio .dxc-insight-chip {
+  border-radius: 18px;
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.dxc-analytics-folio .dxc-insight-stack > ul:first-child .dxc-insight-chip {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 36px -24px rgba(0, 0, 0, 0.45);
+}
+
+.dark .dxc-analytics-folio .dxc-insight--positive {
+  background:
+    linear-gradient(135deg, rgba(18, 183, 106, 0.14) 0%, transparent 55%),
+    rgba(12, 18, 32, 0.55);
+}
+
+.dark .dxc-analytics-folio .dxc-insight--warning {
+  background:
+    linear-gradient(135deg, rgba(247, 144, 9, 0.14) 0%, transparent 55%),
+    rgba(12, 18, 32, 0.55);
+}
+
+.dark .dxc-analytics-folio .dxc-insight--info {
+  background:
+    linear-gradient(135deg, rgba(70, 95, 255, 0.12) 0%, transparent 55%),
+    rgba(12, 18, 32, 0.55);
+}
+
+/* Insight chip titles / eyebrows / body — never stay near-black in dark */
+.dark .dxc-analytics-folio .dxc-insight-chip {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.dark .dxc-analytics-folio .dxc-insight-chip p,
+.dark .dxc-analytics-folio .dxc-insight-chip .dxc-insight-title {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.dark .dxc-analytics-folio .dxc-insight-chip .dxc-insight-detail {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.dark .dxc-analytics-folio .dxc-insight-chip .dxc-insight-eyebrow {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.dark .dxc-analytics-folio [data-slot="card-title"],
+.dark .dxc-analytics-folio [data-slot="card"] h1,
+.dark .dxc-analytics-folio [data-slot="card"] h2 {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.dark .dxc-analytics-folio [data-slot="card-description"] {
+  color: rgba(152, 162, 179, 1);
+}
+
+/* Scrollable analytics boxes — body scrolls; header/title always visible */
+.dxc-analytics-folio .dxc-analytics-scroll-panel {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  max-height: min(32rem, 75vh);
+  min-height: 14rem;
+}
+
+.dxc-analytics-folio .dxc-analytics-scroll-panel > [data-slot="card-header"] {
+  flex-shrink: 0;
+}
+
+.dxc-analytics-folio .dxc-analytics-scroll-panel > [data-slot="card-content"] {
+  flex: 1 1 auto;
+  min-height: 8rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Chart inset — axes stay clear of card edges */
+.dxc-chart-pad {
+  padding: 0.15rem 0 0.2rem;
+  min-height: 0;
+  width: 100%;
+}
+
+.dxc-chart-pad .apexcharts-canvas,
+.dxc-chart-pad .apexcharts-svg {
+  max-width: 100%;
+}
+
+/* Command Center — denser folio: less chrome, filled boxes, shorter scroll */
+.dxc-command-center .dxc-analytics-folio__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.dxc-command-center .dxc-analytics-folio__body > .mb-3 {
+  margin-bottom: 0;
+}
+
+.dxc-command-center .dxc-command-cols {
+  min-height: 0;
+  align-items: start;
+}
+
+.dxc-command-center .dxc-command-col-group {
+  min-width: 0;
+}
+
+.dxc-command-center .dxc-command-col {
+  min-height: 0;
+  max-height: none;
+  min-width: 0;
+}
+
+/* Pairs sit side by side only while the page is one stacked column.
+   Inside the xl 3-column lanes they stack so neither track is empty or crushed. */
+.dxc-command-center .dxc-command-pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .dxc-command-center .dxc-command-pair {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.dxc-command-center .dxc-command-col__stack {
+  overflow: visible;
+  padding-bottom: 0;
+}
+
+.dxc-command-center .dxc-command-col__stack > * {
+  flex-shrink: 0;
+  min-height: auto;
+}
+
+.dxc-command-center .dxc-command-col__head {
+  padding-inline: 0.1rem;
+  margin-bottom: 0;
+}
+
+.dark .dxc-command-center .dxc-command-col__head h2 {
+  color: #fff;
+}
+
+/* Tighter glass plates — keep brand aura, drop heavy padding/shadow */
+.dxc-command-center [data-slot="card"] {
+  gap: 0.55rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 18px -14px rgba(16, 24, 40, 0.1);
+}
+
+.dxc-command-center [data-slot="card"][data-size="sm"] {
+  padding: 0.65rem 0.8rem;
+}
+
+.dark .dxc-command-center [data-slot="card"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 16px 28px -20px rgba(0, 0, 0, 0.5);
+}
+
+.dxc-command-center [data-slot="card-header"] {
+  gap: 0.2rem;
+}
+
+.dxc-command-center [data-slot="card-header"].border-b {
+  padding-bottom: 0.45rem;
+}
+
+.dxc-command-center [data-slot="card-content"].pt-2\.5,
+.dxc-command-center [data-slot="card-content"] {
+  padding-top: 0.45rem;
+}
+
+.dxc-command-center .dxc-metric-card {
+  gap: 0;
+  min-height: 0;
+  justify-content: flex-start;
+}
+
+.dxc-command-center .dxc-metric-card [data-slot="card-title"] {
+  font-size: 1.05rem;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.dxc-command-center .dxc-metric-card [data-slot="card-description"] {
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.dxc-command-center .dxc-command-metrics {
+  align-items: stretch;
+  grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr));
+}
+
+.dxc-command-center .dxc-command-metrics > * {
+  min-width: 0;
+}
+
+/* Shortcuts as a compact horizontal strip on md+ */
+.dxc-command-center .dxc-command-shortcuts[data-slot="card"] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.85rem;
+  padding-block: 0.55rem;
+  padding-inline: 0.85rem;
+}
+
+.dxc-command-center .dxc-command-shortcuts [data-slot="card-header"] {
+  border-bottom: none;
+  padding-bottom: 0;
+  flex: 0 1 auto;
+}
+
+.dxc-command-center .dxc-command-shortcuts [data-slot="card-content"] {
+  padding-top: 0;
+  flex: 1 1 auto;
+  min-width: min(100%, 18rem);
+}
+
+.dxc-command-center .dxc-command-shortcuts [data-slot="card-content"] > div {
+  justify-content: flex-end;
+}
+
+.dxc-command-center .dxc-chart-pad {
+  margin-inline: -0.15rem;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .dxc-command-center .dxc-command-cols {
+    gap: 0.65rem;
+  }
+
+  .dxc-command-center [data-slot="card"] {
+    padding: 0.6rem 0.7rem;
+  }
+
+  .dxc-command-center .dxc-command-metrics {
+    gap: 0.45rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .dxc-command-center .dxc-command-shortcuts[data-slot="card"] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dxc-command-center .dxc-command-shortcuts [data-slot="card-content"] > div {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dxc-analytics-folio__orb,
+  .dxc-analytics-folio__body > * {
+    animation: none;
   }
 }

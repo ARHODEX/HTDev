@@ -1,5 +1,7 @@
 # DXCode Admin Design System Guidelines
 
+Premium glass surfaces (sign-in, 404, editor plate, analytics folio) are named **DXCodeGlassTheme** — see `DXCodeGlassTheme.md`. That system coexists with Disinab on the public web.
+
 ## One shell, one vocabulary
 
 Every `/admin/**` page renders inside `AdminShell` (`apps/web/app/admin/layout.tsx`).

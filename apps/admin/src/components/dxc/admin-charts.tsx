@@ -42,12 +42,18 @@ export function DxcLineChart({
   series,
   valueSuffix = "",
   emptyLabel = "داده‌ای در این بازه نیست",
+  height = 280,
+  className,
+  scrollable = false,
 }: {
   title: string;
   description?: string;
   series: Point[];
   valueSuffix?: string;
   emptyLabel?: string;
+  height?: number;
+  className?: string;
+  scrollable?: boolean;
 }) {
   const { theme } = useTheme();
   const hasData = series.some((p) => p.value > 0);
@@ -58,7 +64,10 @@ export function DxcLineChart({
         type: "area",
         fontFamily: "inherit",
         toolbar: { show: false },
-        height: 280,
+        animations: { enabled: false },
+        height,
+        parentHeightOffset: 0,
+        sparkline: { enabled: false },
       },
       colors: ["#465fff"],
       stroke: { curve: "smooth", width: 2 },
@@ -69,13 +78,18 @@ export function DxcLineChart({
       dataLabels: { enabled: false },
       grid: {
         borderColor: theme === "dark" ? "#1E2640" : "#F3F4F6",
+        padding: { left: 4, right: 6, top: 4, bottom: 2 },
       },
       xaxis: {
         categories: series.map((p) => formatDateFa(p.date)),
-        labels: { rotate: -35, style: { fontSize: "11px" } },
+        labels: { rotate: -35, style: { fontSize: "10px" }, hideOverlappingLabels: true },
+        axisBorder: { show: false },
+        axisTicks: { show: false },
       },
       yaxis: {
         labels: {
+          maxWidth: 56,
+          style: { fontSize: "10px" },
           formatter: (v) => `${Number(v).toLocaleString("fa-IR")}${valueSuffix}`,
         },
       },
@@ -85,25 +99,32 @@ export function DxcLineChart({
         },
       },
     }),
-    [series, theme, valueSuffix],
+    [height, series, theme, valueSuffix],
   );
 
   return (
-    <DxcPanel title={title} description={description}>
+    <DxcPanel
+      title={title}
+      description={description}
+      className={className}
+      scrollable={scrollable}
+    >
       {!hasData ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">{emptyLabel}</p>
       ) : (
-        <ReactApexChart
-          type="area"
-          height={280}
-          options={options}
-          series={[
-            {
-              name: title,
-              data: series.map((p) => p.value),
-            },
-          ]}
-        />
+        <div className="dxc-chart-pad">
+          <ReactApexChart
+            type="area"
+            height={height}
+            options={options}
+            series={[
+              {
+                name: title,
+                data: series.map((p) => p.value),
+              },
+            ]}
+          />
+        </div>
       )}
     </DxcPanel>
   );
@@ -130,7 +151,9 @@ export function DxcBarBreakdownChart({
         type: "bar",
         fontFamily: "inherit",
         toolbar: { show: false },
+        animations: { enabled: false },
         height: 280,
+        parentHeightOffset: 0,
       },
       colors: ["#9CB9FF"],
       plotOptions: {
@@ -139,6 +162,7 @@ export function DxcBarBreakdownChart({
       dataLabels: { enabled: false },
       grid: {
         borderColor: theme === "dark" ? "#1E2640" : "#F3F4F6",
+        padding: { left: 10, right: 12, top: 8, bottom: 6 },
       },
       xaxis: {
         categories,
@@ -146,6 +170,7 @@ export function DxcBarBreakdownChart({
       },
       yaxis: {
         labels: {
+          maxWidth: 72,
           formatter: (v) => Number(v).toLocaleString("fa-IR"),
         },
       },
@@ -158,12 +183,245 @@ export function DxcBarBreakdownChart({
       {items.length === 0 ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">بدون داده</p>
       ) : (
-        <ReactApexChart
-          type="bar"
-          height={280}
-          options={options}
-          series={[{ name: title, data }]}
-        />
+        <div className="dxc-chart-pad">
+          <ReactApexChart
+            type="bar"
+            height={280}
+            options={options}
+            series={[{ name: title, data }]}
+          />
+        </div>
+      )}
+    </DxcPanel>
+  );
+}
+
+const MIX_COLORS = [
+  "#465fff",
+  "#9CB9FF",
+  "#12B76A",
+  "#FDB022",
+  "#F04438",
+  "#7A5AF8",
+  "#15B79E",
+  "#EE46BC",
+];
+
+export function DxcDonutChart({
+  title,
+  description,
+  items,
+  valueSuffix = " تومان",
+  emptyLabel = "بدون داده برای ترکیب",
+  height = 300,
+  className,
+  scrollable = false,
+}: {
+  title: string;
+  description?: string;
+  items: Array<{ label: string; value: number }>;
+  valueSuffix?: string;
+  emptyLabel?: string;
+  height?: number;
+  className?: string;
+  scrollable?: boolean;
+}) {
+  const { theme } = useTheme();
+  const filtered = items.filter((i) => i.value > 0);
+  const labels = filtered.map((i) => i.label);
+  const series = filtered.map((i) => i.value);
+
+  const options: ApexOptions = useMemo(
+    () => ({
+      chart: {
+        type: "donut",
+        fontFamily: "inherit",
+        toolbar: { show: false },
+        animations: { enabled: false },
+        parentHeightOffset: 0,
+      },
+      colors: MIX_COLORS,
+      labels,
+      legend: {
+        position: "bottom",
+        fontSize: "11px",
+        labels: {
+          colors: theme === "dark" ? "#98A2B3" : "#667085",
+        },
+        itemMargin: { horizontal: 6, vertical: 2 },
+        height: undefined,
+      },
+      dataLabels: { enabled: false },
+      stroke: { width: 0 },
+      plotOptions: {
+        pie: {
+          donut: {
+            size: "62%",
+            labels: {
+              show: true,
+              name: { fontSize: "11px" },
+              value: { fontSize: "16px" },
+              total: {
+                show: true,
+                label: "مجموع",
+                fontSize: "11px",
+                formatter: (w) => {
+                  const total = (
+                    w.globals.seriesTotals as number[]
+                  ).reduce((a, b) => a + b, 0);
+                  return `${Math.round(total).toLocaleString("fa-IR")}`;
+                },
+              },
+            },
+          },
+        },
+      },
+      tooltip: {
+        y: {
+          formatter: (v) =>
+            `${Number(v).toLocaleString("fa-IR")}${valueSuffix}`,
+        },
+      },
+    }),
+    [labels, theme, valueSuffix],
+  );
+
+  return (
+    <DxcPanel
+      title={title}
+      description={description}
+      className={className}
+      scrollable={scrollable}
+    >
+      {filtered.length === 0 ? (
+        <p className="text-sm text-gray-500 dark:text-gray-400">{emptyLabel}</p>
+      ) : (
+        <div className="dxc-chart-pad">
+          <ReactApexChart
+            type="donut"
+            height={height}
+            options={options}
+            series={series}
+          />
+        </div>
+      )}
+    </DxcPanel>
+  );
+}
+
+export function DxcMonthlyCompareChart({
+  title,
+  description,
+  months,
+  forecast,
+  valueSuffix = " تومان",
+  className,
+}: {
+  title: string;
+  description?: string;
+  months: Array<{
+    month: string;
+    label: string;
+    netOrderValueToman: number;
+    complete: boolean;
+  }>;
+  forecast?: {
+    targetMonth: string;
+    label: string;
+    netOrderValueToman: number;
+  } | null;
+  valueSuffix?: string;
+  className?: string;
+}) {
+  const { theme } = useTheme();
+  const actual: Array<number | null> = [
+    ...months.map((m) => m.netOrderValueToman),
+    ...(forecast ? [null] : []),
+  ];
+  const projected: Array<number | null> = [
+    ...months.map(() => null),
+    ...(forecast ? [forecast.netOrderValueToman] : []),
+  ];
+
+  const options: ApexOptions = useMemo(
+    () => {
+      const categories = [
+        ...months.map((m) => m.label),
+        ...(forecast ? [forecast.label] : []),
+      ];
+      return {
+      chart: {
+        type: "bar",
+        stacked: false,
+        fontFamily: "inherit",
+        toolbar: { show: false },
+        animations: { enabled: false },
+        height: 300,
+        parentHeightOffset: 0,
+      },
+      colors: ["#465fff", "#FDB022"],
+      plotOptions: {
+        bar: { borderRadius: 6, columnWidth: "48%", borderRadiusApplication: "end" },
+      },
+      dataLabels: { enabled: false },
+      grid: {
+        borderColor: theme === "dark" ? "#1E2640" : "#F3F4F6",
+        padding: { left: 10, right: 12, top: 8, bottom: 6 },
+      },
+      xaxis: {
+        categories,
+        labels: { style: { fontSize: "11px" } },
+      },
+      yaxis: {
+        labels: {
+          maxWidth: 72,
+          formatter: (v) => `${Number(v).toLocaleString("fa-IR")}`,
+        },
+      },
+      tooltip: {
+        y: {
+          formatter: (v) =>
+            v == null
+              ? "—"
+              : `${Number(v).toLocaleString("fa-IR")}${valueSuffix}`,
+        },
+      },
+      legend: {
+        position: "top",
+        horizontalAlign: "left",
+        labels: {
+          colors: theme === "dark" ? "#98A2B3" : "#667085",
+        },
+      },
+      };
+    },
+    [forecast, months, theme, valueSuffix],
+  );
+
+  const hasData =
+    months.some((m) => m.netOrderValueToman > 0) ||
+    (forecast != null && forecast.netOrderValueToman > 0);
+
+  return (
+    <DxcPanel title={title} description={description} className={className}>
+      {!hasData ? (
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          سری ماهانه برای مقایسه موجود نیست
+        </p>
+      ) : (
+        <div className="dxc-chart-pad">
+          <ReactApexChart
+            type="bar"
+            height={300}
+            options={options}
+            series={[
+              { name: "ارزش خالص ماه", data: actual },
+              ...(forecast
+                ? [{ name: "پیش‌بینی ماه بعد", data: projected }]
+                : []),
+            ]}
+          />
+        </div>
       )}
     </DxcPanel>
   );

@@ -8,6 +8,7 @@ import {
   DxcMetricGrid,
   DxcPageHeader,
   DxcRow,
+  DxcRowActions,
   DxcStatusTabs,
 } from "@/components/dxc/page-kit";
 import { DxcStatusChip } from "@/components/dxc/status-chip";
@@ -16,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
 import { fetchAdminArticles, formatDateFa } from "@/lib/admin";
 import { requireAdminPage } from "@/lib/require-admin";
+import { publicWebHref } from "@/lib/site-url";
 
 type SearchParams = Promise<{
   q?: string;
@@ -97,7 +99,7 @@ export default async function JournalPage({
           ) : (
             <>
               <DxcDataTable
-                headers={["عنوان", "انتشار", "سئو", "به‌روزرسانی"]}
+                headers={["عنوان", "انتشار", "سئو", "به‌روزرسانی", "عملیات"]}
               >
                 {data.items.map((a) => (
                   <DxcRow
@@ -118,6 +120,16 @@ export default async function JournalPage({
                       a.seo.issues.length === 0 ? "کامل" : a.seo.issues.join("، "),
                       formatDateFa(a.updatedAt),
                     ]}
+                    actions={
+                      <DxcRowActions
+                        editHref={`/journal/${a.id}`}
+                        previewHref={
+                          a.published
+                            ? publicWebHref(`/journal/${a.slug}`)
+                            : null
+                        }
+                      />
+                    }
                   />
                 ))}
               </DxcDataTable>

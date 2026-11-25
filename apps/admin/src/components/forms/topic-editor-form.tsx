@@ -7,6 +7,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { authFetch } from "@/lib/api-client";
 import type { TopicOption } from "@/lib/admin-topic-options";
+import { cn } from "@/utils";
+
+const fieldLabelClass =
+  "space-y-1.5 text-sm font-medium text-gray-700 dark:text-gray-200";
+
+const selectClass = cn(
+  "dxc-native-select h-11 w-full rounded-[10px] border border-gray-300 bg-white text-sm text-gray-800 shadow-theme-xs outline-hidden transition-colors",
+  "focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20",
+  "dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:focus:border-brand-500/40",
+);
 
 export function TopicEditorForm({
   topicId,
@@ -67,31 +77,31 @@ export function TopicEditorForm({
   }
 
   return (
-    <form className="space-y-4" onSubmit={onSubmit}>
+    <form className="dxc-editor-form space-y-5" onSubmit={onSubmit}>
       {error ? (
-        <p className="rounded-lg border border-error-200 bg-error-50 px-3 py-2 text-sm text-error-700">
+        <p className="rounded-[12px] border border-error-200 bg-error-50 px-3 py-2 text-sm text-error-700 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400">
           {error}
         </p>
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="space-y-1 text-sm">
+        <label className={fieldLabelClass}>
           نام
           <Input name="name" defaultValue={values.name} required />
         </label>
-        <label className="space-y-1 text-sm">
+        <label className={fieldLabelClass}>
           اسلاگ
           <Input name="slug" dir="ltr" defaultValue={values.slug} required />
         </label>
-        <label className="col-span-full space-y-1 text-sm">
+        <label className={cn(fieldLabelClass, "col-span-full")}>
           توضیح
           <Textarea name="description" defaultValue={values.description} rows={3} />
         </label>
-        <label className="space-y-1 text-sm">
+        <label className={fieldLabelClass}>
           والد
           <select
             name="parentTopicId"
             defaultValue={values.parentTopicId}
-            className="h-10 w-full rounded-lg border border-gray-200 px-3"
+            className={selectClass}
           >
             <option value="">—</option>
             {parentOptions
@@ -103,36 +113,38 @@ export function TopicEditorForm({
               ))}
           </select>
         </label>
-        <label className="space-y-1 text-sm">
+        <label className={fieldLabelClass}>
           وضعیت
-          <select
-            name="status"
-            defaultValue={values.status}
-            className="h-10 w-full rounded-lg border border-gray-200 px-3"
-          >
+          <select name="status" defaultValue={values.status} className={selectClass}>
             <option value="DRAFT">پیش‌نویس</option>
             <option value="PUBLISHED">منتشرشده</option>
             <option value="ARCHIVED">بایگانی</option>
           </select>
         </label>
-        <label className="space-y-1 text-sm">
+        <label className={fieldLabelClass}>
           ترتیب
           <Input name="sortOrder" type="number" defaultValue={values.sortOrder} />
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2.5 self-end rounded-[12px] border border-gray-200/80 bg-gray-50/80 px-3.5 py-2.5 text-sm font-medium text-gray-700 dark:border-white/8 dark:bg-white/[0.03] dark:text-gray-200">
           <input
             type="checkbox"
             name="indexable"
             defaultChecked={values.indexable}
+            className="size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500/30 dark:border-gray-600 dark:bg-gray-900"
           />
           قابل ایندکس
         </label>
       </div>
-      <div className="flex gap-2">
-        <Button type="submit" disabled={loading}>
-          {topicId ? "ذخیره" : "ایجاد"}
+      <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-5 dark:border-white/8">
+        <Button type="submit" size="lg" disabled={loading}>
+          {loading ? "…" : topicId ? "ذخیره" : "ایجاد"}
         </Button>
-        <Button type="button" variant="outline" onClick={() => router.push("/topics")}>
+        <Button
+          type="button"
+          size="lg"
+          variant="outline"
+          onClick={() => router.push("/topics")}
+        >
           بازگشت
         </Button>
       </div>

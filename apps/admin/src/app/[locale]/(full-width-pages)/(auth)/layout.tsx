@@ -1,8 +1,23 @@
-import GridShape from "@/components/common/grid-shape";
-import ThemeToggler from "@/components/common/theme-toggler";
-import { ThemeProvider } from "@/context/theme-context";
-import { Link } from "@/i18n/navigation";
-import Image from "next/image";
+"use client";
+
+import { useTheme } from "@/context/theme-context";
+import { MoonIcon, SunIcon } from "@/icons";
+
+function AuthThemeToggle() {
+  const { toggleTheme } = useTheme();
+
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label="تغییر تم"
+      className="inline-flex size-10 items-center justify-center rounded-full border border-gray-200/80 bg-white/80 text-gray-600 shadow-theme-xs backdrop-blur-sm transition hover:border-brand-300 hover:text-brand-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:border-brand-400/40 dark:hover:text-brand-300"
+    >
+      <MoonIcon className="block size-5 dark:hidden" />
+      <SunIcon className="hidden size-5 dark:block" />
+    </button>
+  );
+}
 
 export default function AuthLayout({
   children,
@@ -10,35 +25,11 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative z-1 bg-white p-6 sm:p-0 dark:bg-gray-900">
-      <ThemeProvider>
-        <div className="relative flex h-screen w-full flex-col justify-center sm:p-0 lg:flex-row dark:bg-gray-900">
-          {children}
-          <div className="relative hidden h-full w-full items-center justify-center bg-brand-950 lg:grid lg:w-1/2 dark:bg-white/5">
-            <div className="z-1 flex h-full items-center justify-center">
-              <GridShape />
-
-              <div className="flex max-w-xs flex-col items-center">
-                <Link href="/" className="mb-4 block">
-                  <Image
-                    width={231}
-                    height={48}
-                    src="/images/logo/auth-logo.svg"
-                    alt="Logo"
-                  />
-                </Link>
-                <p className="text-center text-gray-400 dark:text-white/60">
-                  Free and Open-Source Tailwind CSS Admin Dashboard Template
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="fixed inset-e-6 bottom-6 z-50 hidden sm:block">
-            <ThemeToggler />
-          </div>
-        </div>
-      </ThemeProvider>
+    <div className="relative min-h-screen w-full bg-gray-50 dark:bg-gray-950">
+      {children}
+      <div className="fixed inset-e-4 bottom-4 z-50 sm:inset-e-6 sm:bottom-6">
+        <AuthThemeToggle />
+      </div>
     </div>
   );
 }

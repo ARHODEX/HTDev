@@ -7,6 +7,16 @@ export function publicWebUrl(): string {
   return raw.replace(/\/$/, "");
 }
 
+/** Absolute URL on the public web origin, or `null` when path/slug is missing. */
+export function publicWebHref(
+  path: string | null | undefined,
+): string | null {
+  if (!path) return null;
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  if (normalized === "/") return publicWebUrl();
+  return `${publicWebUrl()}${normalized}`;
+}
+
 export function siteUrl(): string {
   const explicit =
     process.env.NEXT_PUBLIC_ADMIN_URL ??

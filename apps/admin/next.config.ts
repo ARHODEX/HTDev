@@ -10,6 +10,16 @@ const monorepoRoot = path.join(__dirname, "../..");
 const nextConfig: NextConfig = {
   /* config options here */
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  // Dev server was retaining every compiled route (RSS climbed past 3 GB).
+  // Dispose inactive pages and skip the server-component HMR payload cache.
+  onDemandEntries: {
+    maxInactiveAge: 25_000,
+    pagesBufferLength: 3,
+  },
+  experimental: {
+    webpackMemoryOptimizations: true,
+    serverComponentsHmrCache: false,
+  },
   webpack(config) {
     config.module.rules.push({
       test: /\.svg$/,

@@ -339,9 +339,10 @@
     }
   },
   "notFound": {
-    "error": "ERROR",
-    "message": "We can’t seem to find the page you are looking for!",
-    "backHome": "Back to Home Page"
+    "error": "۴۰۴",
+    "kicker": "صفحه یافت نشد",
+    "message": "صفحه یافت نشد",
+    "backHome": "بازگشت به داشبورد"
   },
   "marketing": {
     "metrics": {

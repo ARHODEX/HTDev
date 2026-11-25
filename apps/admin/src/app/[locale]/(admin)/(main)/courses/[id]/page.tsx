@@ -1,17 +1,18 @@
 import { CourseEditorForm } from "@/components/forms/course-editor-form";
+import { CourseNotesEditor } from "@/components/forms/course-notes-editor";
+import { CurriculumEditor } from "@/components/forms/curriculum-editor";
 import {
-  DxcDataTable,
   DxcErrorState,
   DxcLink,
   DxcPageHeader,
   DxcPanel,
-  DxcRow,
   DxcStatusBadge,
 } from "@/components/dxc/page-kit";
 import {
   fetchAdminCourse,
   fetchAllAdminCategories,
 } from "@/lib/admin";
+import { courseCoverSrc } from "@/lib/course-cover";
 import { requireAdminPage } from "@/lib/require-admin";
 import { offerKindLabel, publicationStatusLabel } from "@/lib/status-labels";
 
@@ -33,6 +34,7 @@ export default async function CourseDetailPage({ params }: { params: Params }) {
     (sum, m) => sum + m.lessons.length,
     0,
   );
+  const coverSrc = courseCoverSrc(course.coverAsset, course.slug);
 
   return (
     <>
@@ -46,7 +48,17 @@ export default async function CourseDetailPage({ params }: { params: Params }) {
           </DxcLink>
         }
       />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <span className="relative size-14 shrink-0 overflow-hidden rounded-2xl border border-gray-200 bg-gray-50 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={coverSrc}
+            alt=""
+            width={56}
+            height={56}
+            className="size-full object-cover"
+          />
+        </span>
         <DxcStatusBadge
           status={course.publicationStatus}
           label={publicationStatusLabel(course.publicationStatus)}
@@ -55,6 +67,9 @@ export default async function CourseDetailPage({ params }: { params: Params }) {
           status={course.offerKind}
           label={offerKindLabel(course.offerKind)}
         />
+        <span className="text-theme-xs text-gray-500 dark:text-gray-400" dir="ltr">
+          {course.slug}
+        </span>
       </div>
       <DxcPanel title="مشخصات" className="mb-6">
         <CourseEditorForm
@@ -78,22 +93,15 @@ export default async function CourseDetailPage({ params }: { params: Params }) {
           }}
         />
       </DxcPanel>
-      <DxcPanel title="سرفصل (خواندنی)">
-        <DxcDataTable headers={["فصل", "درس‌ها"]}>
-          {course.modules.map((mod) => (
-            <DxcRow
-              key={mod.id}
-              cells={[
-                mod.title,
-                mod.lessons.length.toLocaleString("fa-IR"),
-              ]}
-            />
-          ))}
-        </DxcDataTable>
-        <p className="mt-3 text-sm text-gray-500">
-          ویرایش سرفصل و یادداشت دوره در موج بعدی (پورت کامل ادیتور وب) اضافه
-          می‌شود.
-        </p>
+      <DxcPanel title="سرفصل‌ها و جلسه‌ها" className="mb-6">
+        <CurriculumEditor course={course} />
+      </DxcPanel>
+      <DxcPanel title="یادداشت‌های دوره">
+        <CourseNotesEditor
+          courseId={id}
+          title="نکات اختصاصی این دوره"
+          hint="این نکات فقط روی صفحهٔ همین دوره نمایش داده می‌شوند. برای نکات سراسری از بخش CMS استفاده کنید."
+        />
       </DxcPanel>
     </>
   );

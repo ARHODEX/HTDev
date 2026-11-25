@@ -16,6 +16,8 @@ import {
 } from "./course-performance";
 import {
   buildRevenueAnalyticsReport,
+  historyMonthStart,
+  previousEqualRange,
   type RevenueAnalyticsReport,
 } from "./revenue-analytics";
 import { resolveDateRange } from "./date-range";
@@ -59,7 +61,13 @@ export class AnalyticsService {
           status: OrderStatus.PAID,
           paidAt: { gte: range.from, lte: range.to },
         },
-        select: { paidAt: true, amountToman: true },
+        select: {
+          paidAt: true,
+          amountToman: true,
+          paymentProvider: true,
+          courseId: true,
+          course: { select: { title: true } },
+        },
       }),
       this.prisma.order.groupBy({
         by: ["status"],
@@ -113,7 +121,13 @@ export class AnalyticsService {
 
     return buildAnalyticsDashboard({
       range,
-      paidOrders,
+      paidOrders: paidOrders.map((order) => ({
+        paidAt: order.paidAt,
+        amountToman: order.amountToman,
+        paymentProvider: order.paymentProvider,
+        courseId: order.courseId,
+        courseTitle: order.course.title,
+      })),
       ordersByStatus: ordersByStatus.map((row) => ({
         status: row.status,
         count: row._count._all,
@@ -228,22 +242,47 @@ export class AnalyticsService {
       );
     }
 
-    const orders = await this.prisma.order.findMany({
-      where: {
-        status: { in: [OrderStatus.PAID, OrderStatus.REFUNDED] },
-        currency: "IRT",
-        paidAt: { gte: range.from, lte: range.to },
-      },
-      select: {
-        courseId: true,
-        status: true,
-        paidAt: true,
-        amountToman: true,
-        course: { select: { slug: true, title: true } },
-      },
-    });
+    const previous = previousEqualRange(range);
+    const historyFrom = historyMonthStart(range.to, 5);
+    const loadFrom =
+      historyFrom.getTime() < previous.from.getTime()
+        ? historyFrom
+        : previous.from;
 
-    return buildRevenueAnalyticsReport({ range, orders });
+    const orderSelect = {
+      courseId: true,
+      status: true,
+      paidAt: true,
+      amountToman: true,
+      paymentProvider: true,
+      course: { select: { slug: true, title: true } },
+    } as const;
+
+    const [orders, historyOrders] = await Promise.all([
+      this.prisma.order.findMany({
+        where: {
+          status: { in: [OrderStatus.PAID, OrderStatus.REFUNDED] },
+          currency: "IRT",
+          paidAt: { gte: range.from, lte: range.to },
+        },
+        select: orderSelect,
+      }),
+      this.prisma.order.findMany({
+        where: {
+          status: { in: [OrderStatus.PAID, OrderStatus.REFUNDED] },
+          currency: "IRT",
+          paidAt: { gte: loadFrom, lte: range.to },
+        },
+        select: orderSelect,
+      }),
+    ]);
+
+    return buildRevenueAnalyticsReport({
+      range,
+      orders,
+      historyOrders,
+      historyMonthCount: 6,
+    });
   }
 
   /**

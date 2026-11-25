@@ -2,12 +2,53 @@
 
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { allowedOrderTransitions } from "@/lib/admin-rbac";
-
 import { useRouter } from "@/i18n/navigation";
-import { useEffect, useState } from "react";
-import { Button, Notice } from "@/components/dxc/zharfa-ui-shim";
+import { useEffect, useMemo, useState } from "react";
+import { Button, Dialog, Notice } from "@/components/dxc/zharfa-ui-shim";
 import { authFetch } from "@/lib/api-client";
 import { orderStatusLabel } from "@/lib/commerce-shared";
+import { DxcStatusBadge } from "@/components/dxc/page-kit";
+import { cn } from "@/utils";
+
+function confirmCopy(nextStatus: string): {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  confirmDanger: boolean;
+} {
+  if (nextStatus === "REFUNDED") {
+    return {
+      title: "تأیید بازپرداخت اداری",
+      description:
+        "وضعیت سفارش REFUNDED می‌شود، دسترسی داخلی طبق Wave A لغو می‌شود، و دفترکل جبران می‌شود. این عمل اثبات برگشت پول از درگاه نیست.",
+      confirmLabel: "ثبت بازپرداخت",
+      confirmDanger: true,
+    };
+  }
+  if (nextStatus === "PAID") {
+    return {
+      title: "تأیید دستی پرداخت",
+      description:
+        "تأیید دستی پرداخت فقط وقتی مجاز است که شواهد درگاه دارید. با ادامه، صف صدور لایسنس نیز آغاز می‌شود.",
+      confirmLabel: "تأیید پرداخت",
+      confirmDanger: false,
+    };
+  }
+  if (nextStatus === "CANCELED") {
+    return {
+      title: "لغو سفارش",
+      description: `سفارش به وضعیت «${orderStatusLabel(nextStatus)}» تغییر می‌کند. این عمل قابل بازگشت خودکار نیست.`,
+      confirmLabel: "لغو سفارش",
+      confirmDanger: true,
+    };
+  }
+  return {
+    title: "اعمال وضعیت جدید",
+    description: `وضعیت سفارش به «${orderStatusLabel(nextStatus)}» تغییر داده می‌شود.`,
+    confirmLabel: "اعمال وضعیت",
+    confirmDanger: false,
+  };
+}
 
 export function OrderActionsForm({
   orderId,
@@ -22,30 +63,30 @@ export function OrderActionsForm({
 }) {
   const router = useRouter();
   const { can, permissions, isOwner } = useAdminAccess();
-  const allowedNextStatuses = allowedOrderTransitions(possibleStatuses, permissions, isOwner);
+  const allowedNextStatuses = allowedOrderTransitions(
+    possibleStatuses,
+    permissions,
+    isOwner,
+  );
   const canRetryLicense = retryAvailable && can("spotplayer.retry");
   const [nextStatus, setNextStatus] = useState(allowedNextStatuses[0] ?? "");
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<"status" | "license" | null>(null);
 
   useEffect(() => {
-    setNextStatus(allowedNextStatuses[0] ?? "");
+    const next = allowedOrderTransitions(possibleStatuses, permissions, isOwner);
+    setNextStatus((prev) => (next.includes(prev) ? prev : (next[0] ?? "")));
   }, [possibleStatuses, permissions, isOwner]);
 
-  async function updateStatus() {
+  const confirm = useMemo(
+    () => (nextStatus ? confirmCopy(nextStatus) : null),
+    [nextStatus],
+  );
+
+  async function applyStatus() {
     if (!allowedNextStatuses.includes(nextStatus)) return;
-    if (nextStatus === "REFUNDED") {
-      const ok = window.confirm(
-        "بازپرداخت اداری: وضعیت سفارش REFUNDED می‌شود، دسترسی داخلی طبق Wave A لغو می‌شود، و دفترکل جبران می‌شود. این عمل اثبات برگشت پول از درگاه نیست. ادامه می‌دهید؟",
-      );
-      if (!ok) return;
-    } else if (nextStatus === "PAID") {
-      const ok = window.confirm(
-        "تأیید دستی پرداخت فقط وقتی مجاز است که شواهد درگاه دارید. ادامه؟",
-      );
-      if (!ok) return;
-    }
     setBusy("status");
     setError(null);
     setNote(null);
@@ -61,6 +102,7 @@ export function OrderActionsForm({
             ? "بازپرداخت اداری ثبت شد. تأیید مالی درگاه هنوز موجود نیست؛ تطبیق اسپات‌پلیر را جداگانه بررسی کنید."
             : `وضعیت به «${orderStatusLabel(nextStatus)}» به‌روز شد.`,
       );
+      setConfirmOpen(false);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطا در به‌روزرسانی وضعیت.");
@@ -88,7 +130,7 @@ export function OrderActionsForm({
   }
 
   return (
-    <div className="admin-order-actions">
+    <div className="admin-order-actions space-y-5">
       {error ? (
         <Notice tone="error" title="خطا">
           {error}
@@ -101,43 +143,80 @@ export function OrderActionsForm({
       ) : null}
 
       {allowedNextStatuses.length > 0 ? (
-        <div className="admin-order-actions__row">
-          <label className="z-field admin-order-actions__field">
-            <span className="z-field__label">تغییر وضعیت سفارش</span>
-            <select
-              className="z-field__control"
-              value={nextStatus}
-              onChange={(e) => setNextStatus(e.target.value)}
-              disabled={busy !== null}
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-theme-xs font-medium text-gray-500 dark:text-gray-400">
+              وضعیت فعلی
+            </span>
+            <DxcStatusBadge status={status} label={orderStatusLabel(status)} />
+          </div>
+
+          <div>
+            <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+              انتقال مجاز بعدی
+            </p>
+            <div
+              role="radiogroup"
+              aria-label="وضعیت بعدی سفارش"
+              className="inline-flex max-w-full flex-wrap gap-1 rounded-full border border-gray-200 bg-gray-50 p-1 dark:border-gray-800 dark:bg-white/[0.03]"
             >
-              {allowedNextStatuses.map((s) => (
-                <option key={s} value={s}>
-                  {orderStatusLabel(s)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button
-            type="button"
-            variant="primary"
-            loading={busy === "status"}
-            disabled={busy !== null || !nextStatus}
-            onClick={() => void updateStatus()}
-          >
-            {nextStatus === "PAID" ? "تأیید پرداخت" : "اعمال وضعیت"}
-          </Button>
+              {allowedNextStatuses.map((s) => {
+                const selected = nextStatus === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={busy !== null}
+                    onClick={() => setNextStatus(s)}
+                    className={cn(
+                      "rounded-full px-3.5 py-1.5 text-sm font-medium transition focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-brand-500/30 disabled:opacity-60",
+                      selected
+                        ? "bg-brand-500 text-white shadow-theme-xs"
+                        : "text-gray-600 hover:bg-white hover:text-gray-800 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white",
+                    )}
+                  >
+                    {orderStatusLabel(s)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="primary"
+              loading={busy === "status" && confirmOpen}
+              disabled={busy !== null || !nextStatus}
+              onClick={() => setConfirmOpen(true)}
+            >
+              {nextStatus === "PAID"
+                ? "تأیید پرداخت…"
+                : nextStatus === "REFUNDED"
+                  ? "ثبت بازپرداخت…"
+                  : "اعمال وضعیت…"}
+            </Button>
+            {nextStatus ? (
+              <p className="text-theme-xs text-gray-500 dark:text-gray-400">
+                انتخاب‌شده: {orderStatusLabel(nextStatus)}
+              </p>
+            ) : null}
+          </div>
         </div>
       ) : (
-        <p className="admin-page__hint">
-          برای وضعیت فعلی ({orderStatusLabel(status)}) انتقال مجازی در دسترس نیست.
+        <p className="rounded-xl border border-dashed border-gray-200 px-4 py-3 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
+          برای وضعیت فعلی ({orderStatusLabel(status)}) انتقال مجازی در دسترس
+          نیست.
         </p>
       )}
 
       {canRetryLicense ? (
-        <div className="admin-order-actions__license">
-          <p className="admin-page__hint">
-            صدور لایسنس اسپات‌پلیر جدا از وضعیت درگاه است. با تأیید، دوباره در
-            صف صدور واقعی قرار می‌گیرد — کلید ساختگی ساخته نمی‌شود.
+        <div className="space-y-3 border-t border-gray-100 pt-4 dark:border-gray-800">
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            صدور لایسنس اسپات‌پلیر جدا از وضعیت درگاه است. با تأیید، دوباره در صف
+            صدور واقعی قرار می‌گیرد — کلید ساختگی ساخته نمی‌شود.
           </p>
           <Button
             type="button"
@@ -150,6 +229,34 @@ export function OrderActionsForm({
           </Button>
         </div>
       ) : null}
+
+      <Dialog
+        open={confirmOpen}
+        title={confirm?.title ?? "تأیید"}
+        cancelLabel="انصراف"
+        confirmLabel={
+          busy === "status" ? "…" : (confirm?.confirmLabel ?? "اعمال")
+        }
+        confirmDanger={confirm?.confirmDanger}
+        onCancel={() => {
+          if (busy !== null) return;
+          setConfirmOpen(false);
+        }}
+        onConfirm={() => {
+          if (busy !== null) return;
+          void applyStatus();
+        }}
+      >
+        <p>{confirm?.description}</p>
+        <div className="mt-3 rounded-xl border border-gray-100 bg-gray-50/80 px-4 py-3 dark:border-gray-800 dark:bg-white/[0.03]">
+          <p className="text-theme-xs text-gray-500 dark:text-gray-400">
+            وضعیت جدید
+          </p>
+          <p className="mt-1 font-semibold text-gray-800 dark:text-white/90">
+            {nextStatus ? orderStatusLabel(nextStatus) : "—"}
+          </p>
+        </div>
+      </Dialog>
     </div>
   );
 }

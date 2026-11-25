@@ -10,6 +10,20 @@ export type SeriesPoint = { date: string; value: number };
 
 export type StatusCount = { status: string; count: number };
 
+export type GatewayMixSlice = {
+  key: string;
+  label: string;
+  count: number;
+  valueToman: number;
+};
+
+export type CourseRankRow = {
+  courseId: string;
+  title: string;
+  paidOrders: number;
+  revenueToman: number;
+};
+
 export type AnalyticsDashboard = {
   range: { from: string; to: string };
   summary: {
@@ -27,17 +41,31 @@ export type AnalyticsDashboard = {
   };
   breakdowns: {
     ordersByStatus: StatusCount[];
+    ordersByGateway: GatewayMixSlice[];
     coursesByPublication: StatusCount[];
     ticketsByStatus: StatusCount[];
     provisioningByStatus: StatusCount[];
+  };
+  rankings: {
+    topCourses: CourseRankRow[];
   };
 };
 
 type PaidOrderRow = {
   paidAt: Date | null;
   amountToman: { toNumber(): number } | number | string;
+  paymentProvider?: string | null;
+  courseId?: string | null;
+  courseTitle?: string | null;
 };
 type CountRow = { createdAt: Date };
+
+function gatewayLabel(provider: string | null | undefined): string {
+  if (provider === "ZARINPAL") return "زرین‌پال";
+  if (provider === "AQAYE_PARDAKHT") return "آقای پرداخت";
+  if (!provider) return "نامشخص";
+  return provider;
+}
 
 function amountNumber(
   value: { toNumber(): number } | number | string,
@@ -114,6 +142,50 @@ export function buildAnalyticsDashboard(input: {
     input.newUsers.map((u) => ({ day: utcDayKey(u.createdAt), value: 1 })),
   );
 
+  const gatewayMap = new Map<
+    string,
+    { label: string; count: number; valueToman: number }
+  >();
+  for (const order of input.paidOrders) {
+    if (!order.paidAt) continue;
+    const key = order.paymentProvider ?? "UNKNOWN";
+    const current = gatewayMap.get(key) ?? {
+      label: gatewayLabel(order.paymentProvider),
+      count: 0,
+      valueToman: 0,
+    };
+    current.count += 1;
+    current.valueToman += amountNumber(order.amountToman);
+    gatewayMap.set(key, current);
+  }
+  const ordersByGateway: GatewayMixSlice[] = [...gatewayMap.entries()]
+    .map(([key, row]) => ({ key, ...row }))
+    .sort((a, b) => b.valueToman - a.valueToman || b.count - a.count);
+
+  const courseMap = new Map<
+    string,
+    { title: string; paidOrders: number; revenueToman: number }
+  >();
+  for (const order of input.paidOrders) {
+    if (!order.paidAt || !order.courseId) continue;
+    const current = courseMap.get(order.courseId) ?? {
+      title: order.courseTitle?.trim() || "بدون عنوان",
+      paidOrders: 0,
+      revenueToman: 0,
+    };
+    current.paidOrders += 1;
+    current.revenueToman += amountNumber(order.amountToman);
+    if (order.courseTitle?.trim()) current.title = order.courseTitle.trim();
+    courseMap.set(order.courseId, current);
+  }
+  const topCourses: CourseRankRow[] = [...courseMap.entries()]
+    .map(([courseId, row]) => ({ courseId, ...row }))
+    .sort(
+      (a, b) =>
+        b.revenueToman - a.revenueToman || b.paidOrders - a.paidOrders,
+    )
+    .slice(0, 8);
+
   return {
     range: {
       from: utcDayKey(input.range.from),
@@ -133,6 +205,7 @@ export function buildAnalyticsDashboard(input: {
         Object.values(OrderStatus),
         input.ordersByStatus,
       ),
+      ordersByGateway,
       coursesByPublication: fillStatusCounts(
         Object.values(CoursePublicationStatus),
         input.coursesByPublication,
@@ -146,5 +219,6 @@ export function buildAnalyticsDashboard(input: {
         input.provisioningByStatus,
       ),
     },
+    rankings: { topCourses },
   };
 }

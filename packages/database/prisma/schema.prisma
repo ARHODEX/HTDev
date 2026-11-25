@@ -1343,8 +1343,10 @@ model SecurityEvent {
   type      SecurityEventType
   path      String
   method    String?
-  /// SHA-256 hex of IP (never store raw IP in this table).
+  /// SHA-256 hex of IP for correlation / exports without raw address.
   ipHash    String?
+  /// Raw client IP for OWNER security ops (same trust boundary as Session.ipAddress).
+  ipAddress String?
   userAgent String?
   metaJson  Json?
   createdAt DateTime          @default(now())

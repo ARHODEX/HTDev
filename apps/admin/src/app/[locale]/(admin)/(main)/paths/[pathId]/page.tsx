@@ -3,13 +3,14 @@ import {
   DxcActionLink,
   DxcDataTable,
   DxcErrorState,
-  DxcLink,
   DxcPageHeader,
   DxcPanel,
   DxcRow,
+  DxcRowActions,
 } from "@/components/dxc/page-kit";
 import { fetchAdminPath } from "@/lib/admin";
 import { requireAdminPage } from "@/lib/require-admin";
+import { publicWebHref } from "@/lib/site-url";
 
 type Params = Promise<{ pathId: string }>;
 
@@ -50,12 +51,20 @@ export default async function PathDetailPage({ params }: { params: Params }) {
         />
       </DxcPanel>
       <DxcPanel title="گام‌ها">
-        <DxcDataTable headers={["عنوان", "ترتیب"]}>
+        <DxcDataTable headers={["عنوان", "ترتیب", "عملیات"]}>
           {path.steps.map((s) => (
             <DxcRow
               key={s.id}
               href={`/paths/${pathId}/steps/${s.id}`}
               cells={[s.title, s.sortOrder.toLocaleString("fa-IR")]}
+              actions={
+                <DxcRowActions
+                  editHref={`/paths/${pathId}/steps/${s.id}`}
+                  previewHref={publicWebHref(
+                    `/paths/${path.slug}/${s.slug}`,
+                  )}
+                />
+              }
             />
           ))}
         </DxcDataTable>

@@ -275,9 +275,10 @@
     }
   },
   "notFound": {
-    "error": "ERROR",
-    "message": "We can’t seem to find the page you are looking for!",
-    "backHome": "Back to Home Page"
+    "error": "404",
+    "kicker": "Page not found",
+    "message": "Page not found",
+    "backHome": "Back to dashboard"
   },
   "marketing": {
     "metrics": {

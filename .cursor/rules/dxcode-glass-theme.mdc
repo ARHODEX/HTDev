@@ -1,0 +1,19 @@
+---
+description: DXCodeGlassTheme — admin glass design system (sign-in, 404, editor plate, analytics folio)
+alwaysApply: true
+---
+
+# DXCodeGlassTheme
+
+Canonical name for the **admin glass** system. Trigger phrases: **DXCodeGlassTheme**, glass plate, premium sign-in / 404 language.
+
+Source of truth: `docs/admin-design/DXCodeGlassTheme.md`. Surfaces: `.dxc-signin` (auth + 404), `.dxc-editor-plate` (`DxcEditorPlate`), `.dxc-analytics-folio` (`DxcAnalyticsFolio`). Additive root class: `.dxc-glass-theme`. JS: `DXCodeGlassTheme` / `dxcGlassThemeClass` in `apps/admin/src/components/dxc/dxcode-brand.tsx`. CSS alias block in `apps/admin/src/app/globals.css`.
+
+## Visual language
+- Glass plate (~22–24px radius), soft primary aura + optional grid, hairline brand border
+- Brand-first hierarchy; RTL Persian; light + dark
+- Short rise entrance only — no neon / multi-layer chrome
+
+## Coexistence
+- **DXCodeGlassTheme** = admin glass (this rule)
+- **Disinab** = public web plates (`.disinab*`) — see `disinab.mdc`; do not merge or mass-rename across apps

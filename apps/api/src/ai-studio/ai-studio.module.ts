@@ -4,6 +4,7 @@ import { IdentityModule } from "../identity/identity.module";
 import { IntegrationsModule } from "../integrations/integrations.module";
 import { PrismaModule } from "../prisma/prisma.module";
 import { ArticleStudioService } from "./article-studio.service";
+import { AssistantFabService } from "./assistant-fab.service";
 import { AiStudioController } from "./ai-studio.controller";
 import { AiStudioQueueService } from "./ai-studio-queue.service";
 import { AiStudioService } from "./ai-studio.service";
@@ -21,6 +22,7 @@ import { SeoIntelligenceService } from "./seo-intelligence.service";
   providers: [
     OwnerGuard,
     AiStudioService,
+    AssistantFabService,
     AiStudioQueueService,
     ArticleStudioService,
     CourseStudioService,

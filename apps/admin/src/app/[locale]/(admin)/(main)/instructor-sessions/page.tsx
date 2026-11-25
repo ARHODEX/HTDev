@@ -9,6 +9,7 @@ import {
   DxcPagination,
   DxcPanel,
   DxcRow,
+  DxcRowActions,
   DxcStatusBadge,
 } from "@/components/dxc/page-kit";
 import { Input } from "@/components/ui/input";
@@ -62,7 +63,7 @@ export default async function InstructorSessionsPage({
         ) : (
           <>
             <DxcDataTable
-              headers={["جلسه", "دوره", "مدرس", "وضعیت", "ارسال", ""]}
+              headers={["جلسه", "دوره", "مدرس", "وضعیت", "ارسال", "عملیات"]}
             >
               {data.items.map((row) => (
                 <DxcRow
@@ -89,8 +90,12 @@ export default async function InstructorSessionsPage({
                       label={row.reviewStatus}
                     />,
                     row.submittedAt ? formatDateFa(row.submittedAt) : "—",
-                    "بازبینی",
                   ]}
+                  actions={
+                    <DxcRowActions
+                      editHref={`/instructor-sessions/${row.id}`}
+                    />
+                  }
                 />
               ))}
             </DxcDataTable>

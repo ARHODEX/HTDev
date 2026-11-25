@@ -3,11 +3,11 @@ import {
   DxcDataTable,
   DxcEmptyState,
   DxcErrorState,
-  DxcLink,
   DxcPageHeader,
   DxcPagination,
   DxcPanel,
   DxcRow,
+  DxcRowActions,
   DxcStatusBadge,
 } from "@/components/dxc/page-kit";
 import { fetchAdminCoupons, formatDateFa, formatTomanFa } from "@/lib/admin";
@@ -38,7 +38,9 @@ export default async function CouponsPage({
           <DxcEmptyState title="کوپنی ثبت نشده" />
         ) : (
           <>
-            <DxcDataTable headers={["کد", "نوع", "مقدار", "استفاده", "اعتبار", "وضعیت"]}>
+            <DxcDataTable
+              headers={["کد", "نوع", "مقدار", "استفاده", "اعتبار", "وضعیت", "عملیات"]}
+            >
               {data.items.map((c) => (
                 <DxcRow
                   key={c.id}
@@ -53,6 +55,7 @@ export default async function CouponsPage({
                     `${c.startsAt ? formatDateFa(c.startsAt) : "—"} → ${c.endsAt ? formatDateFa(c.endsAt) : "—"}`,
                     <DxcStatusBadge key="a" status={c.active ? "PUBLISHED" : "DRAFT"} label={c.active ? "فعال" : "غیرفعال"} />,
                   ]}
+                  actions={<DxcRowActions editHref={`/coupons/${c.id}`} />}
                 />
               ))}
             </DxcDataTable>

@@ -7,12 +7,15 @@ import {
   PieChartIcon,
   PluginIcon,
   TableIcon,
-  TaskIcon,
   UserCircleIcon,
 } from "@/icons";
 import type { NavItem } from "./types";
 
-/** DXCode Admin IA — TailAdmin sidebar structure, real module paths. */
+/**
+ * DXCode Admin IA — TailAdmin sidebar structure, real module paths.
+ * AI Studio is the shell floating assistant, not a sidebar or footer menu.
+ * Deep tools stay at `/ai-studio/*` and open from the assistant.
+ */
 export const navItems: NavItem[] = [
   {
     icon: <LayoutGridIcon className="size-6" />,
@@ -66,33 +69,6 @@ export const navItems: NavItem[] = [
       { key: "journalAutomation", path: "/journal/automation" },
       { key: "seo", path: "/seo" },
       { key: "seoGoogle", path: "/seo/google" },
-    ],
-  },
-  {
-    icon: <TaskIcon className="size-6" />,
-    key: "aiStudio",
-    subItems: [
-      { key: "aiHome", path: "/ai-studio" },
-      { key: "aiResearch", path: "/ai-studio/research" },
-      { key: "aiArticles", path: "/ai-studio/articles" },
-      { key: "aiCourses", path: "/ai-studio/courses" },
-      { key: "aiReview", path: "/ai-studio/review" },
-      { key: "aiPlanner", path: "/ai-studio/planner" },
-      { key: "aiSeo", path: "/ai-studio/seo-intelligence" },
-      { key: "aiHistory", path: "/ai-studio/history" },
-      { key: "aiSettings", path: "/ai-studio/settings" },
-      { key: "aiKeywords", path: "/ai-studio/keywords" },
-      { key: "aiOpportunities", path: "/ai-studio/opportunities" },
-      { key: "aiCompetitors", path: "/ai-studio/competitors" },
-      { key: "aiClusters", path: "/ai-studio/clusters" },
-      { key: "aiContentGaps", path: "/ai-studio/content-gaps" },
-      { key: "aiTopicMap", path: "/ai-studio/topic-map" },
-      { key: "aiStrategy", path: "/ai-studio/strategy" },
-      { key: "aiAudit", path: "/ai-studio/audit" },
-      { key: "aiTechnicalAudit", path: "/ai-studio/technical-audit" },
-      { key: "aiCannibalization", path: "/ai-studio/cannibalization" },
-      { key: "aiInternalLinks", path: "/ai-studio/internal-links" },
-      { key: "aiGoogle", path: "/ai-studio/google" },
     ],
   },
   {

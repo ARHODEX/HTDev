@@ -4,11 +4,11 @@ import {
   DxcDataTable,
   DxcEmptyState,
   DxcErrorState,
-  DxcLink,
   DxcPageHeader,
   DxcPagination,
   DxcPanel,
   DxcRow,
+  DxcRowActions,
 } from "@/components/dxc/page-kit";
 import { fetchAdminCategories } from "@/lib/admin";
 import { buildListHref, parsePage, parsePageSize } from "@/lib/list-params";
@@ -58,7 +58,7 @@ export default async function CategoriesPage({
         ) : (
           <>
             <DxcDataTable
-              headers={["عنوان", "اسلاگ", "ترتیب", "دوره", "خلاصه"]}
+              headers={["عنوان", "اسلاگ", "ترتیب", "دوره", "خلاصه", "عملیات"]}
             >
               {data.items.map((c) => (
                 <DxcRow
@@ -73,6 +73,9 @@ export default async function CategoriesPage({
                     c.courseCount.toLocaleString("fa-IR"),
                     c.summary ?? "—",
                   ]}
+                  actions={
+                    <DxcRowActions editHref={`/categories/${c.id}`} />
+                  }
                 />
               ))}
             </DxcDataTable>

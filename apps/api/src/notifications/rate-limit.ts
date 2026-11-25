@@ -23,6 +23,11 @@ export function checkNotifyRateLimit(
   config: RateLimitConfig = DEFAULT_NOTIFY_RATE,
 ): { allowed: boolean; remaining: number; retryAfterMs: number } {
   const now = Date.now();
+  if (buckets.size > 256) {
+    for (const [storedKey, stored] of buckets) {
+      if (stored.resetAt <= now) buckets.delete(storedKey);
+    }
+  }
   let bucket = buckets.get(key);
   if (!bucket || bucket.resetAt <= now) {
     bucket = { count: 0, resetAt: now + config.windowMs };

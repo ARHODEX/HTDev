@@ -64,8 +64,13 @@ export const ADMIN_PAGE_PERMISSIONS: Record<string, string[]> = {
 };
 
 const EDITOR_PERMISSIONS: Record<string, string> = {
-  courses: "courses.write", categories: "categories.manage", topics: "topics.manage",
-  paths: "paths.manage", coupons: "coupons.manage", journal: "articles.write",
+  courses: "courses.write",
+  categories: "categories.manage",
+  topics: "topics.manage",
+  paths: "paths.manage",
+  coupons: "coupons.manage",
+  journal: "articles.write",
+  instructors: "instructors.manage",
 };
 
 /** null means unclassified; [] means any authenticated admin principal. */

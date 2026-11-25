@@ -14,9 +14,27 @@ describe("buildAnalyticsDashboard", () => {
     const dashboard = buildAnalyticsDashboard({
       range,
       paidOrders: [
-        { paidAt: new Date("2026-11-01T10:00:00Z"), amountToman: 100_000 },
-        { paidAt: new Date("2026-11-01T18:00:00Z"), amountToman: 50_000 },
-        { paidAt: new Date("2026-11-03T08:00:00Z"), amountToman: 200_000 },
+        {
+          paidAt: new Date("2026-11-01T10:00:00Z"),
+          amountToman: 100_000,
+          paymentProvider: "ZARINPAL",
+          courseId: "c1",
+          courseTitle: "دوره الف",
+        },
+        {
+          paidAt: new Date("2026-11-01T18:00:00Z"),
+          amountToman: 50_000,
+          paymentProvider: "AQAYE_PARDAKHT",
+          courseId: "c2",
+          courseTitle: "دوره ب",
+        },
+        {
+          paidAt: new Date("2026-11-03T08:00:00Z"),
+          amountToman: 200_000,
+          paymentProvider: "ZARINPAL",
+          courseId: "c1",
+          courseTitle: "دوره الف",
+        },
       ],
       ordersByStatus: [
         { status: OrderStatus.PAID, count: 3 },
@@ -78,5 +96,34 @@ describe("buildAnalyticsDashboard", () => {
         (s) => s.status === CoursePublicationStatus.PUBLISHED,
       )?.count,
     ).toBe(2);
+
+    expect(dashboard.breakdowns.ordersByGateway).toEqual([
+      {
+        key: "ZARINPAL",
+        label: "زرین‌پال",
+        count: 2,
+        valueToman: 300_000,
+      },
+      {
+        key: "AQAYE_PARDAKHT",
+        label: "آقای پرداخت",
+        count: 1,
+        valueToman: 50_000,
+      },
+    ]);
+    expect(dashboard.rankings.topCourses).toEqual([
+      {
+        courseId: "c1",
+        title: "دوره الف",
+        paidOrders: 2,
+        revenueToman: 300_000,
+      },
+      {
+        courseId: "c2",
+        title: "دوره ب",
+        paidOrders: 1,
+        revenueToman: 50_000,
+      },
+    ]);
   });
 });

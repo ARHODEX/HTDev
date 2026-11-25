@@ -5,6 +5,16 @@ import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authFetch } from "@/lib/api-client";
+import { cn } from "@/utils";
+
+const fieldLabelClass =
+  "space-y-1.5 text-sm font-medium text-gray-700 dark:text-gray-200";
+
+const selectClass = cn(
+  "dxc-native-select h-11 w-full rounded-[10px] border border-gray-300 bg-white text-sm text-gray-800 shadow-theme-xs outline-hidden transition-colors",
+  "focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20",
+  "dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:focus:border-brand-500/40",
+);
 
 export function CouponEditorForm({
   couponId,
@@ -47,38 +57,71 @@ export function CouponEditorForm({
   const v = (key: string, fallback = "") => String(initial?.[key] ?? fallback);
 
   return (
-    <form className="grid max-w-xl gap-4" onSubmit={onSubmit}>
-      {error ? <p className="text-sm text-error-600">{error}</p> : null}
-      <label className="text-sm">
-        کد
-        <Input name="code" defaultValue={v("code")} required className="mt-1" dir="ltr" />
-      </label>
-      <label className="text-sm">
-        نوع تخفیف
-        <select name="discountType" defaultValue={v("discountType", "PERCENT")} className="mt-1 h-10 w-full rounded-lg border px-3">
-          <option value="PERCENT">درصدی</option>
-          <option value="FIXED">مبلغ ثابت</option>
-        </select>
-      </label>
-      <label className="text-sm">
-        درصد
-        <Input name="percentOff" type="number" defaultValue={v("percentOff", "0")} className="mt-1" />
-      </label>
-      <label className="text-sm">
-        مبلغ (تومان)
-        <Input name="amountOffToman" type="number" defaultValue={v("amountOffToman", "0")} className="mt-1" />
-      </label>
-      <label className="text-sm">
-        سقف استفاده
-        <Input name="maxRedemptions" type="number" defaultValue={v("maxRedemptions", "")} className="mt-1" />
-      </label>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="active" defaultChecked={initial?.active !== false} />
-        فعال
-      </label>
-      <Button type="submit" disabled={loading}>
-        ذخیره
-      </Button>
+    <form className="dxc-editor-form space-y-5" onSubmit={onSubmit}>
+      {error ? (
+        <p className="rounded-[12px] border border-error-200 bg-error-50 px-3 py-2 text-sm text-error-700 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400">
+          {error}
+        </p>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className={fieldLabelClass}>
+          کد
+          <Input name="code" defaultValue={v("code")} required dir="ltr" />
+        </label>
+        <label className={fieldLabelClass}>
+          نوع تخفیف
+          <select
+            name="discountType"
+            defaultValue={v("discountType", "PERCENT")}
+            className={selectClass}
+          >
+            <option value="PERCENT">درصدی</option>
+            <option value="FIXED">مبلغ ثابت</option>
+          </select>
+        </label>
+        <label className={fieldLabelClass}>
+          درصد
+          <Input name="percentOff" type="number" defaultValue={v("percentOff", "0")} />
+        </label>
+        <label className={fieldLabelClass}>
+          مبلغ (تومان)
+          <Input
+            name="amountOffToman"
+            type="number"
+            defaultValue={v("amountOffToman", "0")}
+          />
+        </label>
+        <label className={fieldLabelClass}>
+          سقف استفاده
+          <Input
+            name="maxRedemptions"
+            type="number"
+            defaultValue={v("maxRedemptions", "")}
+          />
+        </label>
+        <label className="flex items-center gap-2.5 self-end rounded-[12px] border border-gray-200/80 bg-gray-50/80 px-3.5 py-2.5 text-sm font-medium text-gray-700 dark:border-white/8 dark:bg-white/[0.03] dark:text-gray-200">
+          <input
+            type="checkbox"
+            name="active"
+            defaultChecked={initial?.active !== false}
+            className="size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500/30 dark:border-gray-600 dark:bg-gray-900"
+          />
+          فعال
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-5 dark:border-white/8">
+        <Button type="submit" size="lg" disabled={loading}>
+          {loading ? "…" : couponId ? "ذخیره" : "ایجاد"}
+        </Button>
+        <Button
+          type="button"
+          size="lg"
+          variant="outline"
+          onClick={() => router.push("/coupons")}
+        >
+          بازگشت
+        </Button>
+      </div>
     </form>
   );
 }

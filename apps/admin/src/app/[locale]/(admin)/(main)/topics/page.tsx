@@ -5,17 +5,18 @@ import {
   DxcErrorState,
   DxcFilterBar,
   DxcFilterField,
-  DxcLink,
   DxcPageHeader,
   DxcPagination,
   DxcPanel,
   DxcRow,
+  DxcRowActions,
   DxcStatusBadge,
 } from "@/components/dxc/page-kit";
 import { Input } from "@/components/ui/input";
 import { fetchAdminTopics } from "@/lib/admin";
 import { buildListHref, parsePage } from "@/lib/list-params";
 import { requireAdminPage } from "@/lib/require-admin";
+import { publicWebHref } from "@/lib/site-url";
 import { publicationStatusLabel } from "@/lib/status-labels";
 
 export default async function TopicsPage({
@@ -78,6 +79,7 @@ export default async function TopicsPage({
                 "دوره",
                 "مقاله",
                 "ترتیب",
+                "عملیات",
               ]}
             >
               {data.items.map((t) => (
@@ -99,6 +101,16 @@ export default async function TopicsPage({
                     t.articleCount.toLocaleString("fa-IR"),
                     t.sortOrder.toLocaleString("fa-IR"),
                   ]}
+                  actions={
+                    <DxcRowActions
+                      editHref={`/topics/${t.id}`}
+                      previewHref={
+                        t.status === "PUBLISHED"
+                          ? publicWebHref(`/topics/${t.slug}`)
+                          : null
+                      }
+                    />
+                  }
                 />
               ))}
             </DxcDataTable>

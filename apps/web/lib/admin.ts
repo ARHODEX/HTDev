@@ -43,9 +43,23 @@ export type AnalyticsDashboard = {
   };
   breakdowns: {
     ordersByStatus: { status: string; count: number }[];
+    ordersByGateway?: Array<{
+      key: string;
+      label: string;
+      count: number;
+      valueToman: number;
+    }>;
     coursesByPublication: { status: string; count: number }[];
     ticketsByStatus: { status: string; count: number }[];
     provisioningByStatus: { status: string; count: number }[];
+  };
+  rankings?: {
+    topCourses: Array<{
+      courseId: string;
+      title: string;
+      paidOrders: number;
+      revenueToman: number;
+    }>;
   };
 };
 
@@ -91,6 +105,8 @@ export type RevenueAnalyticsReport = {
     markedAdminRefundValue: string;
     netOrderValue: string;
     gatewaySettledCash: string;
+    comparison?: string;
+    forecast?: string;
   };
   summary: {
     orderValueToman: number;
@@ -101,6 +117,26 @@ export type RevenueAnalyticsReport = {
     ordersMarkedRefunded: number;
     averageOrderValueToman: number;
   };
+  comparison?: {
+    previousRange: { from: string; to: string };
+    previous: {
+      orderValueToman: number;
+      paidOrderValueToman: number;
+      markedRefundOrderValueToman: number;
+      netOrderValueToman: number;
+      paidOrders: number;
+      ordersMarkedRefunded: number;
+      averageOrderValueToman: number;
+    };
+    delta: {
+      netOrderValueToman: number;
+      netOrderValuePct: number | null;
+      paidOrders: number;
+      paidOrdersPct: number | null;
+      averageOrderValueToman: number;
+      averageOrderValuePct: number | null;
+    };
+  };
   daily: Array<{
     date: string;
     orderValueToman: number;
@@ -108,6 +144,61 @@ export type RevenueAnalyticsReport = {
     markedRefundOrderValueToman: number;
     paidOrders: number;
     ordersMarkedRefunded: number;
+  }>;
+  monthly?: Array<{
+    month: string;
+    from: string;
+    to: string;
+    complete: boolean;
+    orderValueToman: number;
+    paidOrderValueToman: number;
+    markedRefundOrderValueToman: number;
+    netOrderValueToman: number;
+    paidOrders: number;
+  }>;
+  forecast?: {
+    targetMonth: string;
+    netOrderValueToman: number;
+    confidence: "low" | "medium" | "high";
+    method: string;
+    methodHint?: string;
+    inputs: Array<{
+      month: string;
+      netOrderValueToman: number;
+      weight: number;
+      paced: boolean;
+    }>;
+  };
+  breakdowns?: {
+    byGateway: Array<{
+      key: string;
+      label: string;
+      valueToman: number;
+      orders: number;
+      sharePct: number;
+    }>;
+    byStatus: Array<{
+      key: string;
+      label: string;
+      valueToman: number;
+      orders: number;
+      sharePct: number;
+    }>;
+    byCourse: Array<{
+      key: string;
+      label: string;
+      valueToman: number;
+      orders: number;
+      sharePct: number;
+    }>;
+  };
+  insights?: Array<{
+    id: string;
+    kind?: "growth" | "concentration" | "alert" | "forecast" | "mix";
+    severity: "info" | "positive" | "warning";
+    title: string;
+    detail: string;
+    methodHint?: string;
   }>;
   courses: Array<{
     courseId: string;
@@ -1199,21 +1290,27 @@ export async function fetchAdminCustomer(id: string) {
   );
 }
 
+export type AdminSecurityEvent = {
+  id: string;
+  type: string;
+  path: string;
+  method: string | null;
+  createdAt: string;
+  ipAddress: string | null;
+  ipFingerprint: string | null;
+  userAgent: string | null;
+  reason: string | null;
+  phoneMasked: string | null;
+  actor: string | null;
+  requestId: string | null;
+};
+
 export async function fetchAdminSecurity() {
   const [summary, events] = await Promise.all([
     adminFetch<{ days: number; counts: Record<string, number> }>(
       "/admin/security/summary",
     ),
-    adminFetch<
-      Array<{
-        id: string;
-        type: string;
-        path: string;
-        method: string | null;
-        createdAt: string;
-        userAgent: string | null;
-      }>
-    >("/admin/security/events?limit=80"),
+    adminFetch<AdminSecurityEvent[]>("/admin/security/events?limit=80"),
   ]);
   if (!summary || !events) return null;
   return { summary, events };

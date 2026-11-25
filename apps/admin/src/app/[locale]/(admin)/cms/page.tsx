@@ -2,7 +2,6 @@ import {
   FooterCmsForm,
   HomeCmsForm,
   PathsCmsForm,
-  footerInitialFromApi,
 } from "@/components/dxc/cms-forms";
 import {
   DxcErrorState,
@@ -93,7 +92,7 @@ export default async function CmsPage() {
         {!footer ? (
           <DxcErrorState title="خطا" description="خواندن فوتر ممکن نشد." />
         ) : (
-          <FooterCmsForm initial={footerInitialFromApi(footer)} />
+          <FooterCmsForm data={footer} />
         )}
       </DxcPanel>
     </div>

@@ -316,9 +316,13 @@ export function footerInitialFromApi(data: {
   };
 }
 
-export function FooterCmsForm({ initial }: { initial: FooterCmsInitial }) {
+export function FooterCmsForm({
+  data,
+}: {
+  data: Parameters<typeof footerInitialFromApi>[0];
+}) {
   const router = useRouter();
-  const [values, setValues] = useState(initial);
+  const [values, setValues] = useState(() => footerInitialFromApi(data));
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 

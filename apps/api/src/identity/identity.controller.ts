@@ -34,6 +34,13 @@ function clientMeta(req: Request) {
   };
 }
 
+/** Mask phone for security event meta (keep prefix + last 2 digits). */
+function maskPhoneForSecurity(phone: string | null | undefined): string | null {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (digits.length < 8) return null;
+  return `${digits.slice(0, 4)}***${digits.slice(-2)}`;
+}
+
 function setSessionCookie(
   res: Response,
   token: string,
@@ -96,6 +103,13 @@ export class IdentityController {
     } catch (error) {
       if (error instanceof UnauthorizedException) {
         const meta = clientMeta(req);
+        const requestIdHeader = req.headers["x-request-id"];
+        const requestId =
+          typeof requestIdHeader === "string"
+            ? requestIdHeader.slice(0, 64)
+            : Array.isArray(requestIdHeader)
+              ? requestIdHeader[0]?.slice(0, 64)
+              : undefined;
         void this.security
           .record({
             type: SecurityEventType.AUTH_FAILURE,
@@ -103,7 +117,11 @@ export class IdentityController {
             method: "POST",
             ip: meta.ipAddress,
             userAgent: meta.userAgent,
-            meta: { reason: "invalid_or_expired_otp" },
+            meta: {
+              reason: "invalid_or_expired_otp",
+              phoneMasked: maskPhoneForSecurity(dto.phone),
+              ...(requestId ? { requestId } : {}),
+            },
           })
           .catch(() => undefined);
       }

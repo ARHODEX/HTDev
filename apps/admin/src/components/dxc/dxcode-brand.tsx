@@ -3,6 +3,12 @@ const MARK_PATHS = [
   "M14.42 25.58H22.42V32L28.83 38.42H33.58L44.75 49.58H28.75L14.42 35.17Z",
 ] as const;
 
+/** Admin glass design system name (sign-in, 404, editor plate, analytics folio). */
+export const DXCodeGlassTheme = "DXCodeGlassTheme" as const;
+
+/** Additive root class for DXCodeGlassTheme surfaces — use beside existing `.dxc-*` roots. */
+export const dxcGlassThemeClass = "dxc-glass-theme";
+
 /** Compact DXCode interlocking mark for the admin shell. */
 export function DxCodeMark({
   className = "",

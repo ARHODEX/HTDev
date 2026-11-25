@@ -27,7 +27,11 @@ interface TableCellProps extends React.TdHTMLAttributes<HTMLTableCellElement> {
 }
 
 const Table: React.FC<TableProps> = ({ children, className }) => {
-  return <table className={`min-w-full ${className}`}>{children}</table>;
+  return (
+    <table className={className ? `min-w-full ${className}` : "min-w-full"}>
+      {children}
+    </table>
+  );
 };
 
 const TableHeader: React.FC<TableHeaderProps> = ({ children, className }) => {

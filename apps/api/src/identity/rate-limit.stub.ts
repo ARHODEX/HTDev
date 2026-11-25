@@ -44,8 +44,10 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
     try {
       this.redis = new Redis(url, {
         maxRetriesPerRequest: 1,
+        enableOfflineQueue: false,
         enableReadyCheck: true,
         lazyConnect: true,
+        retryStrategy: (times) => (times > 2 ? null : Math.min(times * 200, 1000)),
       });
       void this.redis
         .connect()
@@ -110,6 +112,7 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
             "محدودکنندهٔ نرخ پخش در دسترس نیست.",
           );
         }
+        this.redisReady = false;
         this.logger.warn(
           `Auth rate limit: falling back to process-local memory (dev/non-VOD only)`,
         );
@@ -139,6 +142,11 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
 
   private hitMemory(key: string): boolean {
     const now = Date.now();
+    if (this.memory.size > 256) {
+      for (const [storedKey, bucket] of this.memory) {
+        if (bucket.resetAt <= now) this.memory.delete(storedKey);
+      }
+    }
     const existing = this.memory.get(key);
 
     if (!existing || existing.resetAt <= now) {

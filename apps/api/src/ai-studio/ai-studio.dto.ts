@@ -265,3 +265,65 @@ export class TechnicalAuditDto {
   @MaxLength(300)
   baseUrl?: string;
 }
+
+export class AssistantHistoryItemDto {
+  @IsIn(["user", "assistant"])
+  role!: "user" | "assistant";
+
+  @IsString()
+  @MaxLength(2000)
+  content!: string;
+}
+
+export class AssistantTurnDto {
+  @IsString()
+  @MaxLength(240)
+  route!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(180)
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  pageExcerpt?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @IsString({ each: true })
+  @MaxLength(160, { each: true })
+  headings?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  message?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @ValidateNested({ each: true })
+  @Type(() => AssistantHistoryItemDto)
+  history?: AssistantHistoryItemDto[];
+}
+
+export class AssistantActDto {
+  @IsIn(["publish_ready_article"])
+  action!: "publish_ready_article";
+
+  @IsString()
+  @MaxLength(80)
+  jobId!: string;
+
+  @IsString()
+  @MaxLength(128)
+  contentVersionHash!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  route?: string;
+}

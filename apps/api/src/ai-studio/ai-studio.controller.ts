@@ -17,7 +17,11 @@ import {
   AiStudioPlanItemStatus,
 } from "@zharfa/database";
 import { ArticleStudioService } from "./article-studio.service";
+import type { PublicUser } from "../identity/public-user";
+import { AssistantFabService, requireActor } from "./assistant-fab.service";
 import {
+  AssistantActDto,
+  AssistantTurnDto,
   BriefDecisionDto,
   CompetitorEnabledDto,
   CompetitorScanDto,
@@ -47,7 +51,7 @@ import { ReviewStudioService } from "./review-studio.service";
 import { SeoIntelligenceService } from "./seo-intelligence.service";
 
 type AuthedRequest = {
-  user?: { id?: string };
+  user?: PublicUser;
 };
 
 @Controller("admin/ai-studio")
@@ -63,6 +67,7 @@ export class AiStudioController {
     private readonly competitors: CompetitorIntelligenceService,
     private readonly googleIntel: GoogleSearchIntelligenceService,
     private readonly seo: SeoIntelligenceService,
+    private readonly assistant: AssistantFabService,
   ) {}
 
   @Get("status")
@@ -552,5 +557,17 @@ export class AiStudioController {
   @RequireAdminPermissions("ai_studio.audit.read")
   runAudit(@Req() req: AuthedRequest) {
     return this.audit.runPublicAudit(req.user?.id ?? null);
+  }
+
+  @Post("assistant/turn")
+  @RequireAdminPermissions("ai_studio.read")
+  assistantTurn(@Body() body: AssistantTurnDto, @Req() req: AuthedRequest) {
+    return this.assistant.turn(requireActor(req.user), body);
+  }
+
+  @Post("assistant/act")
+  @RequireAdminPermissions("ai_studio.read")
+  assistantAct(@Body() body: AssistantActDto, @Req() req: AuthedRequest) {
+    return this.assistant.act(requireActor(req.user), body);
   }
 }

@@ -1,8 +1,8 @@
 import { TopicEditorForm } from "@/components/forms/topic-editor-form";
 import {
+  DxcEditorPlate,
   DxcErrorState,
   DxcPageHeader,
-  DxcPanel,
 } from "@/components/dxc/page-kit";
 import { fetchAdminTopic } from "@/lib/admin";
 import { loadTopicOptionsForEditors } from "@/lib/admin-topic-options";
@@ -26,8 +26,12 @@ export default async function EditTopicPage({ params }: { params: Params }) {
 
   return (
     <>
-      <DxcPageHeader eyebrow="کاتالوگ" title={topic.name} />
-      <DxcPanel title="ویرایش تاپیک">
+      <DxcPageHeader
+        eyebrow="کاتالوگ"
+        title={topic.name}
+        description="ویرایش مشخصات تاپیک در کاتالوگ."
+      />
+      <DxcEditorPlate title="ویرایش تاپیک">
         <TopicEditorForm
           topicId={id}
           parentOptions={parents}
@@ -41,7 +45,7 @@ export default async function EditTopicPage({ params }: { params: Params }) {
             indexable: topic.indexable,
           }}
         />
-      </DxcPanel>
+      </DxcEditorPlate>
     </>
   );
 }

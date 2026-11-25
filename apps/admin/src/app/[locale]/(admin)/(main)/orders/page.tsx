@@ -9,6 +9,7 @@ import {
   DxcPagination,
   DxcPanel,
   DxcRow,
+  DxcRowActions,
   DxcStatusBadge,
 } from "@/components/dxc/page-kit";
 import { Input } from "@/components/ui/input";
@@ -99,7 +100,18 @@ export default async function OrdersPage({
           <DxcEmptyState title="سفارشی یافت نشد" />
         ) : (
           <>
-            <DxcDataTable headers={["مشتری", "دوره", "مبلغ", "وضعیت", "لایسنس", "درگاه", "تاریخ"]}>
+            <DxcDataTable
+              headers={[
+                "مشتری",
+                "دوره",
+                "مبلغ",
+                "وضعیت",
+                "لایسنس",
+                "درگاه",
+                "تاریخ",
+                "عملیات",
+              ]}
+            >
               {data.items.map((o) => (
                 <DxcRow
                   key={o.id}
@@ -121,6 +133,7 @@ export default async function OrdersPage({
                     providerLabel(o.paymentProvider),
                     formatDateFa(o.createdAt),
                   ]}
+                  actions={<DxcRowActions editHref={`/orders/${o.id}`} />}
                 />
               ))}
             </DxcDataTable>

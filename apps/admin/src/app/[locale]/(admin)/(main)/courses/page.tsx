@@ -5,17 +5,20 @@ import {
   DxcErrorState,
   DxcFilterBar,
   DxcFilterField,
-  DxcLink,
   DxcPageHeader,
   DxcPagination,
   DxcPanel,
   DxcRow,
+  DxcRowActions,
   DxcStatusBadge,
+  filterControlClass,
 } from "@/components/dxc/page-kit";
 import { Input } from "@/components/ui/input";
 import { fetchAdminCourses, formatDateFa } from "@/lib/admin";
+import { courseCoverSrc } from "@/lib/course-cover";
 import { buildListHref, parsePage, parsePageSize } from "@/lib/list-params";
 import { requireAdminPage } from "@/lib/require-admin";
+import { publicWebHref } from "@/lib/site-url";
 import { offerKindLabel, publicationStatusLabel } from "@/lib/status-labels";
 
 export default async function CoursesPage({
@@ -66,8 +69,12 @@ export default async function CoursesPage({
     sortDir,
   });
 
+  const hasActiveFilters = Boolean(
+    sp.q || sp.publicationStatus || sp.offerKind || sp.sortBy || sp.sortDir,
+  );
+
   return (
-  <>
+    <>
       <DxcPageHeader
         eyebrow="آموزش و کاتالوگ"
         title="عملیات دوره‌ها"
@@ -78,8 +85,12 @@ export default async function CoursesPage({
       />
 
       <DxcPanel>
-        <DxcFilterBar>
-          <DxcFilterField label="جستجو">
+        <DxcFilterBar
+          title="فیلتر کاتالوگ"
+          hint="جستجو و پالایش فهرست دوره‌ها"
+          clearHref={hasActiveFilters ? "/courses" : undefined}
+        >
+          <DxcFilterField label="جستجو" className="sm:col-span-2 xl:col-span-1">
             <Input
               type="search"
               name="q"
@@ -91,7 +102,7 @@ export default async function CoursesPage({
             <select
               name="publicationStatus"
               defaultValue={sp.publicationStatus ?? ""}
-              className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm dark:border-gray-800 dark:bg-transparent"
+              className={filterControlClass}
             >
               <option value="">همه</option>
               <option value="DRAFT">پیش‌نویس</option>
@@ -104,7 +115,7 @@ export default async function CoursesPage({
             <select
               name="offerKind"
               defaultValue={sp.offerKind ?? ""}
-              className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm dark:border-gray-800 dark:bg-transparent"
+              className={filterControlClass}
             >
               <option value="">همه</option>
               <option value="PAID">پولی</option>
@@ -117,7 +128,7 @@ export default async function CoursesPage({
             <select
               name="sortBy"
               defaultValue={sortBy}
-              className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm dark:border-gray-800 dark:bg-transparent"
+              className={filterControlClass}
             >
               <option value="updatedAt">به‌روزرسانی</option>
               <option value="title">عنوان</option>
@@ -130,7 +141,7 @@ export default async function CoursesPage({
             <select
               name="sortDir"
               defaultValue={sortDir}
-              className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm dark:border-gray-800 dark:bg-transparent"
+              className={filterControlClass}
             >
               <option value="desc">نزولی</option>
               <option value="asc">صعودی</option>
@@ -157,6 +168,7 @@ export default async function CoursesPage({
                 "قیمت",
                 "سفارش",
                 "به‌روزرسانی",
+                "عملیات",
               ]}
             >
               {data.items.map((c) => (
@@ -164,10 +176,11 @@ export default async function CoursesPage({
                   key={c.id}
                   href={`/courses/${c.id}`}
                   cells={[
-                    <LinkBlock
+                    <CourseTitleCell
                       key="t"
                       title={c.title}
-                      sub={c.slug}
+                      slug={c.slug}
+                      coverSrc={courseCoverSrc(c.coverAsset, c.slug)}
                     />,
                     <DxcStatusBadge
                       key="pub"
@@ -179,6 +192,12 @@ export default async function CoursesPage({
                     c.orderCount.toLocaleString("fa-IR"),
                     formatDateFa(c.updatedAt),
                   ]}
+                  actions={
+                    <DxcRowActions
+                      editHref={`/courses/${c.id}`}
+                      previewHref={publicWebHref(`/courses/${c.slug}`)}
+                    />
+                  }
                 />
               ))}
             </DxcDataTable>
@@ -195,13 +214,39 @@ export default async function CoursesPage({
   );
 }
 
-function LinkBlock({ title, sub }: { title: string; sub: string }) {
+function CourseTitleCell({
+  title,
+  slug,
+  coverSrc,
+}: {
+  title: string;
+  slug: string;
+  coverSrc: string;
+}) {
   return (
-    <div>
-      <p className="font-medium text-gray-800 dark:text-white/90">{title}</p>
-      <p className="text-theme-xs text-gray-500 dark:text-gray-400" dir="ltr">
-        {sub}
-      </p>
+    <div className="flex items-center gap-3">
+      <span className="relative size-11 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-50 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={coverSrc}
+          alt=""
+          width={44}
+          height={44}
+          className="size-full object-cover"
+          loading="lazy"
+        />
+      </span>
+      <div className="min-w-0">
+        <p className="truncate font-medium text-gray-800 dark:text-white/90">
+          {title}
+        </p>
+        <p
+          className="truncate text-theme-xs text-gray-500 dark:text-gray-400"
+          dir="ltr"
+        >
+          {slug}
+        </p>
+      </div>
     </div>
   );
 }
