@@ -1,22 +1,26 @@
 # Wave 21 — Visual QA
 
-Tip: `b4d96612828206c62ff453cff8d2dbbb1ffb5cdf` · 2026-11-25 04:01 UTC
+Runtime: `http://localhost:3100` · OWNER session · Light theme sampled 2026-11-25
 
-## Status
+## Captured (authenticated)
 
-In progress.
+| Viewport (approx) | Route | File |
+|-------------------|-------|------|
+| ~1280 desktop | `/` dashboard | `screenshots/dashboard-light.png` |
+| ~1280 desktop | `/orders` | `screenshots/orders-light.png` |
+| ~1280 desktop | `/settings` (payments) | `screenshots/settings-payments-light.png` |
+| ~1280 desktop | `/ai-studio/settings` | `screenshots/ai-studio-settings-light.png` |
 
-## Checklist
+## Observations
 
-| Viewport | Light | Dark | Notes |
-|----------|-------|------|-------|
-| 1440×900 | pending | pending | |
-| 1280×800 | pending | pending | |
-| 768×1024 | pending | pending | |
-| 390×844 | pending | pending | RTL drawer from right |
+- RTL Persian shell; brand DXCode Control present
+- Financial amounts use Toman presentation (`میلیون تومان`)
+- Orders table: status chips, gateway labels, Persian dates
+- Settings: category nav + editable DB fields; env secrets read-only/masked
+- AI Studio settings: no secret echo; clear/test/save actions present
+- Mobile drawer control present (`باز و بسته کردن منو`)
 
-## Shell
+## Not yet captured
 
-- DXCode mark/wordmark (not TailAdmin demo)
-- Real OWNER display name
-- Ops badge widget from `/admin/nav-badges`
+- Dark theme systematic pass
+- 1440×900 / 768×1024 / 390×844 formal matrix for all 75 routes

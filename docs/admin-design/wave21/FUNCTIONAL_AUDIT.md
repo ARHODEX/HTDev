@@ -14,6 +14,10 @@ Each `apps/admin` page was inspected for:
 
 ## Wave 21 changes so far
 
+### System Settings
+
+- `/settings` — **FUNCTIONAL** full SystemSettingsCenter (categories, search, secret modes, SMS test, audit). Secrets masked; env-owned keys read-only.
+
 ### AI Studio (was PLACEHOLDER JSON dumps)
 
 Ported operational panels from `apps/web` into TailAdmin admin with local UI shim:

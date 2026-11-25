@@ -893,6 +893,8 @@ export class SystemConfigService {
         value: JSON.stringify(payload),
         updatedAt: ctx.gateways[0]?.updatedAt.toISOString() ?? null,
         deepLink: "/admin/payments",
+        // Flags are edited via the payments hub — PATCH /admin/settings rejects this domain.
+        editable: false,
       };
     }
 
