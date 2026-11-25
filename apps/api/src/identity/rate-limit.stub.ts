@@ -34,8 +34,18 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
   );
   private redis: Redis | null = null;
   private redisReady = false;
+  private readonly maxMemoryBuckets = 10000;
 
   constructor(private readonly reflector: Reflector) {
+    if (
+      !Number.isSafeInteger(this.limit) ||
+      this.limit <= 0 ||
+      !Number.isSafeInteger(this.windowMs) ||
+      this.windowMs <= 0
+    ) {
+      throw new Error("Invalid rate limit configuration");
+    }
+
     const url = process.env.REDIS_URL?.trim();
     if (!url) {
       this.logger.log("Auth rate limit: in-memory (REDIS_URL unset)");
@@ -47,8 +57,28 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
         enableOfflineQueue: false,
         enableReadyCheck: true,
         lazyConnect: true,
-        retryStrategy: (times) => (times > 2 ? null : Math.min(times * 200, 1000)),
+        retryStrategy: (times) => Math.min(times * 200, 5000),
       });
+      this.redis.on("ready", () => {
+        this.redisReady = true;
+      });
+
+      this.redis.on("close", () => {
+        this.redisReady = false;
+      });
+
+      this.redis.on("reconnecting", () => {
+        this.redisReady = false;
+      });
+
+      this.redis.on("end", () => {
+        this.redisReady = false;
+      });
+
+      this.redis.on("error", () => {
+        this.redisReady = this.redis?.status === "ready";
+      });
+
       void this.redis
         .connect()
         .then(() => {
@@ -94,33 +124,43 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
       "unknown";
     const key = `zharfa:rl:${bucketName}:${ip}`;
 
-    const isVodBucket = bucketName.startsWith("vod_");
+    const requiresSharedLimiter =
+      bucketName.startsWith("vod_") ||
+      bucketName === "otp_request" ||
+      bucketName === "otp_verify";
     const production = process.env.NODE_ENV === "production";
 
     if (this.redis && this.redisReady) {
       try {
         return await this.hitRedis(key);
       } catch (err) {
+        if (
+          err instanceof HttpException &&
+          err.getStatus() === HttpStatus.TOO_MANY_REQUESTS
+        ) {
+          throw err;
+        }
+
         this.logger.warn(
           `Auth rate limit Redis error (${
             err instanceof Error ? err.message : "error"
           })`,
         );
         // VOD buckets in production: fail closed — no silent in-memory multi-instance claim.
-        if (production && isVodBucket) {
+        if (production && requiresSharedLimiter) {
           throw new ServiceUnavailableException(
-            "محدودکنندهٔ نرخ پخش در دسترس نیست.",
+            "محدودکنندهٔ نرخ درخواست در دسترس نیست.",
           );
         }
-        this.redisReady = false;
+        this.redisReady = this.redis?.status === "ready";
         this.logger.warn(
           `Auth rate limit: falling back to process-local memory (dev/non-VOD only)`,
         );
       }
-    } else if (production && isVodBucket) {
+    } else if (production && requiresSharedLimiter) {
       // No shared Redis → refuse rather than pretend multi-instance safety.
       throw new ServiceUnavailableException(
-        "محدودکنندهٔ نرخ پخش (Redis) پیکربندی نشده است.",
+        "محدودکنندهٔ نرخ درخواست (Redis) در دسترس نیست.",
       );
     }
 
@@ -130,10 +170,20 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
 
   private async hitRedis(key: string): Promise<boolean> {
     const redis = this.redis!;
-    const count = await redis.incr(key);
-    if (count === 1) {
-      await redis.pexpire(key, this.windowMs);
-    }
+    const count = Number(
+      await redis.eval(
+        `
+        local count = redis.call('INCR', KEYS[1])
+        if count == 1 or redis.call('PTTL', KEYS[1]) == -1 then
+          redis.call('PEXPIRE', KEYS[1], ARGV[1])
+        end
+        return count
+        `,
+        1,
+        key,
+        String(this.windowMs),
+      ),
+    );
     if (count > this.limit) {
       throwTooMany();
     }
@@ -150,6 +200,12 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
     const existing = this.memory.get(key);
 
     if (!existing || existing.resetAt <= now) {
+      if (!existing && this.memory.size >= this.maxMemoryBuckets) {
+        throw new ServiceUnavailableException(
+          "Rate limiter capacity exceeded",
+        );
+      }
+
       this.memory.set(key, { count: 1, resetAt: now + this.windowMs });
       return true;
     }
