@@ -1,8 +1,11 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
+import { useAdminShell } from "@/layout/app-layout/admin-shell-context";
+import { badgeCount } from "@/lib/nav-badges";
 import { cn } from "@/utils";
 import { useTranslations } from "next-intl";
+import NavCountBadge from "./nav-count-badge";
 import { SubItem } from "./types";
 
 interface SidebarSubmenuItemProps {
@@ -15,12 +18,20 @@ export default function SidebarSubmenuItem({
   isActive,
 }: SidebarSubmenuItemProps) {
   const t = useTranslations("sidebar");
+  const { badges } = useAdminShell();
+  const count = badgeCount(badges, subItem.path);
+  const label = t(`items.${subItem.key}`);
+  const ariaLabel =
+    count > 0
+      ? `${label}، ${count.toLocaleString("fa-IR")} مورد نیازمند توجه`
+      : label;
 
   return (
     <li>
       <Link
         href={subItem.path}
         target={subItem.target}
+        aria-label={ariaLabel}
         className={cn(
           "group menu-dropdown-item",
           isActive
@@ -28,12 +39,13 @@ export default function SidebarSubmenuItem({
             : "menu-dropdown-item-inactive",
         )}
       >
-        {t(`items.${subItem.key}`)}
-        <span className="ms-auto flex items-center gap-1">
+        <span className="min-w-0 truncate">{label}</span>
+        <span className="ms-auto flex shrink-0 items-center gap-1">
+          <NavCountBadge count={count} active={isActive} />
           {subItem.new && (
             <span
               className={cn(
-                "ms-auto menu-dropdown-badge",
+                "menu-dropdown-badge",
                 isActive
                   ? "menu-dropdown-badge-active"
                   : "menu-dropdown-badge-inactive",
@@ -45,7 +57,7 @@ export default function SidebarSubmenuItem({
           {subItem.pro && (
             <span
               className={cn(
-                "ms-auto menu-dropdown-badge-pro",
+                "menu-dropdown-badge-pro",
                 isActive
                   ? "menu-dropdown-badge-pro-active"
                   : "menu-dropdown-badge-pro-inactive",

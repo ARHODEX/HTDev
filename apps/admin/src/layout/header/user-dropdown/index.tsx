@@ -7,9 +7,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { ChevronDownIcon, GearIcon, LogOutIcon, UserCircleIcon } from "@/icons";
 import { useAdminShell } from "@/layout/app-layout/admin-shell-context";
+import { publicWebHref } from "@/lib/site-url";
 import { cn } from "@/utils";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
@@ -22,7 +23,6 @@ function avatarChars(name: string) {
 export default function UserDropdown() {
   const t = useTranslations("userDropdown");
   const { user } = useAdminShell();
-  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -33,8 +33,8 @@ export default function UserDropdown() {
   const handleLogout = () => {
     startTransition(async () => {
       await fetch("/api/auth/logout", { method: "POST" });
-      router.replace("/signin");
-      router.refresh();
+      // Leave basePath `/admin` → storefront login on :3000
+      window.location.assign("/login");
     });
   };
 
@@ -83,6 +83,26 @@ export default function UserDropdown() {
         <DropdownMenuItem render={<Link href="/settings" />}>
           <GearIcon className="size-6" />
           {t("accountSettings")}
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          render={
+            <a
+              href={publicWebHref("/dashboard") ?? "#"}
+              target="_blank"
+              rel="noreferrer"
+            />
+          }
+        >
+          حساب دانشجو
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          render={
+            <a href={publicWebHref("/") ?? "#"} target="_blank" rel="noreferrer" />
+          }
+        >
+          مشاهدهٔ سایت
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />

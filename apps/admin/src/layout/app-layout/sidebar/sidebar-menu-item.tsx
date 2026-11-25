@@ -8,8 +8,11 @@ import {
 import { SidebarMenuItem as UiSidebarMenuItem } from "@/components/ui/sidebar";
 import { Link } from "@/i18n/navigation";
 import { ChevronDownIcon } from "@/icons";
+import { useAdminShell } from "@/layout/app-layout/admin-shell-context";
+import { badgeCount, sumBadgeCounts } from "@/lib/nav-badges";
 import { cn } from "@/utils";
 import { useTranslations } from "next-intl";
+import NavCountBadge from "./nav-count-badge";
 import SidebarSubmenuItem from "./sidebar-submenu-item";
 import { NavItem } from "./types";
 
@@ -29,6 +32,7 @@ export default function SidebarMenuItem({
   onToggle,
 }: SidebarMenuItemProps) {
   const t = useTranslations("sidebar");
+  const { badges } = useAdminShell();
 
   const hasSubItems = Boolean(nav.subItems?.length);
   const hasActiveChild = Boolean(
@@ -42,28 +46,51 @@ export default function SidebarMenuItem({
   const isItemActive = hasSubItems ? isOpen || hasActiveChild : isDirectActive;
   const isPanelOpen = showContent && isOpen;
 
+  const attentionCount = hasSubItems
+    ? sumBadgeCounts(
+        badges,
+        (nav.subItems ?? []).map((sub) => sub.path),
+      )
+    : nav.path
+      ? badgeCount(badges, nav.path)
+      : 0;
+
+  const title = t(`items.${nav.key}`);
+  const ariaLabel =
+    attentionCount > 0
+      ? `${title}، ${attentionCount.toLocaleString("fa-IR")} مورد نیازمند توجه`
+      : title;
+
   return (
     <UiSidebarMenuItem>
       {hasSubItems ? (
         <Collapsible open={isPanelOpen} onOpenChange={onToggle}>
           <CollapsibleTrigger
+            aria-label={ariaLabel}
             className={cn(
-              "group menu-item cursor-pointer",
+              "group menu-item relative cursor-pointer",
               isItemActive ? "menu-item-active" : "menu-item-inactive",
               !showContent ? "lg:justify-center" : "lg:justify-start",
             )}
           >
             <span
               className={cn(
+                "relative",
                 isItemActive
                   ? "menu-item-icon-active"
                   : "menu-item-icon-inactive",
               )}
             >
               {nav.icon}
+              {!showContent && attentionCount > 0 ? (
+                <span
+                  className="menu-nav-count-dot absolute -top-0.5 -start-0.5"
+                  aria-hidden
+                />
+              ) : null}
             </span>
             {showContent && (
-              <span className="menu-item-text">{t(`items.${nav.key}`)}</span>
+              <span className="menu-item-text min-w-0 truncate">{title}</span>
             )}
             {nav.new && showContent && (
               <span
@@ -78,12 +105,15 @@ export default function SidebarMenuItem({
               </span>
             )}
             {showContent && (
-              <ChevronDownIcon
-                className={cn(
-                  "ms-auto h-5 w-5 transition-transform duration-200",
-                  isOpen ? "rotate-180 text-brand-500" : "",
-                )}
-              />
+              <span className="ms-auto flex shrink-0 items-center gap-1">
+                <NavCountBadge count={attentionCount} active={isItemActive} />
+                <ChevronDownIcon
+                  className={cn(
+                    "h-5 w-5 transition-transform duration-200",
+                    isOpen ? "rotate-180 text-brand-500" : "",
+                  )}
+                />
+              </span>
             )}
           </CollapsibleTrigger>
           <CollapsibleContent>
@@ -107,23 +137,38 @@ export default function SidebarMenuItem({
           <Link
             href={nav.path}
             target={nav.target}
+            aria-label={ariaLabel}
             className={cn(
-              "group menu-item",
+              "group menu-item relative",
               isItemActive ? "menu-item-active" : "menu-item-inactive",
               !showContent ? "lg:justify-center" : "lg:justify-start",
             )}
           >
             <span
               className={cn(
+                "relative",
                 isItemActive
                   ? "menu-item-icon-active"
                   : "menu-item-icon-inactive",
               )}
             >
               {nav.icon}
+              {!showContent && attentionCount > 0 ? (
+                <span
+                  className="menu-nav-count-dot absolute -top-0.5 -start-0.5"
+                  aria-hidden
+                />
+              ) : null}
             </span>
             {showContent && (
-              <span className="menu-item-text">{t(`items.${nav.key}`)}</span>
+              <span className="menu-item-text min-w-0 truncate">{title}</span>
+            )}
+            {showContent && (
+              <NavCountBadge
+                count={attentionCount}
+                active={isItemActive}
+                className="ms-auto"
+              />
             )}
           </Link>
         )
