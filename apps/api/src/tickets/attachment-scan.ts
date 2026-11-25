@@ -9,7 +9,11 @@ export function assertAttachmentContentSafe(
   bytes: Buffer,
 ): void {
   const type = contentType.trim().toLowerCase().split(";")[0]!;
-  const sample = bytes.subarray(0, Math.min(bytes.length, 64 * 1024));
+  if (bytes.length > 5 * 1024 * 1024) {
+    throw new BadRequestException("حجم پیوست بیش از حد مجاز است.");
+  }
+
+  const sample = bytes;
 
   // Universal: EICAR test string (standard AV probe)
   const ascii = sample.toString("latin1");
@@ -46,7 +50,6 @@ function looksLikeActiveHtml(bytes: Buffer): boolean {
   const text = bytes
     .toString("utf8")
     .replace(/\0/g, "")
-    .slice(0, 32 * 1024)
     .toLowerCase();
   return (
     /<\s*script\b/.test(text) ||

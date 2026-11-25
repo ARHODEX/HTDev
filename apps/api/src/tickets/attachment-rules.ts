@@ -34,7 +34,11 @@ export function assertAllowedAttachment(input: {
       "نوع فایل مجاز نیست. فقط تصویر، PDF یا متن ساده.",
     );
   }
-  if (input.sizeBytes <= 0 || input.sizeBytes > TICKET_ATTACHMENT_MAX_BYTES) {
+  if (
+    !Number.isSafeInteger(input.sizeBytes) ||
+    input.sizeBytes <= 0 ||
+    input.sizeBytes > TICKET_ATTACHMENT_MAX_BYTES
+  ) {
     throw new BadRequestException(
       `حجم فایل باید بین ۱ بایت و ${TICKET_ATTACHMENT_MAX_BYTES} بایت باشد.`,
     );
@@ -85,15 +89,42 @@ export function sha256Hex(buf: Buffer): string {
 }
 
 export function decodeBase64Payload(dataBase64: string): Buffer {
-  const cleaned = dataBase64.replace(/^data:[^;]+;base64,/, "").trim();
-  if (!cleaned || cleaned.length > TICKET_ATTACHMENT_MAX_BYTES * 2) {
+  if (typeof dataBase64 !== "string") {
     throw new BadRequestException("محتوای پیوست نامعتبر است.");
   }
-  try {
-    return Buffer.from(cleaned, "base64");
-  } catch {
-    throw new BadRequestException("رمزگشایی پیوست ناموفق بود.");
+
+  const cleaned = dataBase64
+    .replace(/^data:[^;]+;base64,/, "")
+    .trim();
+
+  const maxEncodedLength =
+    Math.ceil(TICKET_ATTACHMENT_MAX_BYTES / 3) * 4;
+
+  if (
+    !cleaned ||
+    cleaned.length > maxEncodedLength ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(cleaned) ||
+    cleaned.length % 4 === 1 ||
+    (cleaned.includes("=") && cleaned.length % 4 !== 0)
+  ) {
+    throw new BadRequestException("محتوای پیوست نامعتبر است.");
   }
+
+  const bytes = Buffer.from(cleaned, "base64");
+
+  const canonical = bytes
+    .toString("base64")
+    .replace(/=+$/, "");
+
+  if (
+    bytes.length === 0 ||
+    bytes.length > TICKET_ATTACHMENT_MAX_BYTES ||
+    canonical !== cleaned.replace(/=+$/, "")
+  ) {
+    throw new BadRequestException("محتوای پیوست نامعتبر است.");
+  }
+
+  return bytes;
 }
 
 /**
@@ -120,10 +151,12 @@ function matchesMagic(contentType: string, bytes: Buffer): boolean {
     case "image/png":
       return (
         bytes.length >= 8 &&
-        bytes[0] === 0x89 &&
-        bytes[1] === 0x50 &&
-        bytes[2] === 0x4e &&
-        bytes[3] === 0x47
+        bytes.subarray(0, 8).equals(
+          Buffer.from([
+            0x89, 0x50, 0x4e, 0x47,
+            0x0d, 0x0a, 0x1a, 0x0a,
+          ]),
+        )
       );
     case "image/jpeg":
       return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -160,6 +193,14 @@ function matchesMagic(contentType: string, bytes: Buffer): boolean {
       );
     case "text/plain":
       if (bytes.includes(0x00)) return false;
+      try {
+        new TextDecoder("utf-8", {
+          fatal: true,
+        }).decode(bytes);
+      } catch {
+        return false;
+      }
+
       // Reject common executable headers disguised as text.
       if (bytes[0] === 0x4d && bytes[1] === 0x5a) return false; // PE/MZ
       if (bytes[0] === 0x7f && bytes[1] === 0x45 && bytes[2] === 0x4c && bytes[3] === 0x46)
