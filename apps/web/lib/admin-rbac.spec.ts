@@ -36,22 +36,37 @@ describe("page policy", () => {
     expect(allowedOrderTransitions(statuses, ["orders.refund"], false)).toEqual(["REFUNDED"]);
     expect(allowedOrderTransitions(statuses, [], true)).toEqual(statuses);
   });
-  it("guards every admin page independently of cached layouts", () => {
-    let count = 0;
+  it("web /admin mounts TailAdmin same-origin (no :3100 redirect, no Disinab shell)", () => {
+    const page = readFileSync(
+      join(process.cwd(), "app/admin/[[...slug]]/page.tsx"),
+      "utf8",
+    );
+    const middleware = readFileSync(
+      join(process.cwd(), "middleware.ts"),
+      "utf8",
+    );
+    const nextConfig = readFileSync(
+      join(process.cwd(), "next.config.ts"),
+      "utf8",
+    );
+    expect(page).toMatch(/در دسترس نیست/);
+    expect(page).not.toMatch(/AdminShell|shell--admin|disinab-admin/);
+    expect(page).not.toMatch(/adminAppAbsoluteUrl|redirect\(/);
+    expect(middleware).toMatch(/internal-missing/);
+    expect(middleware).not.toMatch(/new URL\("\/unavailable"/);
+    expect(middleware).not.toMatch(/adminAppAbsoluteUrl/);
+    expect(nextConfig).toMatch(/ADMIN_INTERNAL_URL|localhost:3100/);
+    expect(nextConfig).toMatch(/source: "\/admin/);
+    let nestedPages = 0;
     function check(directory: string) {
       for (const entry of readdirSync(directory, { withFileTypes: true })) {
         const file = join(directory, entry.name);
         if (entry.isDirectory()) check(file);
-        else if (entry.name === "page.tsx") {
-          const source = readFileSync(file, "utf8");
-          expect(source, file).toMatch(/await requireAdminPage\("\/admin[^"]*"\)/);
-          expect(source, file).not.toMatch(/^"use client"/);
-          count++;
-        }
+        else if (entry.name === "page.tsx") nestedPages++;
       }
     }
     check(join(process.cwd(), "app/admin"));
-    expect(count).toBeGreaterThanOrEqual(54);
+    expect(nestedPages).toBe(1);
   });
 });
 

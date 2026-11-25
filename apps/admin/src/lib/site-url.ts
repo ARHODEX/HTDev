@@ -26,5 +26,5 @@ export function siteUrl(): string {
     const raw = explicit.startsWith("http") ? explicit : `https://${explicit}`;
     return raw.replace(/\/$/, "");
   }
-  return "http://localhost:3100";
+  return "http://localhost:3000";
 }

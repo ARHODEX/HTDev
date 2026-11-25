@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { fetchCurrentUser, type PublicUser } from "./session";
 import {
@@ -18,8 +18,8 @@ export function toAdminPermissionPath(appPath: string): string {
 
 export async function requireOwner(): Promise<PublicUser> {
   const user = await fetchCurrentUser();
-  if (!user) redirect("/signin");
-  if (user.role !== "OWNER") notFound();
+  // Same-origin /admin: unauthenticated / non-OWNER → «در دسترس نیست» (notFound).
+  if (!user || user.role !== "OWNER") notFound();
   return user;
 }
 
@@ -28,15 +28,11 @@ export type AdminPrincipal = {
   authz: AdminPermissionsPayload | null;
 };
 
-export async function requireAdmin(returnTo?: string): Promise<AdminPrincipal> {
+export async function requireAdmin(_returnTo?: string): Promise<AdminPrincipal> {
   const user = await fetchCurrentUser();
-  if (!user) {
-    const next =
-      returnTo && returnTo !== "/"
-        ? `?next=${encodeURIComponent(returnTo)}`
-        : "";
-    redirect(`/signin${next}`);
-  }
+  // Do not redirect to /signin — storefront `/login` + middleware gate
+  // already enforce access; missing session shows «در دسترس نیست».
+  if (!user) notFound();
 
   if (!isAdminRbacV1Enabled()) {
     if (user.role !== "OWNER") notFound();

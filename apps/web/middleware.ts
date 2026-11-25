@@ -1,22 +1,14 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { isAdminUiMountPath } from "./lib/admin-app-url";
 import {
-  OWNER_MARKER_COOKIE,
-  createOwnerMarker,
-  verifyOwnerMarker,
-} from "./lib/owner-marker";
+  fetchAdminPermissions,
+  isAdminRbacV1Enabled,
+} from "./lib/admin-rbac";
+import { OWNER_MARKER_COOKIE } from "./lib/owner-marker";
 import { applySecurityHeaders } from "./lib/security-headers";
 
 const SESSION_COOKIE_NAME = "zharfa_session";
-
-function isHiddenAdmin(pathname: string) {
-  return (
-    pathname === "/admin" ||
-    pathname.startsWith("/admin/") ||
-    pathname === "/dashboard/admin" ||
-    pathname.startsWith("/dashboard/admin/")
-  );
-}
 
 async function fetchMeRole(token: string): Promise<string | null> {
   const api =
@@ -39,42 +31,18 @@ async function fetchMeRole(token: string): Promise<string | null> {
   }
 }
 
-async function isOwner(token: string) {
-  return (await fetchMeRole(token)) === "OWNER";
-}
-
-function isAdminRbacV1Enabled() {
-  return (
-    process.env.ADMIN_RBAC_V1 === "true" || process.env.ADMIN_RBAC_V1 === "1"
-  );
-}
-
-/** When RBAC is on, STAFF with active membership may enter /admin (Nest still enforces perms). */
-async function isAdminPrincipal(token: string): Promise<boolean> {
-  if (await isOwner(token)) return true;
-  if (!isAdminRbacV1Enabled()) return false;
-  const api =
-    process.env.API_INTERNAL_URL ??
-    process.env.NEXT_PUBLIC_API_URL ??
-    "http://127.0.0.1:4000";
-  try {
-    const res = await fetch(`${api}/admin/me/permissions`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "x-session-token": token,
-      },
-      cache: "no-store",
-    });
-    if (!res.ok) return false;
-    const data = (await res.json()) as { isOwner?: boolean; isStaff?: boolean };
-    return Boolean(data.isOwner || data.isStaff);
-  } catch {
-    return false;
-  }
-}
-
 async function isInstructorRole(token: string) {
   return (await fetchMeRole(token)) === "INSTRUCTOR";
+}
+
+/** OWNER, or STAFF when ADMIN_RBAC_V1 is on — matches layout requireAdmin. */
+async function canOpenAdminUi(token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  const role = await fetchMeRole(token);
+  if (role === "OWNER") return true;
+  if (!isAdminRbacV1Enabled()) return false;
+  const authz = await fetchAdminPermissions(token);
+  return Boolean(authz && (authz.isOwner || authz.isStaff));
 }
 
 const SUSPICIOUS_PATH =
@@ -124,8 +92,48 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isDev = process.env.NODE_ENV !== "production";
   const enableHsts = process.env.ENABLE_HSTS === "true";
-  const hiddenAdmin = isHiddenAdmin(pathname);
   reportSuspiciousProbe(request, pathname);
+
+  // TailAdmin is same-origin at /admin (rewritten to @zharfa/admin).
+  // Non-admin → plain 404 (no access/admin copy) — never bounce to :3100.
+  if (isAdminUiMountPath(pathname)) {
+    if (
+      pathname === "/dashboard/admin" ||
+      pathname.startsWith("/dashboard/admin/")
+    ) {
+      const target = new URL(
+        pathname === "/dashboard/admin"
+          ? "/admin"
+          : `/admin${pathname.slice("/dashboard/admin".length)}`,
+        request.url,
+      );
+      target.search = request.nextUrl.search;
+      const redirect = NextResponse.redirect(target);
+      applySecurityHeaders(redirect.headers, { pathname, isDev, enableHsts });
+      return redirect;
+    }
+
+    // Static / HMR under basePath — do not hit Nest on every asset.
+    const adminAsset =
+      pathname.startsWith("/admin/_next") ||
+      pathname.startsWith("/admin/favicon") ||
+      /\.(?:js|css|map|woff2?|ttf|png|jpe?g|gif|svg|ico|webp)$/i.test(pathname);
+    if (!adminAsset) {
+      const allowed = await canOpenAdminUi(token);
+      if (!allowed) {
+        // Same as /internal-missing → notFound() → public Disinab 404.
+        const rewrite = NextResponse.rewrite(
+          new URL("/internal-missing", request.url),
+        );
+        applySecurityHeaders(rewrite.headers, { pathname, isDev, enableHsts });
+        return rewrite;
+      }
+    }
+
+    const response = NextResponse.next();
+    applySecurityHeaders(response.headers, { pathname, isDev, enableHsts });
+    return response;
+  }
 
   // Design-system is a local playground — hide in production.
   if (
@@ -137,40 +145,9 @@ export async function middleware(request: NextRequest) {
     return rewrite;
   }
 
-  let owner = false;
-  let adminOk = false;
-  let mintOwnerMarker: string | null = null;
-  if (hiddenAdmin && token) {
-    const existing = request.cookies.get(OWNER_MARKER_COOKIE)?.value;
-    if (await verifyOwnerMarker(token, existing)) {
-      owner = true;
-      adminOk = true;
-    } else {
-      adminOk = await isAdminPrincipal(token);
-      owner = adminOk && (await isOwner(token));
-      if (owner) {
-        mintOwnerMarker = await createOwnerMarker(token);
-      }
-    }
-  }
-
-  if (hiddenAdmin && !adminOk) {
-    if (process.env.MAINTENANCE_MODE === "true") {
-      const redirect = NextResponse.redirect(new URL("/maintenance", request.url));
-      applySecurityHeaders(redirect.headers, { pathname, isDev, enableHsts });
-      clearOwnerMarker(redirect);
-      return redirect;
-    }
-    const rewrite = NextResponse.rewrite(new URL("/internal-missing", request.url));
-    applySecurityHeaders(rewrite.headers, { pathname, isDev, enableHsts });
-    clearOwnerMarker(rewrite);
-    return rewrite;
-  }
-
   if (
     process.env.MAINTENANCE_MODE === "true" &&
     pathname !== "/maintenance" &&
-    !(hiddenAdmin && adminOk) &&
     !pathname.startsWith("/api/") &&
     pathname !== "/login"
   ) {
@@ -183,7 +160,6 @@ export async function middleware(request: NextRequest) {
     pathname === "/instructor" || pathname.startsWith("/instructor/");
 
   if (
-    !hiddenAdmin &&
     (pathname.startsWith("/dashboard") ||
       pathname.startsWith("/payments") ||
       pathname.includes("/purchase") ||
@@ -208,10 +184,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (
-    token &&
-    (pathname === "/login" || pathname === "/register")
-  ) {
+  if (token && (pathname === "/login" || pathname === "/register")) {
     const redirect = NextResponse.redirect(new URL("/dashboard", request.url));
     applySecurityHeaders(redirect.headers, { pathname, isDev, enableHsts });
     return redirect;
@@ -225,17 +198,7 @@ export async function middleware(request: NextRequest) {
   });
   applySecurityHeaders(response.headers, { pathname, isDev, enableHsts });
 
-  if (mintOwnerMarker) {
-    response.cookies.set(OWNER_MARKER_COOKIE, mintOwnerMarker, {
-      httpOnly: true,
-      secure:
-        process.env.NODE_ENV === "production" &&
-        process.env.ALLOW_INSECURE_HTTP !== "true",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 12,
-    });
-  } else if (!token) {
+  if (!token) {
     clearOwnerMarker(response);
   }
 

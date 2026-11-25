@@ -1358,16 +1358,47 @@ export type AdminTrafficActivityRow = {
   sessionId: string;
 };
 
-export async function fetchAdminTraffic(range?: {
+export type AdminPathInsights = {
+  path: string;
+  range: { from: string; to: string };
+  summary: {
+    pageViews: number;
+    sessions: number;
+    uniqueVisitorsApprox: number;
+  };
+  series: Array<{ date: string; value: number }>;
+  channelBreakdown: Array<{ channel: string; label: string; views: number }>;
+  sourceBreakdown: Array<{ source: string; views: number }>;
+  referrerHosts: Array<{ host: string; views: number }>;
+};
+
+export async function fetchAdminPathInsights(input: {
+  path: string;
   from?: string;
   to?: string;
 }) {
   const sp = new URLSearchParams();
+  sp.set("path", input.path);
+  if (input.from) sp.set("from", input.from);
+  if (input.to) sp.set("to", input.to);
+  return adminFetch<AdminPathInsights>(
+    `/admin/analytics/path?${sp.toString()}`,
+  );
+}
+
+export async function fetchAdminTraffic(range?: {
+  from?: string;
+  to?: string;
+  channel?: string;
+}) {
+  const sp = new URLSearchParams();
   if (range?.from) sp.set("from", range.from);
   if (range?.to) sp.set("to", range.to);
+  if (range?.channel) sp.set("channel", range.channel);
   const qs = sp.toString();
   return adminFetch<{
     range: { from: string; to: string };
+    filter?: { channel: string | null };
     summary: {
       pageViews: number;
       sessions: number;
@@ -1376,6 +1407,18 @@ export async function fetchAdminTraffic(range?: {
     topPages: Array<{ path: string | null; views: number }>;
     deviceBreakdown?: Array<{ device: string; sessions: number }>;
     sourceBreakdown?: Array<{ source: string; sessions: number }>;
+    channelBreakdown?: Array<{
+      channel: string;
+      label: string;
+      sessions: number;
+    }>;
+    campaignBreakdown?: Array<{
+      campaign: string;
+      source: string;
+      medium: string;
+      sessions: number;
+    }>;
+    referrerHosts?: Array<{ host: string; sessions: number }>;
     activity: AdminTrafficActivityRow[];
     limitations: string[];
   }>(`/admin/analytics/traffic${qs ? `?${qs}` : ""}`);

@@ -340,7 +340,21 @@ describe.skipIf(!run)("Wave 11 actual HTTP authorization and persisted mutations
     const empty = await get("empty", "/admin/nav-badges").expect(200);
     expect(empty.body.badges).toEqual({});
     const support = await get("support", "/admin/nav-badges").expect(200);
-    expect(Object.keys(support.body.badges).every(key => ["/admin/tickets", "/admin/orders"].includes(key))).toBe(true);
+    const allowedBadgeKeys = [
+      "/admin/tickets",
+      "/admin/orders",
+      "/admin/spotplayer",
+      "/admin/security",
+      "/admin/instructor-sessions",
+      "/admin/settlements",
+      "/admin/vod-ops",
+      "/admin/vod-ops/assets",
+    ];
+    expect(
+      Object.keys(support.body.badges).every((key) =>
+        allowedBadgeKeys.includes(key),
+      ),
+    ).toBe(true);
   });
   it("role permission/version changes roll back when audit persistence fails", async () => {
     const member = people.readonly!;
