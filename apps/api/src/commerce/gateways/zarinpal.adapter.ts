@@ -1,3 +1,9 @@
+import {
+  readPaymentResponse,
+  PAYMENT_TIMEOUT_MS,
+  isValidGatewayIdentifier,
+} from "./payment-response";
+
 import { Injectable, Logger } from "@nestjs/common";
 import { PaymentProvider } from "@zharfa/database";
 import type {
@@ -90,16 +96,25 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
     try {
       const res = await fetch(url, {
         method: "POST",
+        redirect: "error",
+        cache: "no-store",
+        signal: AbortSignal.timeout(
+          PAYMENT_TIMEOUT_MS,
+        ),
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
         body: JSON.stringify(body),
       });
-      const json = (await res.json()) as ZarinPalRequestResponse;
+      const json = (await readPaymentResponse(res)) as ZarinPalRequestResponse;
       const code = json.data?.code;
       const authority = json.data?.authority;
-      if (code === 100 && authority) {
+      if (
+        res.ok &&
+        code === 100 &&
+        isValidGatewayIdentifier(authority)
+      ) {
         return {
           ok: true,
           authority,
@@ -114,7 +129,7 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
         raw: json,
       };
     } catch (err) {
-      this.logger.error("ZarinPal request failed", err as Error);
+      this.logger.error("ZarinPal request failed");
       return {
         ok: false,
         integrationStatus: "IMPLEMENTED",
@@ -149,6 +164,11 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
     try {
       const res = await fetch(url, {
         method: "POST",
+        redirect: "error",
+        cache: "no-store",
+        signal: AbortSignal.timeout(
+          PAYMENT_TIMEOUT_MS,
+        ),
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
@@ -159,10 +179,13 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
           authority: input.authority,
         }),
       });
-      const json = (await res.json()) as ZarinPalVerifyResponse;
+      const json = (await readPaymentResponse(res)) as ZarinPalVerifyResponse;
       const code = json.data?.code;
       // 100 = first successful verify; 101 = already verified (idempotent success).
-      if (code === 100 || code === 101) {
+      if (
+        res.ok &&
+        (code === 100 || code === 101)
+      ) {
         return {
           ok: true,
           alreadyVerified: code === 101,
@@ -177,7 +200,7 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
         raw: json,
       };
     } catch (err) {
-      this.logger.error("ZarinPal verify failed", err as Error);
+      this.logger.error("ZarinPal verify failed");
       return {
         ok: false,
         reason: "ارتباط با زرین‌پال برای تأیید برقرار نشد.",

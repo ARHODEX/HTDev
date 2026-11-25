@@ -1,3 +1,9 @@
+import {
+  readPaymentResponse,
+  PAYMENT_TIMEOUT_MS,
+  isValidGatewayIdentifier,
+} from "./payment-response";
+
 /**
  * AqayePardakht (آقای پرداخت) HTTP client — API v2.
  * Docs: https://aqayepardakht.ir/api/
@@ -140,14 +146,10 @@ function headers(referer?: string | null): Record<string, string> {
   return h;
 }
 
-async function readJson(res: Response): Promise<Record<string, unknown>> {
-  const text = await res.text();
-  if (!text) return {};
-  try {
-    return JSON.parse(text) as Record<string, unknown>;
-  } catch {
-    return { parseError: true, body: text.slice(0, 500) };
-  }
+async function readJson(
+  res: Response,
+): Promise<Record<string, unknown>> {
+  return readPaymentResponse(res);
 }
 
 export async function aqayeCreateTransaction(
@@ -188,13 +190,22 @@ export async function aqayeCreateTransaction(
 
   const res = await fetch(AQAYE_CREATE_URL, {
     method: "POST",
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(
+      PAYMENT_TIMEOUT_MS,
+    ),
     headers: headers(params.referer),
     body: JSON.stringify(body),
   });
   const json = await readJson(res);
   const status = String(json.status ?? "");
   const transid = typeof json.transid === "string" ? json.transid : "";
-  if (status === "success" && transid) {
+  if (
+    res.ok &&
+    status === "success" &&
+    isValidGatewayIdentifier(transid)
+  ) {
     return { ok: true, transid, raw: json };
   }
   const code = String(json.code ?? (res.ok ? "unknown" : res.status));
@@ -232,6 +243,11 @@ export async function aqayeVerifyTransaction(
 
   const res = await fetch(AQAYE_VERIFY_URL, {
     method: "POST",
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(
+      PAYMENT_TIMEOUT_MS,
+    ),
     headers: headers(params.referer),
     body: JSON.stringify({
       pin: params.pin.trim(),
@@ -244,7 +260,11 @@ export async function aqayeVerifyTransaction(
   const code = String(json.code ?? "");
 
   // Docs: success + code "1" = paid; code "2" = already verified (idempotent).
-  if (status === "success" && (code === "1" || code === "2")) {
+  if (
+    res.ok &&
+    status === "success" &&
+    (code === "1" || code === "2")
+  ) {
     return {
       ok: true,
       code,
@@ -254,7 +274,11 @@ export async function aqayeVerifyTransaction(
   }
 
   // Some responses may return code "1"/"2" without status field — accept those.
-  if (code === "1" || code === "2") {
+  if (
+    res.ok &&
+    json.status === undefined &&
+    (code === "1" || code === "2")
+  ) {
     return {
       ok: true,
       code,

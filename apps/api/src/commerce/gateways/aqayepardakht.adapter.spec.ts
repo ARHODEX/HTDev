@@ -33,8 +33,7 @@ describe("AqayePardakhtAdapter", () => {
   it("creates payment and redirects to sandbox startpay", async () => {
     delete process.env.AQAYE_PARDAKHT_PIN;
     process.env.AQAYE_PARDAKHT_SANDBOX = "true";
-    vi.stubGlobal(
-      "fetch",
+    stubPaymentTestFetch(
       vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
@@ -76,8 +75,7 @@ describe("AqayePardakhtAdapter", () => {
 
   it("verifies and keeps tracking/card from callback", async () => {
     process.env.AQAYE_PARDAKHT_PIN = "sandbox";
-    vi.stubGlobal(
-      "fetch",
+    stubPaymentTestFetch(
       vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
@@ -102,3 +100,66 @@ describe("AqayePardakhtAdapter", () => {
     }
   });
 });
+
+/**
+ * Convert legacy synthetic HTTP fixtures into real
+ * Fetch Response objects without bypassing stream validation.
+ */
+async function normalizePaymentTestResponse(
+  value: unknown,
+): Promise<Response> {
+  if (value instanceof Response) {
+    return value;
+  }
+
+  if (
+    typeof value !== "object" ||
+    value === null
+  ) {
+    throw new Error("INVALID_TEST_RESPONSE");
+  }
+
+  const fixture = value as {
+    ok?: boolean;
+    status?: number;
+    text?: () => Promise<string> | string;
+  };
+
+  if (typeof fixture.text !== "function") {
+    throw new Error("INVALID_TEST_RESPONSE_BODY");
+  }
+
+  const body = await fixture.text();
+
+  const status =
+    fixture.status ??
+    (fixture.ok === false ? 500 : 200);
+
+  if (
+    fixture.ok !== undefined &&
+    fixture.ok !== (status >= 200 && status < 300)
+  ) {
+    throw new Error("INCONSISTENT_TEST_HTTP_STATUS");
+  }
+
+  return new Response(body, {
+    status,
+    headers: {
+      "content-type": "application/json",
+    },
+  });
+}
+
+function stubPaymentTestFetch(
+  implementation: (...args: any[]) => any,
+): void {
+  const wrapped = new Proxy(implementation, {
+    apply(target, thisArg, args) {
+      return Promise.resolve(
+        Reflect.apply(target, thisArg, args),
+      ).then(normalizePaymentTestResponse);
+    },
+  });
+
+  vi.stubGlobal("fetch", wrapped);
+}
