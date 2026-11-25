@@ -340,8 +340,8 @@
   },
   "notFound": {
     "error": "۴۰۴",
-    "kicker": "صفحه یافت نشد",
-    "message": "صفحه یافت نشد",
+    "kicker": "در دسترس نیست",
+    "message": "در دسترس نیست",
     "backHome": "بازگشت به داشبورد"
   },
   "marketing": {

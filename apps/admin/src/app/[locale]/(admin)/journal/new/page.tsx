@@ -1,5 +1,5 @@
 import { ArticleEditorForm } from "@/components/dxc/article-editor-form";
-import { DxcPageHeader, DxcPanel } from "@/components/dxc/page-kit";
+import { DxcPageHeader } from "@/components/dxc/page-kit";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { loadTopicOptionsForEditors } from "@/lib/admin-topic-options";
@@ -12,7 +12,7 @@ export default async function NewArticlePage() {
     <div>
       <DxcPageHeader
         title="ساخت مقاله"
-        description="محتوا، موضوعات و انتشار را ذخیره کنید."
+        description="ویرایشگر محتوا، SEO Analyzer و انتشار."
         actions={
           <Link href="/journal">
             <Button variant="outline" size="sm" type="button">
@@ -21,9 +21,7 @@ export default async function NewArticlePage() {
           </Link>
         }
       />
-      <DxcPanel>
-        <ArticleEditorForm topicOptions={topicOptions} />
-      </DxcPanel>
+      <ArticleEditorForm topicOptions={topicOptions} />
     </div>
   );
 }
