@@ -243,177 +243,196 @@ export class CourseEntitlementService {
       };
     }
 
-    const idempotencyKey = refundAccessIdempotencyKey(input.orderId);
-    const existing = await this.prisma.refundAccessEvent.findUnique({
-      where: { idempotencyKey },
-    });
-    if (existing) {
-      return {
-        performed: false,
-        skippedReason: "already_applied",
-        accessGeneration:
-          typeof existing.accessGeneration === "number"
-            ? existing.accessGeneration
-            : undefined,
-        sessionsRevoked: 0,
-      };
-    }
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const idempotencyKey = refundAccessIdempotencyKey(input.orderId);
+          const existing = await tx.refundAccessEvent.findUnique({
+            where: { idempotencyKey },
+          });
+          if (existing) {
+            return {
+              performed: false,
+              skippedReason: "already_applied",
+              accessGeneration:
+                typeof existing.accessGeneration === "number"
+                  ? existing.accessGeneration
+                  : undefined,
+              sessionsRevoked: 0,
+            };
+          }
 
-    const order = await this.prisma.order.findUnique({
-      where: { id: input.orderId },
-    });
-    if (!order) throw new NotFoundException("سفارش یافت نشد.");
-    if (order.status !== OrderStatus.REFUNDED) {
-      return {
-        performed: false,
-        skippedReason: "order_not_refunded",
-        sessionsRevoked: 0,
-      };
-    }
+          const order = await tx.order.findUnique({
+            where: { id: input.orderId },
+          });
+          if (!order) throw new NotFoundException("سفارش یافت نشد.");
+          if (order.status !== OrderStatus.REFUNDED) {
+            return {
+              performed: false,
+              skippedReason: "order_not_refunded",
+              sessionsRevoked: 0,
+            };
+          }
 
-    const remainingPaid = await this.prisma.order.count({
-      where: {
-        userId: order.userId,
-        courseId: order.courseId,
-        status: OrderStatus.PAID,
-        NOT: { id: order.id },
-      },
-    });
+          const remainingPaid = await tx.order.count({
+            where: {
+              userId: order.userId,
+              courseId: order.courseId,
+              status: OrderStatus.PAID,
+              NOT: { id: order.id },
+            },
+          });
 
-    if (!shouldRevokeAfterRefund(remainingPaid)) {
-      await this.prisma.refundAccessEvent.create({
-        data: {
-          orderId: order.id,
-          userId: order.userId,
-          courseId: order.courseId,
-          idempotencyKey,
-          action: "SKIPPED_OTHER_PAID",
-          summary:
-            "Refund recorded; another PAID order keeps entitlement intact.",
-          metadata: { remainingPaid, actorId: input.actorId },
-        },
-      });
-      return {
-        performed: false,
-        skippedReason: "other_paid_order_remains",
-        sessionsRevoked: 0,
-      };
-    }
+          if (!shouldRevokeAfterRefund(remainingPaid)) {
+            await tx.refundAccessEvent.create({
+              data: {
+                orderId: order.id,
+                userId: order.userId,
+                courseId: order.courseId,
+                idempotencyKey,
+                action: "SKIPPED_OTHER_PAID",
+                summary:
+                  "Refund recorded; another PAID order keeps entitlement intact.",
+                metadata: { remainingPaid, actorId: input.actorId },
+              },
+            });
+            return {
+              performed: false,
+              skippedReason: "other_paid_order_remains",
+              sessionsRevoked: 0,
+            };
+          }
 
-    const enrollment = await this.prisma.enrollment.findUnique({
-      where: {
-        userId_courseId: {
-          userId: order.userId,
-          courseId: order.courseId,
-        },
-      },
-    });
+          const enrollment = await tx.enrollment.findUnique({
+            where: {
+              userId_courseId: {
+                userId: order.userId,
+                courseId: order.courseId,
+              },
+            },
+          });
 
-    // Independent grants survive even with zero PAID orders.
-    if (
-      enrollment &&
-      !enrollment.revokedAt &&
-      (enrollment.accessSource === EnrollmentAccessSource.MANUAL ||
-        enrollment.accessSource === EnrollmentAccessSource.FREE_COURSE)
-    ) {
-      await this.prisma.refundAccessEvent.create({
-        data: {
-          orderId: order.id,
-          userId: order.userId,
-          courseId: order.courseId,
-          idempotencyKey,
-          action: "SKIPPED_INDEPENDENT_GRANT",
-          summary: `Independent enrollment (${enrollment.accessSource}) preserved.`,
-          accessGeneration: enrollment.accessGeneration,
-          metadata: { actorId: input.actorId },
-        },
-      });
-      return {
-        performed: false,
-        skippedReason: "independent_grant",
-        accessGeneration: enrollment.accessGeneration,
-        sessionsRevoked: 0,
-      };
-    }
+          // Independent grants survive even with zero PAID orders.
+          if (
+            enrollment &&
+            !enrollment.revokedAt &&
+            (enrollment.accessSource === EnrollmentAccessSource.MANUAL ||
+              enrollment.accessSource === EnrollmentAccessSource.FREE_COURSE)
+          ) {
+            await tx.refundAccessEvent.create({
+              data: {
+                orderId: order.id,
+                userId: order.userId,
+                courseId: order.courseId,
+                idempotencyKey,
+                action: "SKIPPED_INDEPENDENT_GRANT",
+                summary: `Independent enrollment (${enrollment.accessSource}) preserved.`,
+                accessGeneration: enrollment.accessGeneration,
+                metadata: { actorId: input.actorId },
+              },
+            });
+            return {
+              performed: false,
+              skippedReason: "independent_grant",
+              accessGeneration: enrollment.accessGeneration,
+              sessionsRevoked: 0,
+            };
+          }
 
-    const genAtRevoke = enrollment?.accessGeneration ?? 1;
+          const genAtRevoke = enrollment?.accessGeneration ?? 1;
 
-    const result = await this.prisma.$transaction(async (tx) => {
-      if (enrollment && !enrollment.revokedAt) {
-        await tx.enrollment.update({
-          where: { id: enrollment.id },
-          data: {
-            revokedAt: new Date(),
-            revokeReason: "order_refunded",
-            revokedByOrderId: order.id,
-          },
+            if (enrollment && !enrollment.revokedAt) {
+              await tx.enrollment.update({
+                where: { id: enrollment.id },
+                data: {
+                  revokedAt: new Date(),
+                  revokeReason: "order_refunded",
+                  revokedByOrderId: order.id,
+                },
+              });
+            }
+
+            const lic = await tx.spotPlayerLicense.findUnique({
+              where: {
+                userId_courseId: {
+                  userId: order.userId,
+                  courseId: order.courseId,
+                },
+              },
+            });
+            if (lic && lic.accessGeneration === genAtRevoke) {
+              await tx.spotPlayerLicense.update({
+                where: { id: lic.id },
+                data: {
+                  localRevokedAt: new Date(),
+                  providerReconcileStatus:
+                    SpotPlayerProviderReconcileStatus.PROVIDER_REVOKE_REQUIRED,
+                  providerReconcileNote:
+                    "Local access revoked after admin refund. Provider-side revoke not automated — manual reconciliation required.",
+                  providerReconcileAt: new Date(),
+                },
+              });
+            } else if (lic && lic.accessGeneration !== genAtRevoke) {
+              this.logger.warn(
+                `Skip SpotPlayer local revoke for ${lic.id}: generation mismatch (job=${genAtRevoke} live=${lic.accessGeneration})`,
+              );
+            }
+
+            const sessions = await tx.playbackSession.updateMany({
+              where: {
+                userId: order.userId,
+                courseId: order.courseId,
+                status: "ACTIVE",
+              },
+              data: {
+                status: "REVOKED",
+                revokedAt: new Date(),
+              },
+            });
+
+            await tx.refundAccessEvent.create({
+              data: {
+                orderId: order.id,
+                userId: order.userId,
+                courseId: order.courseId,
+                idempotencyKey,
+                action: "REVOKED",
+                accessGeneration: genAtRevoke,
+                summary:
+                  "Internal entitlement revoked after admin refund; SpotPlayer provider reconcile required.",
+                metadata: {
+                  actorId: input.actorId,
+                  sessionsRevoked: sessions.count,
+                  enrollmentId: enrollment?.id ?? null,
+                },
+              },
+            });
+
+            return {
+              performed: true,
+              accessGeneration: genAtRevoke,
+              sessionsRevoked: sessions.count,
+            };
+        }, {
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+          maxWait: 5000,
+          timeout: 10000,
         });
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2034" &&
+          attempt < 3
+        ) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, 50 * (attempt + 1)),
+          );
+          continue;
+        }
+
+        throw error;
       }
-
-      const lic = await tx.spotPlayerLicense.findUnique({
-        where: {
-          userId_courseId: {
-            userId: order.userId,
-            courseId: order.courseId,
-          },
-        },
-      });
-      if (lic && lic.accessGeneration === genAtRevoke) {
-        await tx.spotPlayerLicense.update({
-          where: { id: lic.id },
-          data: {
-            localRevokedAt: new Date(),
-            providerReconcileStatus:
-              SpotPlayerProviderReconcileStatus.PROVIDER_REVOKE_REQUIRED,
-            providerReconcileNote:
-              "Local access revoked after admin refund. Provider-side revoke not automated — manual reconciliation required.",
-            providerReconcileAt: new Date(),
-          },
-        });
-      } else if (lic && lic.accessGeneration !== genAtRevoke) {
-        this.logger.warn(
-          `Skip SpotPlayer local revoke for ${lic.id}: generation mismatch (job=${genAtRevoke} live=${lic.accessGeneration})`,
-        );
-      }
-
-      const sessions = await tx.playbackSession.updateMany({
-        where: {
-          userId: order.userId,
-          courseId: order.courseId,
-          status: "ACTIVE",
-        },
-        data: {
-          status: "REVOKED",
-          revokedAt: new Date(),
-        },
-      });
-
-      await tx.refundAccessEvent.create({
-        data: {
-          orderId: order.id,
-          userId: order.userId,
-          courseId: order.courseId,
-          idempotencyKey,
-          action: "REVOKED",
-          accessGeneration: genAtRevoke,
-          summary:
-            "Internal entitlement revoked after admin refund; SpotPlayer provider reconcile required.",
-          metadata: {
-            actorId: input.actorId,
-            sessionsRevoked: sessions.count,
-            enrollmentId: enrollment?.id ?? null,
-          },
-        },
-      });
-
-      return { sessionsRevoked: sessions.count };
-    });
-
-    return {
-      performed: true,
-      accessGeneration: genAtRevoke,
-      sessionsRevoked: result.sessionsRevoked,
-    };
+    }
   }
 
   async markSpotPlayerManualReconcile(input: {
