@@ -8,6 +8,9 @@ import {
   assertSafeResearchUrl,
 } from "./ssrf-guard";
 
+export type ResearchUrlValidator =
+  typeof assertSafeResearchUrl;
+
 const blocked = new BlockList();
 
 const prohibitedRanges: Array<[string, number]> = [
@@ -125,9 +128,11 @@ export function buildPinnedResearchOptions(
   url: URL,
   address: string,
   signal: AbortSignal,
+  validateUrl: ResearchUrlValidator =
+    assertSafeResearchUrl,
 ) {
   if (
-    !assertSafeResearchUrl(url.toString()).ok ||
+    !validateUrl(url.toString()).ok ||
     !isPublicResearchAddress(address)
   ) {
     throw new Error("UNSAFE_RESEARCH_DESTINATION");
@@ -172,8 +177,10 @@ export function buildPinnedResearchOptions(
 export async function openResearchResponse(
   url: URL,
   signal: AbortSignal,
+  validateUrl: ResearchUrlValidator =
+    assertSafeResearchUrl,
 ): Promise<IncomingMessage> {
-  const checked = assertSafeResearchUrl(
+  const checked = validateUrl(
     url.toString(),
   );
 
@@ -201,6 +208,7 @@ export async function openResearchResponse(
         checked.url,
         address,
         signal,
+        validateUrl,
       ),
       resolve,
     );

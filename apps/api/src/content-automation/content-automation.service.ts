@@ -23,7 +23,7 @@ import {
   type ContentWeeklyJobData,
 } from "./content-automation.types";
 import { estimateReadingMinutes, runContentQa } from "./content-qa";
-import { fetchSourceExcerpt } from "./content-source-fetch";
+import { fetchSourcesBounded } from "./content-source-fetch";
 import {
   writeArticleFallback,
   writeArticleWithAi,
@@ -345,10 +345,12 @@ export class ContentAutomationService implements OnModuleInit, OnModuleDestroy {
         },
       });
 
-      const fetched = await Promise.all(
-        sources.map((s) =>
-          fetchSourceExcerpt({ key: s.key, name: s.name, url: s.url }),
-        ),
+      const fetched = await fetchSourcesBounded(
+        sources.map((s) => ({
+          key: s.key,
+          name: s.name,
+          url: s.url,
+        })),
       );
 
       let written;
