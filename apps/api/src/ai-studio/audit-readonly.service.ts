@@ -1,3 +1,4 @@
+import { boundedResearchHttp } from "./research/bounded-research-http";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import {
   AiStudioJobStatus,
@@ -62,13 +63,11 @@ export class AuditReadonlyService {
     for (const path of ["/robots.txt", "/sitemap.xml", "/"]) {
       const url = `${origin}${path}`;
       try {
-        const res = await fetch(url, {
-          method: "GET",
-          redirect: "manual",
-          signal: AbortSignal.timeout(10_000),
-          headers: {
-            "User-Agent": "DXCodeAIStudioAudit/1.0 (+https://dxcode.ir; read-only)",
-          },
+        const res = await boundedResearchHttp(url, {
+          firstPartyOnly: true,
+          maxBytes: 500_000,
+          timeoutMs: 10_000,
+          readBody: path === "/",
         });
         findings.push({
           severity: res.ok ? "info" : "medium",

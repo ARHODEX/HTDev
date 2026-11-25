@@ -1,3 +1,4 @@
+import { boundedResearchHttp } from "./research/bounded-research-http";
 import {
   BadRequestException,
   Injectable,
@@ -1117,14 +1118,10 @@ export class SeoIntelligenceService {
         if (!check.ok) continue;
         try {
           const t0 = Date.now();
-          const res = await fetch(url, {
-            method: "GET",
-            redirect: "manual",
-            signal: AbortSignal.timeout(10_000),
-            headers: {
-              "User-Agent":
-                "DXCodeAIStudioTechSEO/1.0 (+https://dxcode.ir; read-only)",
-            },
+          const res = await boundedResearchHttp(url, {
+            firstPartyOnly: true,
+            maxBytes: 500_000,
+            timeoutMs: 10_000,
           });
           const responseMs = Date.now() - t0;
           const redirectChain: string[] = [];
