@@ -14,23 +14,37 @@ export type AuthedRequest = Request & {
 };
 
 export function extractSessionToken(req: Request): string | null {
-  const cookieToken =
-    (req.cookies?.[SESSION_COOKIE_NAME] as string | undefined) ?? null;
-  if (cookieToken) return cookieToken;
+  const valid = (value: unknown): value is string =>
+    typeof value === "string" &&
+    /^[A-Za-z0-9_-]{43}$/.test(value);
 
-  const header = req.headers.authorization;
-  if (header?.startsWith("Bearer ")) {
-    return header.slice("Bearer ".length).trim() || null;
+  const cookie: unknown =
+    req.cookies?.[SESSION_COOKIE_NAME];
+
+  if (cookie !== undefined && cookie !== null) {
+    return valid(cookie) ? cookie : null;
   }
 
-  // BFF may forward as custom header
+  const authorization = req.headers.authorization;
+
+  if (authorization !== undefined) {
+    if (
+      typeof authorization !== "string" ||
+      !authorization.startsWith("Bearer ")
+    ) {
+      return null;
+    }
+
+    const token = authorization.slice(7).trim();
+
+    return valid(token) ? token : null;
+  }
+
   const forwarded = req.headers["x-session-token"];
-  if (typeof forwarded === "string" && forwarded.trim()) {
-    return forwarded.trim();
-  }
 
-  return null;
+  return valid(forwarded) ? forwarded : null;
 }
+
 
 @Injectable()
 export class AuthGuard implements CanActivate {

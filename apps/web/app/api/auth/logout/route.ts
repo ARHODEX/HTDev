@@ -28,11 +28,22 @@ export async function POST(request: Request) {
             "x-session-token": token,
           },
           cache: "no-store",
+          redirect: "error",
           signal: AbortSignal.timeout(5000),
         },
       );
 
-      revoked = upstream.ok;
+      revoked = false;
+
+      if (upstream.ok) {
+        const payload: unknown = await upstream.json();
+
+        revoked =
+          typeof payload === "object" &&
+          payload !== null &&
+          "ok" in payload &&
+          payload.ok === true;
+      }
     } catch {
       revoked = false;
     }
