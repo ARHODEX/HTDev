@@ -22,6 +22,14 @@ export default async function PaymentFailurePage({
   const user = await fetchCurrentUser();
   const order = user && orderId ? await fetchMyOrder(orderId) : null;
 
+  const confirmedFailed =
+    order?.status === "FAILED" ||
+    order?.status === "CANCELED";
+
+  const alreadyPaid =
+    order?.status === "PAID";
+
+
   const factItems = order
     ? [
         {
@@ -56,17 +64,42 @@ export default async function PaymentFailurePage({
         aria-labelledby="failure-heading"
       >
         <div className="disinab-payment__head">
-          <DisinabBadge tone="muted">ناموفق</DisinabBadge>
+          <DisinabBadge tone="muted">
+            {alreadyPaid
+              ? "تأیید شده"
+              : confirmedFailed
+                ? "ناموفق"
+                : "نیازمند بررسی"}
+          </DisinabBadge>
         </div>
-        <h1 id="failure-heading">پرداخت ناموفق یا لغو شد</h1>
+        <h1 id="failure-heading">
+          {alreadyPaid
+            ? "پرداخت تأیید شده است"
+            : confirmedFailed
+              ? "پرداخت ناموفق یا لغو شده است"
+              : "وضعیت نهایی پرداخت مشخص نیست"}
+        </h1>
+
         <p className="disinab__line">
-          سفارش پرداخت نشده و دسترسی دوره فعال نیست.
+          {alreadyPaid
+            ? "وضعیت سفارش را در حساب کاربری خود بررسی کنید."
+            : confirmedFailed
+              ? "در صورت کسر وجه، پیش از پرداخت مجدد وضعیت تراکنش را پیگیری کنید."
+              : "ممکن است پرداخت انجام شده باشد. تا مشخص شدن وضعیت نهایی، دوباره پرداخت نکنید."}
         </p>
 
         {order ? <DisinabFacts items={factItems} /> : null}
 
         <div className="disinab-payment__actions">
-          {order?.course ? (
+          {alreadyPaid && order ? (
+            <Button
+              href={`/payments/success?orderId=${encodeURIComponent(order.id)}`}
+            >
+              مشاهده نتیجه پرداخت
+            </Button>
+          ) : null}
+
+          {confirmedFailed && order?.course ? (
             <Button href={`/courses/${order.course.slug}/purchase`}>
               تلاش دوباره
             </Button>

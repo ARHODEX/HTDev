@@ -18,13 +18,34 @@ export default async function PaymentPendingPage({
   const order =
     user && orderId ? await fetchMyOrder(orderId) : null;
 
+  const reallyPaid = order?.status === "PAID";
+
+  const awaitingConfirmation =
+    !next && !reallyPaid;
+
+  const canRedirectToGateway =
+    Boolean(
+      next &&
+      user &&
+      order?.status === "AWAITING_GATEWAY"
+    );
+
+
   return (
     <section className="payment-result" aria-labelledby="pending-heading">
       <h1 id="pending-heading" className="payment-result__title">
-        در انتظار پرداخت
+        {reallyPaid
+          ? "پرداخت تأیید شد"
+          : awaitingConfirmation
+            ? "در انتظار تأیید نهایی پرداخت"
+            : "در انتظار پرداخت"}
       </h1>
       <p className="payment-result__subtitle">
-        سفارش هنوز پرداخت‌شده نیست. تا تأیید درگاه، دسترسی فعال نمی‌شود.
+        {reallyPaid
+          ? "پرداخت شما تأیید شده است."
+          : awaitingConfirmation
+            ? "نتیجه نهایی تراکنش هنوز مشخص نیست. اگر وجه از حساب شما کسر شده است، دوباره پرداخت نکنید."
+            : "تا تأیید نهایی درگاه، دسترسی دوره فعال نمی‌شود."}
       </p>
 
       {order ? (
@@ -44,17 +65,31 @@ export default async function PaymentPendingPage({
         </dl>
       ) : null}
 
-      <Notice tone="information" title="وضعیت صادقانه">
-        این صفحه به‌معنای موفقیت نیست. اگر به درگاه نروید یا پرداخت را لغو کنید،
-        سفارش در انتظار یا ناموفق می‌ماند.
-      </Notice>
+      {reallyPaid ? (
+        <p className="payment-result__links">
+          <Link href={`/payments/success?orderId=${encodeURIComponent(order.id)}`}>
+            مشاهده نتیجه پرداخت
+          </Link>
+        </p>
+      ) : (
+        <Notice
+          tone="information"
+          title={awaitingConfirmation
+            ? "پرداخت نیازمند بررسی است"
+            : "در انتظار درگاه پرداخت"}
+        >
+          {awaitingConfirmation
+            ? "وضعیت سفارش را در حساب کاربری بررسی کنید. در صورت مشخص نشدن نتیجه، با پشتیبانی تماس بگیرید."
+            : "این صفحه به معنای تأیید موفقیت پرداخت نیست."}
+        </Notice>
+      )}
 
-      {next ? <PendingRedirect nextUrl={next} /> : null}
+      {canRedirectToGateway && next
+        ? <PendingRedirect nextUrl={next} />
+        : null}
 
       <p className="payment-result__links">
-        <Link href="/dashboard">حساب من</Link>
-        {" · "}
-        <Link href="/dashboard">حساب من</Link>
+        <Link href="/dashboard">مشاهده وضعیت سفارش در حساب من</Link>
       </p>
     </section>
   );

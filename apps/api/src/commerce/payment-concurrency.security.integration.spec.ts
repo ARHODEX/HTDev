@@ -159,7 +159,47 @@ describe("Payment concurrency security", () => {
     },
   );
 
-  it("commits one paid state under concurrent callbacks", async () => {
+
+  it("preserves uncertain payments without granting access or recording terminal failure", async () => {
+    verifyPayment.mockResolvedValueOnce({
+      ok: false,
+      reason: "Synthetic temporary gateway timeout",
+    });
+
+    const result = await callback();
+
+    expect(result.outcome).toBe("pending");
+
+    expect(result.redirectPath).toBe(
+      `/payments/pending?orderId=${encodeURIComponent(orderId)}`,
+    );
+
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+    });
+
+    const tx = await prisma.paymentTransaction.findUniqueOrThrow({
+      where: { id: transactionId },
+    });
+
+    expect(order.status).toBe(
+      OrderStatus.AWAITING_GATEWAY,
+    );
+
+    expect(tx.status).toBe(
+      PaymentTransactionStatus.CALLBACK_RECEIVED,
+    );
+
+    expect(await prisma.enrollment.count({
+      where: { userId, courseId },
+    })).toBe(0);
+
+    expect(emit).not.toHaveBeenCalled();
+    expect(credit).not.toHaveBeenCalled();
+    expect(queue).not.toHaveBeenCalled();
+  });
+
+  it("recovers the same uncertain payment exactly once under concurrent callbacks", async () => {
     const results = await Promise.allSettled(
       Array.from({ length: 8 }, () => callback()),
     );

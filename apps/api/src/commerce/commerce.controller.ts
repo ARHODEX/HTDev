@@ -117,6 +117,14 @@ export class CommerceController {
 
     try {
       const result = await this.commerce.handleCallback(provider, query);
+
+      if (result.outcome === "pending") {
+        return res.redirect(
+          302,
+          `${web}/payments/pending?orderId=${encodeURIComponent(result.orderId)}`,
+        );
+      }
+
       const pending =
         result.outcome === "paid" || result.outcome === "already_paid"
           ? "success"

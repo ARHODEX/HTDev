@@ -359,9 +359,14 @@ export class CommerceService {
          * unchanged until authoritative verification.
          * No failed-order event or entitlement mutation.
          */
-        throw new ServiceUnavailableException(
-          "تأیید نهایی پرداخت هنوز امکان‌پذیر نیست. از پرداخت مجدد خودداری کنید و وضعیت سفارش را پیگیری کنید.",
-        );
+        return {
+          outcome: "pending" as const,
+          orderId: tx.orderId,
+          reason:
+            "تأیید نهایی پرداخت هنوز امکان‌پذیر نیست. از پرداخت مجدد خودداری کنید و وضعیت سفارش را پیگیری کنید.",
+          redirectPath:
+            `/payments/pending?orderId=${encodeURIComponent(tx.orderId)}`,
+        };
       }
 
       assertPaymentTransition(
