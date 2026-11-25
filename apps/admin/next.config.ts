@@ -8,6 +8,9 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const monorepoRoot = path.join(__dirname, "../..");
 
 const nextConfig: NextConfig = {
+  output: "standalone",
+  outputFileTracingRoot: monorepoRoot,
+
   /* Mounted under storefront origin as /admin (see apps/web rewrites). */
   basePath: "/admin",
   allowedDevOrigins: ["127.0.0.1", "localhost"],
