@@ -75,16 +75,12 @@ export class LocalObjectStorage implements ObjectStorageAdapter {
       try {
         const st = await lstat(cursor);
         if (st.isSymbolicLink()) {
-          const target = await realpath(cursor).catch(() => null);
-          if (
-            !target ||
-            (!target.startsWith(rootReal + path.sep) && target !== rootReal)
-          ) {
-            throw new Error("INVALID_OBJECT_KEY");
-          }
+          throw new Error("INVALID_OBJECT_KEY");
         }
       } catch (err) {
-        if (err instanceof Error && err.message === "INVALID_OBJECT_KEY") {
+        if (
+          (err as NodeJS.ErrnoException)?.code !== "ENOENT"
+        ) {
           throw err;
         }
       }
@@ -100,7 +96,10 @@ export class LocalObjectStorage implements ObjectStorageAdapter {
     const full = await this.resolveSafe(kind, input.objectKey);
     await mkdir(path.dirname(full), { recursive: true });
     const verified = await this.resolveSafe(kind, input.objectKey);
-    await writeFile(verified, input.body, { flag: "wx" });
+    await writeFile(verified, input.body, {
+      flag: "wx",
+      mode: 0o600,
+    });
     this.logger.debug(
       `put ${kind}/${input.objectKey} (${input.body.length} B)`,
     );
@@ -113,7 +112,7 @@ export class LocalObjectStorage implements ObjectStorageAdapter {
     _contentType?: string,
   ): Promise<void> {
     const src = path.resolve(absoluteSourcePath);
-    const st = await stat(src);
+    const st = await lstat(src);
     if (!st.isFile()) throw new Error("INVALID_SOURCE_FILE");
     const full = await this.resolveSafe(kind, objectKey);
     await mkdir(path.dirname(full), { recursive: true });
@@ -121,7 +120,10 @@ export class LocalObjectStorage implements ObjectStorageAdapter {
     // Stream copy with exclusive create — avoids loading the whole file into JS memory.
     await pipeline(
       createReadStream(src),
-      createWriteStream(verified, { flags: "wx" }),
+      createWriteStream(verified, {
+        flags: "wx",
+        mode: 0o600,
+      }),
     );
     this.logger.debug(`putFile ${kind}/${objectKey} (${st.size} B)`);
   }

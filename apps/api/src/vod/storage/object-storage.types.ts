@@ -67,11 +67,19 @@ export interface ObjectStorageAdapter {
 
 export function assertSafeObjectKey(objectKey: string): void {
   if (
+    typeof objectKey !== "string" ||
     !objectKey ||
+    objectKey.length > 1024 ||
     objectKey.includes("..") ||
     objectKey.startsWith("/") ||
     objectKey.includes("\\") ||
-    objectKey.includes("\0")
+    /[\x00-\x1f\x7f]/.test(objectKey) ||
+    objectKey.split("/").some(
+      (segment) =>
+        !segment ||
+        segment === "." ||
+        segment.length > 255,
+    )
   ) {
     throw new Error("INVALID_OBJECT_KEY");
   }
