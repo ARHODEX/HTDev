@@ -535,18 +535,27 @@ export class ContentAutomationService implements OnModuleInit, OnModuleDestroy {
     ).replace(/\/$/, "");
     if (!webOrigin) return;
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 4000);
-      await fetch(`${webOrigin}/api/internal/revalidate`, {
+      const response = await fetch(
+        `${webOrigin}/api/internal/revalidate`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
           "x-internal-token": token,
         },
         body: JSON.stringify({ scopes: ["journal", "home"] }),
-        signal: ctrl.signal,
+        redirect: "error",
+        cache: "no-store",
+        signal: AbortSignal.timeout(4000),
       });
-      clearTimeout(timer);
+
+      await response.body?.cancel()
+        .catch(() => undefined);
+
+      if (!response.ok) {
+        this.log.warn(
+          `journal cache purge returned HTTP ${response.status}`,
+        );
+      }
     } catch (err) {
       this.log.warn(
         `journal cache purge skipped: ${err instanceof Error ? err.message : String(err)}`,

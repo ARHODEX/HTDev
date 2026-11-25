@@ -1,3 +1,10 @@
+import { validateXaiBaseUrl } from "./provider-url-policy";
+import {
+  readProviderText,
+  readProviderJson,
+  MAX_PROVIDER_ERROR_BYTES,
+} from "./provider-response";
+
 import {
   AiNotConfiguredError,
   type AiJsonCompletionInput,
@@ -37,7 +44,9 @@ export class GrokProvider implements AiProvider {
     if (!key) throw new AiNotConfiguredError("کلید xAI / Grok پیکربندی نشده است.");
     const model = (await this.getModel()).trim();
     if (!model) throw new AiNotConfiguredError("مدل پیش‌فرض Grok تنظیم نشده است.");
-    const base = (await this.getBaseUrl()).replace(/\/$/, "");
+    const base = validateXaiBaseUrl(
+      await this.getBaseUrl(),
+    );
 
     const res = await fetch(`${base}/chat/completions`, {
       method: "POST",
@@ -45,6 +54,7 @@ export class GrokProvider implements AiProvider {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
+      redirect: "error",
       signal: AbortSignal.timeout(60_000),
       body: JSON.stringify({
         model,
@@ -59,13 +69,16 @@ export class GrokProvider implements AiProvider {
     });
 
     if (!res.ok) {
-      const text = await res.text().catch(() => "");
+      const text = await readProviderText(
+        res,
+        MAX_PROVIDER_ERROR_BYTES,
+      ).catch(() => "");
       throw new Error(
         `xAI error ${res.status}: ${sanitizeProviderError(text) || res.statusText}`,
       );
     }
 
-    const data = (await res.json()) as {
+    const data = (await readProviderJson(res)) as {
       model?: string;
       choices?: Array<{ message?: { content?: string } }>;
       usage?: { prompt_tokens?: number; completion_tokens?: number };
@@ -91,21 +104,27 @@ export class GrokProvider implements AiProvider {
   async listModels(): Promise<GrokModelInfo[]> {
     const key = await this.getApiKey();
     if (!key) throw new AiNotConfiguredError("کلید xAI / Grok پیکربندی نشده است.");
-    const base = (await this.getBaseUrl()).replace(/\/$/, "");
+    const base = validateXaiBaseUrl(
+      await this.getBaseUrl(),
+    );
     const res = await fetch(`${base}/models`, {
       headers: {
         Authorization: `Bearer ${key}`,
         Accept: "application/json",
       },
+      redirect: "error",
       signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) {
-      const text = await res.text().catch(() => "");
+      const text = await readProviderText(
+        res,
+        MAX_PROVIDER_ERROR_BYTES,
+      ).catch(() => "");
       throw new Error(
         `xAI models error ${res.status}: ${sanitizeProviderError(text) || res.statusText}`,
       );
     }
-    const body = (await res.json()) as {
+    const body = (await readProviderJson(res)) as {
       data?: Array<{
         id?: string;
         owned_by?: string;
