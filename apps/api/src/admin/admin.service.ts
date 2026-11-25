@@ -2014,6 +2014,15 @@ export class AdminService {
     if (!order) throw new NotFoundException("سفارش یافت نشد.");
 
     if (order.status === nextStatus) {
+      if (nextStatus === OrderStatus.REFUNDED) {
+        await this.courseEntitlement.applyRefundAccessRevocation({
+          orderId: id,
+          actorId,
+        });
+
+        await this.instructorFinance.reverseForRefund(id);
+      }
+
       return this.getOrder(id);
     }
     if (!canAdminTransitionOrder(order.status, nextStatus)) {
