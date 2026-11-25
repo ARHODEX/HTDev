@@ -54,6 +54,8 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
     try {
       this.redis = new Redis(url, {
         maxRetriesPerRequest: 1,
+        connectTimeout: 3000,
+        commandTimeout: 2000,
         enableOfflineQueue: false,
         enableReadyCheck: true,
         lazyConnect: true,
@@ -82,7 +84,7 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
       void this.redis
         .connect()
         .then(() => {
-          this.redisReady = true;
+          this.redisReady = this.redis?.status === "ready";
           this.logger.log("Auth rate limit: Redis-backed");
         })
         .catch((err: unknown) => {
@@ -104,12 +106,11 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
+    this.redisReady = false;
+
     if (this.redis) {
-      try {
-        await this.redis.quit();
-      } catch {
-        this.redis.disconnect();
-      }
+      this.redis.disconnect();
+      this.redis = null;
     }
   }
 
