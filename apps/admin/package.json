@@ -3,9 +3,9 @@
   "version": "2.5.2",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3100 --webpack",
+    "dev": "next dev --port 3100 --hostname localhost --webpack",
     "build": "next build",
-    "start": "next start --port 3100",
+    "start": "next start --port 3100 --hostname localhost",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
@@ -15,6 +15,8 @@
     "@hookform/resolvers": "^5.9.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@tanstack/react-table": "^9.2.8",
+    "@uiw/react-markdown-preview": "^5.2.1",
+    "@uiw/react-md-editor": "^4.2.3",
     "apexcharts": "^7.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "turbo run dev",
     "admin:dev": "pnpm --filter @zharfa/admin dev",
+    "web:dev": "pnpm --filter @zharfa/web dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",

@@ -8,7 +8,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const monorepoRoot = path.join(__dirname, "../..");
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  /* Mounted under storefront origin as /admin (see apps/web rewrites). */
+  basePath: "/admin",
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   // Dev server was retaining every compiled route (RSS climbed past 3 GB).
   // Dispose inactive pages and skip the server-component HMR payload cache.
