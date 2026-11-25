@@ -16,11 +16,11 @@ import {
 } from "../storage/object-storage.module";
 import type { ObjectStorageAdapter } from "../storage/object-storage.types";
 import {
-  assertVideoMasterPayload,
+  assertVideoMasterFileHeader,
   buildMasterObjectKey,
   sanitizeOriginalFilename,
-  sha256Hex,
 } from "./video-upload.rules";
+import { inspectVideoUploadFile } from "./video-upload-file";
 
 const INSTRUCTOR_EDITABLE: LessonReviewStatus[] = [
   LessonReviewStatus.DRAFT,
@@ -117,7 +117,7 @@ export class VideoUploadService {
     lessonId?: string | null;
     filename?: string | null;
     contentType?: string | null;
-    bytes: Buffer;
+    absoluteSourcePath: string;
   }): Promise<PublicVideoAssetDto> {
     await this.assertCourseAssignment(
       input.instructorProfileId,
@@ -129,10 +129,15 @@ export class VideoUploadService {
       input.lessonId,
     );
 
-    const kind = assertVideoMasterPayload({
+    const inspected = await inspectVideoUploadFile(
+      input.absoluteSourcePath,
+    );
+
+    const kind = assertVideoMasterFileHeader({
       contentType: input.contentType,
       filename: input.filename,
-      bytes: input.bytes,
+      header: inspected.header,
+      byteSize: inspected.byteSize,
     });
 
     const originalFilename = sanitizeOriginalFilename(input.filename);
@@ -158,11 +163,12 @@ export class VideoUploadService {
     });
 
     try {
-      await this.storage.put("master", {
+      await this.storage.putFile(
+        "master",
         objectKey,
-        body: input.bytes,
-        contentType: kind.contentType,
-      });
+        input.absoluteSourcePath,
+        kind.contentType,
+      );
     } catch (err) {
       await this.prisma.videoAsset.update({
         where: { id: asset.id },
@@ -181,7 +187,7 @@ export class VideoUploadService {
 
     // Confirm object exists before marking UPLOADED (incomplete → never publishable).
     const stored = await this.storage.stat("master", objectKey);
-    if (!stored || stored.byteSize !== input.bytes.length) {
+    if (!stored || stored.byteSize !== inspected.byteSize) {
       await this.storage.delete("master", objectKey);
       await this.prisma.videoAsset.update({
         where: { id: asset.id },
@@ -200,8 +206,8 @@ export class VideoUploadService {
       data: {
         status: VideoAssetStatus.UPLOADED,
         masterObjectKey: objectKey,
-        byteSize: BigInt(input.bytes.length),
-        checksumSha256: sha256Hex(input.bytes),
+        byteSize: BigInt(inspected.byteSize),
+        checksumSha256: inspected.checksumSha256,
         errorMessage: null,
       },
     });

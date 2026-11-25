@@ -12,7 +12,9 @@ import {
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { IsOptional, IsString, MaxLength } from "class-validator";
-import { memoryStorage } from "multer";
+import { videoUploadDiskStorage } from "./video-upload-temp";
+import { VideoUploadCleanupInterceptor } from "./video-upload-cleanup.interceptor";
+import { VideoUploadCapacityInterceptor } from "./video-upload-capacity.interceptor";
 import type { InstructorAuthedRequest } from "../../instructor/instructor.guard";
 import { InstructorGuard } from "../../instructor/instructor.guard";
 import { VIDEO_MASTER_MAX_BYTES } from "./video-upload.rules";
@@ -56,8 +58,10 @@ export class VideoUploadController {
   @Post("courses/:courseId/video-assets")
   @UseGuards(VideoUploadGuard)
   @UseInterceptors(
+    VideoUploadCapacityInterceptor,
+    VideoUploadCleanupInterceptor,
     FileInterceptor("file", {
-      storage: memoryStorage(),
+      storage: videoUploadDiskStorage(),
       limits: {
         fileSize: VIDEO_MASTER_MAX_BYTES,
         files: 1,
@@ -74,7 +78,7 @@ export class VideoUploadController {
     @UploadedFile()
     file:
       | {
-          buffer: Buffer;
+          path: string;
           mimetype?: string;
           originalname?: string;
           size: number;
@@ -82,7 +86,7 @@ export class VideoUploadController {
       | undefined,
     @Body() body: OptionalLessonBodyDto,
   ) {
-    if (!file?.buffer?.length) {
+    if (!file?.path || !file.size) {
       throw new BadRequestException("فایل ویدیو انتخاب نشده.");
     }
     return this.uploads.uploadMaster({
@@ -92,7 +96,7 @@ export class VideoUploadController {
       lessonId: body.lessonId ?? null,
       filename: file.originalname,
       contentType: file.mimetype,
-      bytes: file.buffer,
+      absoluteSourcePath: file.path,
     });
   }
 
