@@ -31,7 +31,7 @@ Env-managed keys show as read-only. Hybrid keys reject Admin writes while the en
 ```bash
 # ensure SYSTEM_CONFIG_ENCRYPTION_KEY in .env (≥32 chars)
 pnpm db:migrate
-# open http://localhost:3000/admin/settings as OWNER
+# open http://localhost:3000/admin/settings as OWNER (`pnpm --filter @zharfa/web dev`)
 ```
 
 ## Production

@@ -11,7 +11,7 @@ DXCode Admin frontend foundation is replaced by the **actual** TailAdmin Free Ne
 | License | MIT — `apps/admin/third_party/TAILADMIN_LICENSE` |
 | App package | `@zharfa/admin` |
 | Stack | Next.js **16.4.x**, React **19.3**, Tailwind CSS **4**, ApexCharts, TanStack Table |
-| Runtime | `pnpm admin:dev` → http://localhost:3100 |
+| Runtime | `pnpm --filter @zharfa/web dev` → http://localhost:3000/admin (internal loopback :3100) |
 
 ## Why a separate `apps/admin`
 
@@ -49,6 +49,8 @@ DXCode Admin frontend foundation is replaced by the **actual** TailAdmin Free Ne
 ## Boot
 
 ```bash
-pnpm admin:dev
-# → http://localhost:3100/signin
+pnpm --filter @zharfa/web dev
+# → http://localhost:3000/admin  (OWNER/staff; others see «در دسترس نیست»)
 ```
+
+`apps/web` mounts this app same-origin at `/admin` (basePath + rewrite). See `SINGLE_ADMIN.md`. Do not decorate or revive the Disinab `AdminShell`.

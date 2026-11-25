@@ -5,9 +5,9 @@ alwaysApply: true
 
 # دیسیناب (Disinab)
 
-When the user writes **دیسیناب** or **Disinab**, design that section with this system. Source of truth: dashboard `presence__plate`, `/dashboard` (`.disinab-folio`), `/paths`, home (`.disinab-home-catalog`, `.disinab-home-paths`, `.disinab-home-notes`), courses catalog (`.disinab-catalog`), journal (`.disinab-journal`), FAQ (`.disinab-faq`), terms (`.disinab-terms`), course related carousel (`.disinab-related` / `DisinabCourseCarousel`), tickets (`.disinab-tickets`), cart (`.disinab-cart`), logout confirm (`.disinab-dialog`), 404 (`.disinab-not-found`), site header (`.disinab-header`), site footer (`.disinab-footer`), mobile menu (`.disinab-nav-drawer`), admin shell (`.disinab-admin` / `.admin-shell`), and primitives in `apps/web/components/disinab.tsx` + `.disinab*` CSS.
+When the user writes **دیسیناب** or **Disinab**, design that section with this system. Source of truth: dashboard `presence__plate`, `/dashboard` (`.disinab-folio`), `/paths`, home (`.disinab-home-catalog`, `.disinab-home-paths`, `.disinab-home-notes`), courses catalog (`.disinab-catalog`), journal (`.disinab-journal`), FAQ (`.disinab-faq`), terms (`.disinab-terms`), course related carousel (`.disinab-related` / `DisinabCourseCarousel`), tickets (`.disinab-tickets`), cart (`.disinab-cart`), logout confirm (`.disinab-dialog`), 404 (`.disinab-not-found`), site header (`.disinab-header`), site footer (`.disinab-footer`), mobile menu (`.disinab-nav-drawer`), and primitives in `apps/web/components/disinab.tsx` + `.disinab*` CSS.
 
-**Coexistence:** Admin glass plates use **DXCodeGlassTheme** (`.dxc-glass-theme`, `.dxc-signin`, `.dxc-editor-plate`, `.dxc-analytics-folio` — see `dxcode-glass-theme.mdc` + `docs/admin-design/DXCodeGlassTheme.md`). Disinab stays on the public web; do not rename one system into the other.
+**Coexistence:** The **only** admin UX is `@zharfa/admin` (**DXCodeGlassTheme** / TailAdmin — see `dxcode-glass-theme.mdc` + `docs/admin-design/DXCodeGlassTheme.md` + `docs/admin-design/SINGLE_ADMIN.md`), mounted same-origin at `/admin` on :3000. Disinab stays on the public web; do not revive `.disinab-admin` / `AdminShell` as a second panel.
 
 ## Visual language
 - Dark navy/slate plate; soft primary radial glow; hairline border mixed with `--zharfa-action-primary`

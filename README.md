@@ -8,7 +8,8 @@ Brand system details: [`docs/BRANDING.md`](docs/BRANDING.md). Internal npm scope
 
 | App / package | Role |
 |---------------|------|
-| `apps/web` | Next.js App Router, RTL public shell, auth BFF, catalog/paths, student dashboard, OWNER `/admin` |
+| `apps/web` | Next.js App Router, RTL public shell, auth BFF, catalog/paths, student dashboard; mounts `/admin` |
+| `apps/admin` | TailAdmin + DXCodeGlassTheme (`basePath: /admin`); served same-origin via web on :3000 |
 | `apps/api` | NestJS HTTP API (Identity, Catalog, Commerce, SpotPlayer, Tickets, Notifications, Admin) |
 | `apps/worker` | BullMQ jobs (`access-provisioning`) |
 | `packages/database` | Prisma schema + client + seed |
@@ -67,7 +68,7 @@ pnpm --filter @zharfa/worker start
 |---------|-----|
 | Web (public) | http://localhost:3000 |
 | Student dashboard | http://localhost:3000/dashboard |
-| Admin (OWNER) | http://localhost:3000/admin |
+| Admin (OWNER) | http://localhost:3000/admin (`pnpm --filter @zharfa/web dev`) |
 | API health | http://localhost:4000/health |
 | Worker health | http://localhost:4001/health |
 | Web health | http://localhost:3000/api/health |
@@ -90,9 +91,9 @@ For local development, the OTP is printed in API logs. Production requires
 `SMS_IR_API_KEY`, `SMS_IR_OTP_TEMPLATE_ID`, and a matching
 `SMS_IR_OTP_PARAMETER_NAME` configured in the SMS.ir Verify template.
 
-- Admin panel: sign in as `admin` → http://localhost:3000/admin
-- Revenue analytics: `/admin/analytics/revenue` (verified paid orders grouped by payment date; refund amounts are explicitly marked as order values, not gateway-confirmed refunds)
-- Course performance report: `/admin/analytics/courses` (paid orders and enrollments from database records; visitor and lesson engagement are not currently measured)
+- Admin panel: `pnpm --filter @zharfa/web dev` → sign in as `admin` at `/login` → http://localhost:3000/admin
+- Revenue analytics: http://localhost:3000/admin/analytics/revenue (verified paid orders grouped by payment date; refund amounts are explicitly marked as order values, not gateway-confirmed refunds)
+- Course performance report: http://localhost:3000/admin/analytics/courses (paid orders and enrollments from database records; visitor and lesson engagement are not currently measured)
 - Student flows: sign in as `sara` (or peers) → http://localhost:3000/dashboard
 Seed also creates categories, courses, curriculum, learning paths, coupons, gateway/SpotPlayer settings rows, sample PENDING/FAILED orders, historical PAID analytics fixtures (seed-only), tickets, notifications, CMS FAQ, and activity log samples. Adapters **never** invent runtime `PAID` or SUCCEEDED SpotPlayer licenses.
 
