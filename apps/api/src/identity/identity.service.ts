@@ -77,6 +77,7 @@ export class IdentityService {
       challengeId: string;
       code: string;
       username?: string;
+      displayName?: string;
       email?: string;
     },
     meta: { userAgent?: string | null; ipAddress?: string | null },
@@ -88,12 +89,21 @@ export class IdentityService {
 
     let user = await this.prisma.user.findUnique({ where: { phone } });
     const username = input.username?.trim();
-    const email = input.email?.trim().toLowerCase();
+    const displayName = input.displayName?.trim();
+    const emailInput = input.email?.trim().toLowerCase();
+    // New student register: name + username + phone (email optional / synthetic).
+    // Legacy clients may still send username + email.
     const registration =
-      !user && username && email ? { username, email } : null;
+      !user && username && (displayName || emailInput)
+        ? {
+            username,
+            displayName: displayName || username,
+            email: emailInput || `${phone}@students.local`,
+          }
+        : null;
     if (!user && !registration) {
       throw new ConflictException(
-        "برای ساخت حساب، نام کاربری و ایمیل را در فرم ثبت‌نام وارد کنید.",
+        "برای ساخت حساب، نام، نام کاربری و شماره را در فرم ثبت‌نام وارد کنید.",
       );
     }
     if (registration) {
@@ -108,7 +118,9 @@ export class IdentityService {
       });
       if (duplicate) {
         throw new ConflictException(
-          "این نام کاربری یا ایمیل قبلاً استفاده شده است.",
+          emailInput
+            ? "این نام کاربری یا ایمیل قبلاً استفاده شده است."
+            : "این نام کاربری قبلاً استفاده شده است.",
         );
       }
     }
@@ -127,7 +139,7 @@ export class IdentityService {
     if (!user) {
       if (!registration) {
         throw new ConflictException(
-          "برای ساخت حساب، نام کاربری و ایمیل را در فرم ثبت‌نام وارد کنید.",
+          "برای ساخت حساب، نام، نام کاربری و شماره را در فرم ثبت‌نام وارد کنید.",
         );
       }
       const normalizedUsername = registration.username.toLowerCase();
@@ -138,7 +150,7 @@ export class IdentityService {
             usernameNormalized: normalizedUsername,
             email: registration.email,
             phone,
-            displayName: registration.username,
+            displayName: registration.displayName,
             role: UserRole.STUDENT,
             phoneVerifiedAt: new Date(),
           },

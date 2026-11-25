@@ -31,6 +31,13 @@ export class OtpVerifyDto extends OtpRequestDto {
   })
   username?: string;
 
+  /** Student display name (اسم) — preferred over username for new registrations. */
+  @IsOptional()
+  @IsString({ message: "نام باید متن باشد." })
+  @MinLength(2, { message: "نام حداقل ۲ نویسه است." })
+  @MaxLength(80, { message: "نام بیش از حد بلند است." })
+  displayName?: string;
+
   @IsOptional()
   @IsString({ message: "ایمیل باید متن باشد." })
   @MinLength(5, { message: "ایمیل معتبر نیست." })
