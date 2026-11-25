@@ -1,3 +1,4 @@
+import { reserveCheckoutOrder } from "./checkout-reservation";
 import {
   shouldDeferFailedVerification,
 } from "./gateways/payment-verification-policy";
@@ -166,8 +167,8 @@ export class CommerceService {
       });
     }
 
-    const order = await this.prisma.order.create({
-      data: {
+    const order = await this.prisma.$transaction(
+      (db) => reserveCheckoutOrder(db, {
         userId,
         courseId: course.id,
         couponId,
@@ -178,8 +179,14 @@ export class CommerceService {
         currency: "IRT",
         status: OrderStatus.PENDING,
         paymentProvider: gateway.provider,
+      }),
+      {
+        isolationLevel:
+          Prisma.TransactionIsolationLevel.ReadCommitted,
+        maxWait: 5000,
+        timeout: 10000,
       },
-    });
+    );
 
     const callbackUrl = this.callbackUrl(gateway.provider, order.id);
     const adapter = this.gateways.getAdapter(gateway.provider);
@@ -196,36 +203,56 @@ export class CommerceService {
     });
 
     if (!created.ok) {
-      assertOrderTransition(order.status, OrderStatus.FAILED);
-      await this.prisma.order.update({
-        where: { id: order.id },
-        data: { status: OrderStatus.FAILED },
-      });
+      /*
+       * Gateway creation may have succeeded remotely
+       * even when the response was lost.
+       * Preserve this reservation for reconciliation.
+       */
       throw new ServiceUnavailableException({
         statusCode: 503,
-        message: created.reason,
+        message:
+          "ایجاد پرداخت به تأیید نهایی نرسید. پیش از تلاش مجدد وضعیت سفارش را بررسی کنید.",
         integrationStatus: created.integrationStatus,
-        code: created.integrationStatus,
+        code: "CHECKOUT_RECONCILIATION_REQUIRED",
+        orderId: order.id,
       });
     }
 
     const idempotencyKey = `${gateway.provider}:${created.authority}`;
-    const tx = await this.prisma.paymentTransaction.create({
-      data: {
-        orderId: order.id,
-        provider: gateway.provider,
-        status: PaymentTransactionStatus.REDIRECTED,
-        amountToman: amount,
-        gatewayAuthority: created.authority,
-        idempotencyKey,
-      },
-    });
+    const tx = await this.prisma.$transaction(
+      async (db) => {
+        const changed = await db.order.updateMany({
+          where: {
+            id: order.id,
+            status: OrderStatus.PENDING,
+          },
+          data: {
+            status: OrderStatus.AWAITING_GATEWAY,
+          },
+        });
 
-    assertOrderTransition(OrderStatus.PENDING, OrderStatus.AWAITING_GATEWAY);
-    await this.prisma.order.update({
-      where: { id: order.id },
-      data: { status: OrderStatus.AWAITING_GATEWAY },
-    });
+        if (changed.count !== 1) {
+          throw new ConflictException(
+            "Checkout reservation state changed",
+          );
+        }
+
+        return db.paymentTransaction.create({
+          data: {
+            orderId: order.id,
+            provider: gateway.provider,
+            status: PaymentTransactionStatus.REDIRECTED,
+            amountToman: amount,
+            gatewayAuthority: created.authority,
+            idempotencyKey,
+          },
+        });
+      },
+      {
+        maxWait: 5000,
+        timeout: 10000,
+      },
+    );
 
     return {
       orderId: order.id,
