@@ -17,6 +17,7 @@ import type { InstructorAuthedRequest } from "../../instructor/instructor.guard"
 import { InstructorGuard } from "../../instructor/instructor.guard";
 import { VIDEO_MASTER_MAX_BYTES } from "./video-upload.rules";
 import { VideoUploadService } from "./video-upload.service";
+import { VideoUploadGuard } from "./video-upload.guard";
 
 class AttachLessonDto {
   @IsString()
@@ -53,10 +54,18 @@ export class VideoUploadController {
   }
 
   @Post("courses/:courseId/video-assets")
+  @UseGuards(VideoUploadGuard)
   @UseInterceptors(
     FileInterceptor("file", {
       storage: memoryStorage(),
-      limits: { fileSize: VIDEO_MASTER_MAX_BYTES, files: 1 },
+      limits: {
+        fileSize: VIDEO_MASTER_MAX_BYTES,
+        files: 1,
+        fields: 4,
+        fieldSize: 1024,
+        fieldNameSize: 64,
+        parts: 5,
+      },
     }),
   )
   async upload(
