@@ -4,7 +4,7 @@ import {
   HttpStatus,
   Injectable,
 } from "@nestjs/common";
-import { OtpChannel, OtpPurpose } from "@zharfa/database";
+import { OtpChannel, OtpPurpose, Prisma } from "@zharfa/database";
 import { PrismaService } from "../prisma/prisma.service";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -55,50 +55,72 @@ export class OtpService {
     purpose: OtpPurpose;
     destinationNormalized: string;
   }): Promise<{ challengeId: string; code: string; expiresAt: Date }> {
-    const recentChallenge = await this.prisma.otpChallenge.findFirst({
-      where: {
-        destinationNormalized: input.destinationNormalized,
-        purpose: input.purpose,
-        channel: input.channel,
-        consumedAt: null,
-        createdAt: { gt: new Date(Date.now() - 60_000) },
-      },
-      select: { id: true },
-    });
-    if (recentChallenge) {
-      throw new HttpException(
-        "برای این شماره اخیراً کد ارسال شده است. کمی صبر کنید.",
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const recentChallenge = await tx.otpChallenge.findFirst({
+            where: {
+              destinationNormalized: input.destinationNormalized,
+              purpose: input.purpose,
+              channel: input.channel,
+              createdAt: { gt: new Date(Date.now() - 60_000) },
+            },
+            select: { id: true },
+          });
+          if (recentChallenge) {
+            throw new HttpException(
+              "برای این شماره اخیراً کد ارسال شده است. کمی صبر کنید.",
+              HttpStatus.TOO_MANY_REQUESTS,
+            );
+          }
+
+          const code = this.generateCode();
+          const codeHash = this.hashCode(code);
+          const expiresAt = new Date(Date.now() + OTP_TTL_MS);
+
+          // Invalidate prior unused challenges for same destination+purpose+channel
+          await tx.otpChallenge.updateMany({
+            where: {
+              destinationNormalized: input.destinationNormalized,
+              purpose: input.purpose,
+              channel: input.channel,
+              consumedAt: null,
+            },
+            data: { consumedAt: new Date() },
+          });
+
+          const challenge = await tx.otpChallenge.create({
+            data: {
+              userId: input.userId ?? null,
+              channel: input.channel,
+              purpose: input.purpose,
+              destinationNormalized: input.destinationNormalized,
+              codeHash,
+              expiresAt,
+            },
+          });
+
+          return { challengeId: challenge.id, code, expiresAt };
+        }, {
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+          maxWait: 5000,
+          timeout: 10000,
+        });
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2034" &&
+          attempt < 3
+        ) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, 50 * (attempt + 1)),
+          );
+          continue;
+        }
+
+        throw error;
+      }
     }
-
-    const code = this.generateCode();
-    const codeHash = this.hashCode(code);
-    const expiresAt = new Date(Date.now() + OTP_TTL_MS);
-
-    // Invalidate prior unused challenges for same destination+purpose+channel
-    await this.prisma.otpChallenge.updateMany({
-      where: {
-        destinationNormalized: input.destinationNormalized,
-        purpose: input.purpose,
-        channel: input.channel,
-        consumedAt: null,
-      },
-      data: { consumedAt: new Date() },
-    });
-
-    const challenge = await this.prisma.otpChallenge.create({
-      data: {
-        userId: input.userId ?? null,
-        channel: input.channel,
-        purpose: input.purpose,
-        destinationNormalized: input.destinationNormalized,
-        codeHash,
-        expiresAt,
-      },
-    });
-
-    return { challengeId: challenge.id, code, expiresAt };
   }
 
   /**
