@@ -1,0 +1,120 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import {
+  DxcDataTable,
+  DxcEmptyState,
+  DxcPanel,
+  DxcRow,
+} from "@/components/dxc/page-kit";
+import { authFetch } from "@/lib/api-client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { DxcFormNotice } from "./form-notice";
+
+type Row = Record<string, unknown>;
+
+function pickRows(data: unknown): { rows: Row[]; total: number } {
+  if (!data || typeof data !== "object") return { rows: [], total: 0 };
+  const obj = data as Record<string, unknown>;
+  if (Array.isArray(obj.items)) {
+    return {
+      rows: obj.items as Row[],
+      total: Number(obj.total ?? obj.items.length),
+    };
+  }
+  if (Array.isArray(data)) {
+    return { rows: data as Row[], total: (data as Row[]).length };
+  }
+  return { rows: [obj], total: 1 };
+}
+
+function cellValue(row: Row, key: string) {
+  const v = row[key];
+  if (v === null || v === undefined) return "—";
+  if (typeof v === "object") return JSON.stringify(v).slice(0, 80);
+  return String(v);
+}
+
+export function AiStudioResourcePanel({
+  loadPath,
+  scanPath,
+  columns,
+  title,
+}: {
+  loadPath: string;
+  scanPath?: string;
+  columns: Array<{ key: string; header: string }>;
+  title?: string;
+}) {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [total, setTotal] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const headers = useMemo(() => columns.map((c) => c.header), [columns]);
+
+  const load = useCallback(async () => {
+    const data = await authFetch<unknown>(loadPath);
+    const picked = pickRows(data);
+    setRows(picked.rows);
+    setTotal(picked.total);
+  }, [loadPath]);
+
+  useEffect(() => {
+    void load().catch((e: unknown) =>
+      setError(e instanceof Error ? e.message : "خطا"),
+    );
+  }, [load]);
+
+  async function scan() {
+    if (!scanPath) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await authFetch(scanPath, { method: "POST", body: "{}" });
+      setMsg("اسکن ثبت شد.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "اسکن ناموفق بود.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <DxcPanel
+      title={title}
+      actions={
+        <div className="flex gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => void load()}>
+            بازخوانی
+          </Button>
+          {scanPath ? (
+            <Button type="button" size="sm" disabled={busy} onClick={() => void scan()}>
+              {busy ? "…" : "اجرای اسکن"}
+            </Button>
+          ) : null}
+        </div>
+      }
+    >
+      {error ? <DxcFormNotice tone="error" title={error} /> : null}
+      {msg ? <DxcFormNotice tone="success" title={msg} /> : null}
+      <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">
+        تعداد: {total.toLocaleString("fa-IR")}
+      </p>
+      {rows.length === 0 ? (
+        <DxcEmptyState title="بدون رکورد" description="داده‌ای از API نیامد." />
+      ) : (
+        <DxcDataTable headers={headers}>
+          {rows.map((row, i) => (
+            <DxcRow
+              key={String(row.id ?? i)}
+              cells={columns.map((c) => cellValue(row, c.key))}
+            />
+          ))}
+        </DxcDataTable>
+      )}
+    </DxcPanel>
+  );
+}

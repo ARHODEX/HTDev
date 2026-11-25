@@ -4,6 +4,7 @@
   "packageManager": "pnpm@10.33.4",
   "scripts": {
     "dev": "turbo run dev",
+    "admin:dev": "pnpm --filter @zharfa/admin dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
@@ -19,7 +20,9 @@
     "prod:up": "docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build",
     "prod:down": "docker compose -f docker-compose.prod.yml --env-file .env.production down",
     "prod:ps": "docker compose -f docker-compose.prod.yml --env-file .env.production ps",
-    "prod:migrate": "docker compose -f docker-compose.prod.yml --env-file .env.production --profile tools run --rm migrate"
+    "prod:migrate": "docker compose -f docker-compose.prod.yml --env-file .env.production --profile tools run --rm migrate",
+    "admin:build": "pnpm --filter @zharfa/admin build",
+    "admin:typecheck": "pnpm --filter @zharfa/admin typecheck"
   },
   "devDependencies": {
     "turbo": "^2.5.4",
