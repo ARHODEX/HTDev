@@ -1,4 +1,9 @@
 import {
+  normalizePaymentCallback,
+  mergePaymentCallback,
+} from "./payment-callback-policy";
+
+import {
   Body,
   Controller,
   Get,
@@ -101,18 +106,42 @@ export class CommerceController {
     @Query() query: Record<string, string>,
     @Res() res: Response,
   ) {
+    let merged: Record<string, unknown>;
+
+    try {
+      merged = mergePaymentCallback(query, body);
+    } catch {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(400).json({
+        message: "Invalid payment callback",
+      });
+    }
+
     return this.finishCallback(
       PaymentProvider.AQAYE_PARDAKHT,
-      { ...query, ...body },
+      merged,
       res,
     );
   }
 
   private async finishCallback(
     provider: PaymentProvider,
-    query: Record<string, string>,
+    rawQuery: Record<string, unknown>,
     res: Response,
   ) {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
+
+    let query: Record<string, string>;
+
+    try {
+      query = normalizePaymentCallback(rawQuery);
+    } catch {
+      return res.status(400).json({
+        message: "Invalid payment callback",
+      });
+    }
+
     const web = this.resolveWebOrigin(query.web);
 
     try {
