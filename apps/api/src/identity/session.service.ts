@@ -44,7 +44,12 @@ export class SessionService {
   }
 
   async findValidSession(rawToken: string) {
-    if (!rawToken) return null;
+    if (
+      typeof rawToken !== "string" ||
+      !/^[A-Za-z0-9_-]{43}$/.test(rawToken)
+    ) {
+      return null;
+    }
     const tokenHash = this.hash(rawToken);
     const session = await this.prisma.session.findUnique({
       where: { tokenHash },
@@ -52,7 +57,7 @@ export class SessionService {
     });
     if (!session) return null;
     if (session.revokedAt) return null;
-    if (session.expiresAt.getTime() < Date.now()) return null;
+    if (session.expiresAt.getTime() <= Date.now()) return null;
     return session;
   }
 

@@ -77,7 +77,19 @@ export function LogoutButton({
   async function logout() {
     setLoading(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        cache: "no-store",
+      });
+
+      if (response.status === 503) {
+        window.alert(
+          "خروج از مرورگر انجام شد، اما ابطال نشست در سرور تأیید نشد.",
+        );
+      } else if (!response.ok) {
+        window.alert("خروج ناموفق بود. دوباره تلاش کنید.");
+        return;
+      }
       setConfirmOpen(false);
       router.replace("/login");
       router.refresh();

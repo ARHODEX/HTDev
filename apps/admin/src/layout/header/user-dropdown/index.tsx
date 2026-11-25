@@ -32,7 +32,19 @@ export default function UserDropdown() {
 
   const handleLogout = () => {
     startTransition(async () => {
-      await fetch("/api/auth/logout", { method: "POST" });
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        cache: "no-store",
+      });
+
+      if (response.status === 503) {
+        window.alert(
+          "خروج از مرورگر انجام شد، اما ابطال نشست در سرور تأیید نشد.",
+        );
+      } else if (!response.ok) {
+        window.alert("خروج ناموفق بود. دوباره تلاش کنید.");
+        return;
+      }
       // Leave basePath `/admin` → storefront login on :3000
       window.location.assign("/login");
     });

@@ -6,27 +6,52 @@ import {
 } from "@/lib/session-cookie";
 import { OWNER_MARKER_COOKIE } from "@/lib/owner-marker";
 import { cookies } from "next/headers";
+import { assertSameOrigin } from "@/lib/csrf";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const blocked = assertSameOrigin(request);
+  if (blocked) return blocked;
+
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE_NAME)?.value;
 
+  let revoked = true;
+
   if (token) {
     try {
-      await fetch(`${apiBaseUrl()}/identity/logout`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "x-session-token": token,
+      const upstream = await fetch(
+        `${apiBaseUrl()}/identity/logout`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "x-session-token": token,
+          },
+          cache: "no-store",
+          signal: AbortSignal.timeout(5000),
         },
-        cache: "no-store",
-      });
+      );
+
+      revoked = upstream.ok;
     } catch {
-      // Cookie clear below still ends the local session.
+      revoked = false;
     }
   }
 
-  const response = NextResponse.json({ ok: true });
+  const response = NextResponse.json(
+    revoked
+      ? { ok: true }
+      : {
+          ok: false,
+          localSessionCleared: true,
+          serverSessionRevoked: false,
+          message: "Server session revocation could not be confirmed",
+        },
+    {
+      status: revoked ? 200 : 503,
+      headers: { "Cache-Control": "no-store" },
+    },
+  );
   const opts = { ...sessionCookieOptions(), maxAge: 0 };
   response.cookies.set(SESSION_COOKIE_NAME, "", opts);
   response.cookies.set(OWNER_MARKER_COOKIE, "", opts);
