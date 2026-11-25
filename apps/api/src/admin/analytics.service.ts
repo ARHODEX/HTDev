@@ -1,9 +1,12 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import {
   CoursePublicationStatus,
+  InstructorWithdrawalStatus,
+  LessonReviewStatus,
   OrderStatus,
   SpotPlayerLicenseStatus,
   TicketStatus,
+  VideoAssetStatus,
 } from "@zharfa/database";
 import { PrismaService } from "../prisma/prisma.service";
 import {
@@ -288,11 +291,22 @@ export class AnalyticsService {
   /**
    * Lightweight attention counts for the admin sidebar.
    * Only surfaces items that still need an owner to look at them.
+   * Keys match public `/admin/*` paths (sidebar maps TailAdmin paths → these).
    */
   async navBadges(): Promise<{
     badges: Record<string, number>;
   }> {
-    const [tickets, orders, spotplayer] = await Promise.all([
+    const securitySince = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const [
+      tickets,
+      orders,
+      spotplayer,
+      security,
+      reviewQueue,
+      settlements,
+      vodAlerts,
+      videoReview,
+    ] = await Promise.all([
       this.prisma.ticket.count({
         where: {
           status: {
@@ -319,12 +333,47 @@ export class AnalyticsService {
           },
         },
       }),
+      this.prisma.securityEvent.count({
+        where: { createdAt: { gte: securitySince } },
+      }),
+      this.prisma.lesson.count({
+        where: {
+          reviewStatus: {
+            in: [
+              LessonReviewStatus.SUBMITTED,
+              LessonReviewStatus.UNDER_REVIEW,
+            ],
+          },
+        },
+      }),
+      this.prisma.instructorWithdrawal.count({
+        where: {
+          status: {
+            in: [
+              InstructorWithdrawalStatus.PENDING,
+              InstructorWithdrawalStatus.APPROVED,
+              InstructorWithdrawalStatus.PROCESSING,
+            ],
+          },
+        },
+      }),
+      this.prisma.vodOpsAlert.count({
+        where: { status: "OPEN" },
+      }),
+      this.prisma.videoAsset.count({
+        where: { status: VideoAssetStatus.READY_FOR_REVIEW },
+      }),
     ]);
 
     const badges: Record<string, number> = {};
     if (tickets > 0) badges["/admin/tickets"] = tickets;
     if (orders > 0) badges["/admin/orders"] = orders;
     if (spotplayer > 0) badges["/admin/spotplayer"] = spotplayer;
+    if (security > 0) badges["/admin/security"] = security;
+    if (reviewQueue > 0) badges["/admin/instructor-sessions"] = reviewQueue;
+    if (settlements > 0) badges["/admin/settlements"] = settlements;
+    if (vodAlerts > 0) badges["/admin/vod-ops"] = vodAlerts;
+    if (videoReview > 0) badges["/admin/vod-ops/assets"] = videoReview;
     return { badges };
   }
 }

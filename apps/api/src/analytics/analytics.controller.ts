@@ -61,9 +61,22 @@ export class AnalyticsController {
   async traffic(
     @Query("from") from?: string,
     @Query("to") to?: string,
+    @Query("channel") channel?: string,
   ) {
     const range = parseInclusiveUtcRange(from, to);
-    return this.analytics.overview(range.from, range.to);
+    return this.analytics.overview(range.from, range.to, { channel });
+  }
+
+  @Get("admin/analytics/path")
+  @RequireAdminPermissions("analytics.read")
+  @UseGuards(OwnerGuard)
+  async pathInsights(
+    @Query("path") path?: string,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    const range = parseInclusiveUtcRange(from, to);
+    return this.analytics.pathInsights(path ?? "", range.from, range.to);
   }
 }
 

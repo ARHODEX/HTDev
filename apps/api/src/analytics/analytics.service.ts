@@ -8,12 +8,33 @@ import {
   ONLINE_WINDOW_MS,
 } from "./analytics.constants";
 import type { IngestAnalyticsDto } from "./dto/ingest-events.dto";
+import {
+  channelLabelFa,
+  classifyTrafficChannel,
+  hostFromReferrer,
+  inferMediumFromReferrer,
+  inferSourceFromReferrer,
+  type TrafficChannelId,
+} from "./traffic-channels";
 
 function clip(value: string | undefined | null, max: number) {
   if (!value) return null;
   const trimmed = value.trim();
   if (!trimmed) return null;
   return trimmed.slice(0, max);
+}
+
+function normalizePublicPath(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/")) return null;
+  try {
+    const url = new URL(trimmed, "https://dxcode.local");
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+    if (path.length > MAX_PATH_LEN) return null;
+    return path;
+  } catch {
+    return null;
+  }
 }
 
 function deviceFromUa(ua: string | null | undefined) {
@@ -69,15 +90,20 @@ export class ProductAnalyticsService {
     const userAgent = clip(opts.userAgent, 400);
 
     if (!session) {
+      const referrer = clip(first?.referrer, MAX_PATH_LEN);
+      const utmSource =
+        clip(first?.source, 120) ?? inferSourceFromReferrer(referrer);
+      const utmMedium =
+        clip(first?.medium, 120) ?? inferMediumFromReferrer(referrer);
       session = await this.prisma.analyticsSession.create({
         data: {
           anonymousId,
           userId: opts.userId ?? null,
           firstPath: clip(first?.pagePath, MAX_PATH_LEN),
           lastPath: clip(first?.pagePath, MAX_PATH_LEN),
-          referrer: clip(first?.referrer, MAX_PATH_LEN),
-          utmSource: clip(first?.source, 120),
-          utmMedium: clip(first?.medium, 120),
+          referrer,
+          utmSource,
+          utmMedium,
           utmCampaign: clip(first?.campaign, 120),
           deviceCategory: device,
           ipAddress,
@@ -120,6 +146,7 @@ export class ProductAnalyticsService {
       }
 
       try {
+        const eventReferrer = clip(event.referrer, MAX_PATH_LEN);
         await this.prisma.analyticsEvent.create({
           data: {
             eventName: event.eventName,
@@ -129,10 +156,14 @@ export class ProductAnalyticsService {
             userId: opts.userId ?? null,
             sessionId: session.id,
             pagePath: clip(event.pagePath, MAX_PATH_LEN),
-            referrer: clip(event.referrer, MAX_PATH_LEN),
+            referrer: eventReferrer,
             deviceCategory: clip(event.deviceCategory, 32) ?? device,
-            source: clip(event.source, 120),
-            medium: clip(event.medium, 120),
+            source:
+              clip(event.source, 120) ??
+              inferSourceFromReferrer(eventReferrer),
+            medium:
+              clip(event.medium, 120) ??
+              inferMediumFromReferrer(eventReferrer),
             campaign: clip(event.campaign, 120),
             contentType: clip(event.contentType, 40),
             contentId: clip(event.contentId, 80),
@@ -209,85 +240,177 @@ export class ProductAnalyticsService {
     };
   }
 
-  async overview(from: Date, to: Date) {
+  async overview(
+    from: Date,
+    to: Date,
+    opts?: { channel?: string | null },
+  ) {
     const viewNames = ["page_view", "landing_page_view"] as const;
-    const where = { occurredAt: { gte: from, lte: to } };
-    const viewWhere = { ...where, eventName: { in: [...viewNames] } };
+    const sessionRows = await this.prisma.analyticsSession.findMany({
+      where: { startedAt: { gte: from, lte: to } },
+      select: {
+        id: true,
+        utmSource: true,
+        utmMedium: true,
+        utmCampaign: true,
+        referrer: true,
+        deviceCategory: true,
+      },
+    });
 
-    const [pageViews, sessions, uniqueAnon, topPages, activity, devices, sources] =
-      await Promise.all([
-        this.prisma.analyticsEvent.count({ where: viewWhere }),
-        this.prisma.analyticsSession.count({
-          where: { startedAt: { gte: from, lte: to } },
-        }),
-        this.prisma.analyticsEvent.findMany({
-          where: viewWhere,
-          distinct: ["anonymousId"],
-          select: { anonymousId: true },
-        }),
-        this.prisma.analyticsEvent.groupBy({
-          by: ["pagePath"],
-          where: { ...viewWhere, pagePath: { not: null } },
-          _count: { _all: true },
-          orderBy: { _count: { pagePath: "desc" } },
-          take: 20,
-        }),
-        this.activityLog(from, to, 120),
-        this.prisma.analyticsSession.groupBy({
-          by: ["deviceCategory"],
-          where: { startedAt: { gte: from, lte: to } },
-          _count: { _all: true },
-          orderBy: { _count: { deviceCategory: "desc" } },
-          take: 12,
-        }),
-        this.prisma.analyticsSession.groupBy({
-          by: ["utmSource"],
-          where: {
-            startedAt: { gte: from, lte: to },
-            utmSource: { not: null },
-          },
-          _count: { _all: true },
-          orderBy: { _count: { utmSource: "desc" } },
-          take: 12,
-        }),
-      ]);
+    const classified = sessionRows.map((s) => {
+      const channel = classifyTrafficChannel({
+        source: s.utmSource,
+        medium: s.utmMedium,
+        referrer: s.referrer,
+      });
+      return { ...s, channel };
+    });
+
+    const channelFilter = opts?.channel?.trim().toLowerCase() || null;
+    const filteredSessions = channelFilter
+      ? classified.filter((s) => s.channel === channelFilter)
+      : classified;
+    const sessionIds = filteredSessions.map((s) => s.id);
+
+    const where = { occurredAt: { gte: from, lte: to } };
+    const viewWhere = {
+      ...where,
+      eventName: { in: [...viewNames] },
+      ...(channelFilter ? { sessionId: { in: sessionIds } } : {}),
+    };
+
+    const [pageViews, uniqueAnon, topPages, activity] = await Promise.all([
+      sessionIds.length === 0 && channelFilter
+        ? Promise.resolve(0)
+        : this.prisma.analyticsEvent.count({ where: viewWhere }),
+      sessionIds.length === 0 && channelFilter
+        ? Promise.resolve([] as { anonymousId: string }[])
+        : this.prisma.analyticsEvent.findMany({
+            where: viewWhere,
+            distinct: ["anonymousId"],
+            select: { anonymousId: true },
+          }),
+      sessionIds.length === 0 && channelFilter
+        ? Promise.resolve(
+            [] as Array<{ pagePath: string | null; _count: { _all: number } }>,
+          )
+        : this.prisma.analyticsEvent.groupBy({
+            by: ["pagePath"],
+            where: { ...viewWhere, pagePath: { not: null } },
+            _count: { _all: true },
+            orderBy: { _count: { pagePath: "desc" } },
+            take: 20,
+          }),
+      this.activityLog(from, to, 120, {
+        sessionIds: channelFilter ? sessionIds : null,
+      }),
+    ]);
+
+    const channelCounts = new Map<TrafficChannelId, number>();
+    const deviceCounts = new Map<string, number>();
+    const sourceCounts = new Map<string, number>();
+    const campaignCounts = new Map<
+      string,
+      { campaign: string; source: string; medium: string; sessions: number }
+    >();
+    const referrerCounts = new Map<string, number>();
+
+    for (const row of filteredSessions) {
+      channelCounts.set(row.channel, (channelCounts.get(row.channel) ?? 0) + 1);
+      const device = row.deviceCategory ?? "unknown";
+      deviceCounts.set(device, (deviceCounts.get(device) ?? 0) + 1);
+      const sourceKey = row.utmSource?.trim() || "(none)";
+      sourceCounts.set(sourceKey, (sourceCounts.get(sourceKey) ?? 0) + 1);
+      if (row.utmCampaign?.trim()) {
+        const key = `${row.utmCampaign}\0${row.utmSource ?? ""}\0${row.utmMedium ?? ""}`;
+        const prev = campaignCounts.get(key);
+        if (prev) prev.sessions += 1;
+        else {
+          campaignCounts.set(key, {
+            campaign: row.utmCampaign.trim(),
+            source: row.utmSource?.trim() || "—",
+            medium: row.utmMedium?.trim() || "—",
+            sessions: 1,
+          });
+        }
+      }
+      const host = hostFromReferrer(row.referrer);
+      if (host) {
+        referrerCounts.set(host, (referrerCounts.get(host) ?? 0) + 1);
+      }
+    }
+
+    const channelBreakdown = [...channelCounts.entries()]
+      .map(([channel, sessions]) => ({
+        channel,
+        label: channelLabelFa(channel),
+        sessions,
+      }))
+      .sort((a, b) => b.sessions - a.sessions);
+
+    const deviceBreakdown = [...deviceCounts.entries()]
+      .map(([device, sessions]) => ({ device, sessions }))
+      .sort((a, b) => b.sessions - a.sessions)
+      .slice(0, 12);
+
+    const sourceBreakdown = [...sourceCounts.entries()]
+      .filter(([source]) => source !== "(none)")
+      .map(([source, sessions]) => ({ source, sessions }))
+      .sort((a, b) => b.sessions - a.sessions)
+      .slice(0, 20);
+
+    const campaignBreakdown = [...campaignCounts.values()]
+      .sort((a, b) => b.sessions - a.sessions)
+      .slice(0, 20);
+
+    const referrerHosts = [...referrerCounts.entries()]
+      .map(([host, sessions]) => ({ host, sessions }))
+      .sort((a, b) => b.sessions - a.sessions)
+      .slice(0, 20);
 
     return {
       range: { from: from.toISOString(), to: to.toISOString() },
+      filter: { channel: channelFilter },
       summary: {
         pageViews,
-        sessions,
+        sessions: filteredSessions.length,
         uniqueVisitorsApprox: uniqueAnon.length,
       },
       topPages: topPages.map((p) => ({
         path: p.pagePath,
         views: p._count._all,
       })),
-      deviceBreakdown: devices.map((d) => ({
-        device: d.deviceCategory ?? "unknown",
-        sessions: d._count._all,
-      })),
-      sourceBreakdown: sources.map((s) => ({
-        source: s.utmSource ?? "unknown",
-        sessions: s._count._all,
-      })),
+      deviceBreakdown,
+      sourceBreakdown,
+      channelBreakdown,
+      campaignBreakdown,
+      referrerHosts,
       activity,
       limitations: [
         "لاگ بازدید فقط برای مالک پنل است و شامل IP و هویت نشست می‌شود.",
         "بازدیدکننده ناشناس تا قبل از ورود فقط با شناسه ناشناس دیده می‌شود.",
         "IP از هدر درخواست سرور ثبت می‌شود؛ پشت پروکسی باید x-forwarded-for درست باشد.",
         "مدت نشست و نرخ پرش دقیق بدون beacon خروج قابل‌اعتماد نیست.",
-        "تفکیک دستگاه و منبع فقط از فیلدهای first-party ثبت‌شده است؛ GA4 مخلوط نشده.",
+        "کانال‌ها از utm_source/utm_medium و دامنهٔ referrer first-party استنتاج می‌شوند؛ GA4 مخلوط نشده.",
+        "برای اندازه‌گیری اینستاگرام/تلگرام لینک با utm_source بسازید یا از referrer همان شبکه استفاده کنید.",
       ],
     };
   }
 
-  async activityLog(from: Date, to: Date, limit = 120) {
+  async activityLog(
+    from: Date,
+    to: Date,
+    limit = 120,
+    opts?: { sessionIds?: string[] | null },
+  ) {
     const take = Math.min(300, Math.max(1, limit));
+    if (opts?.sessionIds && opts.sessionIds.length === 0) return [];
     const rows = await this.prisma.analyticsEvent.findMany({
       where: {
         occurredAt: { gte: from, lte: to },
         eventName: { in: ["page_view", "landing_page_view"] },
+        ...(opts?.sessionIds ? { sessionId: { in: opts.sessionIds } } : {}),
       },
       orderBy: { occurredAt: "desc" },
       take,
@@ -362,6 +485,115 @@ export class ProductAnalyticsService {
         },
       ]),
     );
+  }
+
+  /**
+   * Per-page traffic for journal articles / courses / etc.
+   * Matches exact path and `path?…` variants from the beacon.
+   */
+  async pathInsights(
+    rawPath: string,
+    from: Date,
+    to: Date,
+  ) {
+    const path = normalizePublicPath(rawPath);
+    if (!path) {
+      throw new BadRequestException("مسیر صفحه نامعتبر است.");
+    }
+
+    const viewNames = ["page_view", "landing_page_view"] as const;
+    const pathFilter = {
+      OR: [{ pagePath: path }, { pagePath: { startsWith: `${path}?` } }],
+    };
+    const viewWhere = {
+      occurredAt: { gte: from, lte: to },
+      eventName: { in: [...viewNames] },
+      ...pathFilter,
+    };
+
+    const [pageViews, uniqueAnon, events] = await Promise.all([
+      this.prisma.analyticsEvent.count({ where: viewWhere }),
+      this.prisma.analyticsEvent.findMany({
+        where: viewWhere,
+        distinct: ["anonymousId"],
+        select: { anonymousId: true },
+      }),
+      this.prisma.analyticsEvent.findMany({
+        where: viewWhere,
+        select: {
+          sessionId: true,
+          occurredAt: true,
+          referrer: true,
+          source: true,
+          medium: true,
+          session: {
+            select: {
+              utmSource: true,
+              utmMedium: true,
+              referrer: true,
+            },
+          },
+        },
+        orderBy: { occurredAt: "desc" },
+        take: 2000,
+      }),
+    ]);
+
+    const sessionIds = [...new Set(events.map((e) => e.sessionId))];
+    const channelCounts = new Map<TrafficChannelId, number>();
+    const referrerCounts = new Map<string, number>();
+    const sourceCounts = new Map<string, number>();
+    const dayCounts = new Map<string, number>();
+
+    for (const event of events) {
+      const day = event.occurredAt.toISOString().slice(0, 10);
+      dayCounts.set(day, (dayCounts.get(day) ?? 0) + 1);
+
+      const channel = classifyTrafficChannel({
+        source: event.source ?? event.session.utmSource,
+        medium: event.medium ?? event.session.utmMedium,
+        referrer: event.referrer ?? event.session.referrer,
+      });
+      channelCounts.set(channel, (channelCounts.get(channel) ?? 0) + 1);
+
+      const host = hostFromReferrer(event.referrer ?? event.session.referrer);
+      if (host) {
+        referrerCounts.set(host, (referrerCounts.get(host) ?? 0) + 1);
+      }
+      const sourceKey =
+        (event.source ?? event.session.utmSource)?.trim() || null;
+      if (sourceKey) {
+        sourceCounts.set(sourceKey, (sourceCounts.get(sourceKey) ?? 0) + 1);
+      }
+    }
+
+    return {
+      path,
+      range: { from: from.toISOString(), to: to.toISOString() },
+      summary: {
+        pageViews,
+        sessions: sessionIds.length,
+        uniqueVisitorsApprox: uniqueAnon.length,
+      },
+      series: [...dayCounts.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([date, value]) => ({ date, value })),
+      channelBreakdown: [...channelCounts.entries()]
+        .map(([channel, views]) => ({
+          channel,
+          label: channelLabelFa(channel),
+          views,
+        }))
+        .sort((a, b) => b.views - a.views),
+      sourceBreakdown: [...sourceCounts.entries()]
+        .map(([source, views]) => ({ source, views }))
+        .sort((a, b) => b.views - a.views)
+        .slice(0, 12),
+      referrerHosts: [...referrerCounts.entries()]
+        .map(([host, views]) => ({ host, views }))
+        .sort((a, b) => b.views - a.views)
+        .slice(0, 12),
+    };
   }
 
   async recordServerEvent(input: {
