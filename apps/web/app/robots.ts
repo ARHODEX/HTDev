@@ -34,6 +34,7 @@ const PRIVATE_DISALLOW = [
   "/design-system/",
   "/maintenance",
   "/internal-missing",
+  "/unavailable",
 ] as const;
 
 export default function robots(): MetadataRoute.Robots {

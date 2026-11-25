@@ -40,13 +40,61 @@ function deviceCategory() {
     : "desktop";
 }
 
+const UTM_TOUCH_KEY = "dx_utm_ft";
+
 function utmFromSearch(search: string) {
   const sp = new URLSearchParams(search);
-  return {
-    source: sp.get("utm_source") ?? undefined,
-    medium: sp.get("utm_medium") ?? undefined,
-    campaign: sp.get("utm_campaign") ?? undefined,
-  };
+  let source = sp.get("utm_source") ?? undefined;
+  let medium = sp.get("utm_medium") ?? undefined;
+  let campaign = sp.get("utm_campaign") ?? undefined;
+  // Click ids without explicit UTM still count as paid/search.
+  if (!source && sp.get("gclid")) {
+    source = "google";
+    medium = medium ?? "cpc";
+  }
+  if (!source && (sp.get("fbclid") || sp.get("igshid"))) {
+    source = "instagram";
+    medium = medium ?? "social";
+  }
+  return { source, medium, campaign };
+}
+
+function readFirstTouchUtm() {
+  try {
+    const raw = window.sessionStorage.getItem(UTM_TOUCH_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as {
+      source?: string;
+      medium?: string;
+      campaign?: string;
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeFirstTouchUtm(utm: {
+  source?: string;
+  medium?: string;
+  campaign?: string;
+}) {
+  if (!utm.source && !utm.medium && !utm.campaign) return;
+  try {
+    if (!window.sessionStorage.getItem(UTM_TOUCH_KEY)) {
+      window.sessionStorage.setItem(UTM_TOUCH_KEY, JSON.stringify(utm));
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+function resolveUtm(search: string) {
+  const fromUrl = utmFromSearch(search);
+  if (fromUrl.source || fromUrl.medium || fromUrl.campaign) {
+    writeFirstTouchUtm(fromUrl);
+    return fromUrl;
+  }
+  return readFirstTouchUtm() ?? {};
 }
 
 export function AnalyticsBeacon() {
@@ -58,10 +106,14 @@ export function AnalyticsBeacon() {
     if (!pathname || pathname.startsWith("/admin")) return;
     const anonymousId = ensureId(ANON_KEY);
     let sessionId = sessionRef.current ?? readId(SESSION_KEY) ?? undefined;
-    const utm = utmFromSearch(searchParams?.toString() ?? "");
+    const utm = resolveUtm(searchParams?.toString() ?? "");
     const occurredAt = new Date().toISOString();
     const pagePath = `${pathname}${searchParams?.toString() ? `?${searchParams}` : ""}`;
     const isLanding = !document.referrer || !document.referrer.includes(location.host);
+    const journalMatch = pathname.match(/^\/journal\/([^/]+)\/?$/);
+    const contentMeta = journalMatch
+      ? { contentType: "ARTICLE", contentId: journalMatch[1] }
+      : {};
 
     void fetch("/api/analytics/events", {
       method: "POST",
@@ -77,6 +129,7 @@ export function AnalyticsBeacon() {
             referrer: document.referrer || undefined,
             deviceCategory: deviceCategory(),
             ...utm,
+            ...contentMeta,
             dedupeKey: `${anonymousId}:${pagePath}:${occurredAt.slice(0, 16)}`,
           },
         ],

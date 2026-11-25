@@ -697,152 +697,331 @@ code {
   min-height: calc(100vh - 88px);
 }
 
-/* —— دیسیناب: ورود / ثبت‌نام / بازیابی —— */
-.disinab-auth {
-  display: grid;
-  place-items: center;
-  min-height: min(72vh, 680px);
-  padding: 32px 16px 48px;
-  animation: admin-kpi-in 0.45s ease both;
+/*
+ * DXCodeGlassTheme — student auth (login / register)
+ * Mirrors admin `.dxc-signin` glass plate + aura/grid.
+ * Additive root: `.dxc-glass-theme` · Docs: docs/admin-design/DXCodeGlassTheme.md
+ */
+.dxc-glass-theme {
+  --dxc-glass-theme: DXCodeGlassTheme;
 }
 
-.disinab-auth__plate.disinab {
-  width: min(100%, 26.5rem);
-  margin: 0;
+@keyframes dxc-signin-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.disinab-auth__plate > .disinab__plate {
-  gap: 12px;
-  padding: 20px 18px 16px;
+@keyframes dxc-signin-soft-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translateX(-50%) scale(1.04);
+  }
 }
 
-.disinab-auth__brand-row {
+.dxc-signin--site {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
+  overflow: hidden;
+  min-height: min(72vh, 720px);
+  padding: 32px 16px 48px;
 }
 
-.disinab-auth__mark {
+.dxc-signin__aura {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      120% 80% at 50% -10%,
+      color-mix(in srgb, var(--zharfa-action-primary) 28%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      80% 50% at 0% 100%,
+      color-mix(in srgb, var(--zharfa-action-primary) 16%, transparent),
+      transparent 50%
+    ),
+    linear-gradient(180deg, #080c16 0%, #101828 48%, #0b1220 100%);
+}
+
+[data-theme="light"] .dxc-signin__aura {
+  background:
+    radial-gradient(
+      120% 80% at 50% -10%,
+      color-mix(in srgb, var(--zharfa-action-primary) 22%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      90% 60% at 100% 100%,
+      color-mix(in srgb, var(--zharfa-action-primary) 12%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(180deg, #eef2ff 0%, #f8fafc 42%, #f1f5f9 100%);
+}
+
+.dxc-signin__grid {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--zharfa-action-primary) 10%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--zharfa-action-primary) 10%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 48px 48px;
+  mask-image: radial-gradient(
+    ellipse 70% 60% at 50% 40%,
+    #000 20%,
+    transparent 75%
+  );
+}
+
+.dxc-signin__orb {
+  pointer-events: none;
+  position: absolute;
+  top: -6rem;
+  left: 50%;
+  width: min(32rem, 90vw);
+  height: min(32rem, 90vw);
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--zharfa-action-primary) 22%, transparent);
+  filter: blur(64px);
+  animation: dxc-signin-soft-pulse 7s ease-in-out infinite;
+}
+
+[data-theme="light"] .dxc-signin__orb {
+  background: color-mix(in srgb, var(--zharfa-action-primary) 25%, transparent);
+}
+
+.dxc-signin__plate {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 28rem);
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid
+    color-mix(in srgb, var(--zharfa-action-primary) 25%, transparent);
+  background: color-mix(in srgb, #0c1220 88%, transparent);
+  box-shadow: 0 28px 56px -20px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(12px);
+  animation: dxc-signin-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-theme="light"] .dxc-signin__plate {
+  border-color: color-mix(
+    in srgb,
+    var(--zharfa-action-primary) 20%,
+    transparent
+  );
+  background: color-mix(in srgb, #ffffff 90%, transparent);
+  box-shadow:
+    0 20px 24px -4px rgba(16, 24, 40, 0.08),
+    0 8px 8px -4px rgba(16, 24, 40, 0.03);
+}
+
+.dxc-signin__plate-hairline {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(
+    to left,
+    transparent,
+    color-mix(in srgb, var(--zharfa-action-primary) 70%, transparent),
+    transparent
+  );
+}
+
+.dxc-signin__plate-wash {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 9rem;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--zharfa-action-primary) 18%, transparent),
+    transparent
+  );
+}
+
+.dxc-signin__brand {
+  position: relative;
+  padding: 2rem 1.5rem 1.5rem;
+  text-align: center;
+}
+
+.dxc-signin__mark {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: inherit;
-  text-decoration: none;
-  min-width: 0;
+  margin-inline: auto;
+  margin-bottom: 1.25rem;
+  animation: dxc-signin-rise 640ms 80ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.disinab-auth__mark:hover {
-  text-decoration: none;
+.dxc-signin__mark-glow {
+  position: absolute;
+  inset: -1rem;
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--zharfa-action-primary) 25%, transparent);
+  filter: blur(24px);
 }
 
-.disinab-auth__logo.dxcode-logo,
-.disinab-auth__logo.zharfa-logo {
-  width: 40px;
-  height: 40px;
-  flex: none;
+.dxc-signin__logo.dxcode-logo {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.55);
 }
 
-.disinab-auth__mark span {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-.disinab-auth__mark strong,
-.disinab-auth__mark .dx-wordmark {
+.dxc-signin__wordmark {
+  margin: 0;
   font-family: var(--dx-font-brand, var(--zharfa-font-latin));
-  font-size: 1.05rem;
+  font-size: clamp(2.4rem, 6vw, 3rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+[data-theme="light"] .dxc-signin__wordmark {
+  color: #0a0f1a;
+}
+
+.dxc-signin__kicker {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--zharfa-action-primary) 85%, #fff);
+}
+
+[data-theme="light"] .dxc-signin__kicker {
+  color: var(--zharfa-action-primary);
+}
+
+.dxc-signin__title {
+  margin: 0.85rem 0 0;
+  font-size: 1.15rem;
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0.05em;
+  line-height: 1.35;
+  color: var(--zharfa-text-primary);
 }
 
-.disinab-auth__mark em {
+.dxc-signin__subtitle {
+  margin: 0.4rem auto 0;
+  max-width: 22rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
   color: var(--zharfa-text-secondary);
-  font-family: var(--dx-font-tech, var(--zharfa-font-code));
-  font-style: normal;
-  font-size: 0.62rem;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  line-height: 1.3;
 }
 
-.disinab-auth__plate h1 {
-  margin: 0;
-  font-size: clamp(1.35rem, 3vw, 1.7rem);
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+.dxc-signin__body {
+  position: relative;
+  padding: 1.25rem 1.5rem 2rem;
+  border-top: 1px solid
+    color-mix(in srgb, #ffffff 8%, transparent);
+  text-align: start;
 }
 
-.disinab-auth__plate .disinab__line {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.55;
+[data-theme="light"] .dxc-signin__body {
+  border-top-color: color-mix(in srgb, #0a0f1a 8%, transparent);
 }
 
-.disinab-auth .auth-form {
+.dxc-signin__form.auth-form,
+.dxc-signin .auth-form {
   gap: 12px;
   margin-top: 2px;
 }
 
-.disinab-auth .auth-form__submit {
-  min-height: 40px;
-  margin-top: 4px;
+.dxc-signin .auth-form__submit {
+  min-height: 44px;
+  margin-top: 6px;
   border-radius: 12px;
   font-weight: 700;
 }
 
-.disinab-auth .auth-form__ghost-link {
-  margin-top: 2px;
+.dxc-signin .auth-form__ghost-link {
+  margin-top: 4px;
   font-size: 0.84rem;
   font-weight: 600;
 }
 
-.disinab-auth__footer {
+.dxc-signin__footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 6px 8px;
-  margin-top: 2px;
-  padding-top: 4px;
+  margin-top: 1rem;
+  padding-top: 0.25rem;
   color: var(--zharfa-text-secondary);
   font-size: 0.84rem;
   text-align: center;
 }
 
-.disinab-auth__footer a {
+.dxc-signin__footer a {
   color: var(--zharfa-text-link);
   font-weight: 700;
   text-decoration: none;
 }
 
-.disinab-auth__footer a:hover {
+.dxc-signin__footer a:hover {
   text-decoration: underline;
 }
 
 @media (max-width: 640px) {
-  .disinab-auth {
-    padding: 24px 14px 40px;
-    min-height: min(68vh, 620px);
+  .dxc-signin--site {
+    min-height: min(68vh, 640px);
+    padding: 20px 12px 36px;
   }
 
-  .disinab-auth__plate.disinab {
-    width: min(100%, 24.5rem);
+  .dxc-signin__brand {
+    padding: 1.5rem 1.15rem 1.15rem;
   }
 
-  .disinab-auth__plate > .disinab__plate {
-    gap: 10px;
-    padding: 18px 14px 14px;
+  .dxc-signin__body {
+    padding: 1.1rem 1.15rem 1.5rem;
   }
 
-  .disinab-auth__logo.dxcode-logo,
-  .disinab-auth__logo.zharfa-logo {
-    width: 36px;
-    height: 36px;
+  .dxc-signin__logo.dxcode-logo {
+    width: 68px;
+    height: 68px;
+  }
+
+  .dxc-signin__wordmark {
+    font-size: 2.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dxc-signin__orb,
+  .dxc-signin__plate,
+  .dxc-signin__mark {
+    animation: none;
   }
 }
 
@@ -9194,25 +9373,6 @@ ul.disinab-roadmap__path-index {
   align-content: center;
 }
 
-.disinab-article__brand-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  min-width: 0;
-}
-
-.disinab-article__intro .disinab__brand {
-  margin: 0;
-}
-
-.disinab-article__badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
 .disinab-article__intro h1 {
   margin: 0;
   max-width: 18ch;
@@ -9713,8 +9873,40 @@ ul.disinab-roadmap__path-index {
 }
 
 .disinab-article__more-grid.note-grid {
-  margin-top: 4px;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   gap: 14px;
+  margin-top: 4px;
+  margin-inline: -2px;
+  padding-inline: 2px;
+  padding-block: 2px 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  grid-template-columns: none;
+  width: auto;
+  max-width: 100%;
+}
+
+.disinab-article__more-grid.note-grid > li {
+  flex: 0 0 min(18.5rem, 78%);
+  width: min(18.5rem, 78%);
+  max-width: min(18.5rem, 78%);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .disinab-article__more-grid.note-grid > li {
+    flex-basis: min(20rem, 32%);
+    width: min(20rem, 32%);
+    max-width: min(20rem, 32%);
+  }
 }
 
 @media (max-width: 1100px) {
@@ -9839,26 +10031,6 @@ ul.disinab-roadmap__path-index {
 
   .disinab-article__intro {
     gap: 12px;
-  }
-
-  .disinab-article__brand-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-  }
-
-  /* موضوع در breadcrumb هست؛ تکرار روی موبایل شلوغ می‌کند */
-  .disinab-article__badges {
-    display: none;
-  }
-
-  .disinab-article__brand-row > .disinab__badge {
-    display: none;
-  }
-
-  .disinab-article__intro .disinab__brand {
-    font-size: 0.82rem;
-    letter-spacing: 0.01em;
   }
 
   .disinab-article__intro h1 {

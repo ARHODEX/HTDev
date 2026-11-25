@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Button } from "@zharfa/ui";
 import { BrandText } from "../../../components/brand-text";
+import { adminAppAbsoluteUrl } from "../../../lib/admin-app-url";
 import { privateMetadata } from "../../../lib/seo";
 
 export const metadata: Metadata = privateMetadata("تعمیرات");
 
 export default function MaintenancePage() {
+  const adminSignIn = adminAppAbsoluteUrl("/signin");
+
   return (
     <article className="editorial">
       <p className="editorial__eyebrow">تعمیرات</p>
@@ -17,7 +20,7 @@ export default function MaintenancePage() {
         ادامه دهید. خرید و کاتالوگ بعد از برداشتن این حالت برمی‌گردند.
       </p>
       <div className="editorial__actions">
-        <Button href="/login?next=/admin" variant="secondary">
+        <Button href={adminSignIn} variant="secondary">
           ورود مدیر
         </Button>
       </div>

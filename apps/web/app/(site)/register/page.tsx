@@ -6,11 +6,8 @@ export default function RegisterPage() {
   return (
     <Suspense
       fallback={
-        <AuthShell
-          title="ورود یا عضویت با موبایل"
-          subtitle="در حال آماده‌سازی…"
-        >
-          <p className="disinab__line">لطفاً صبر کنید.</p>
+        <AuthShell title="ثبت‌نام دانشجو" subtitle="در حال آماده‌سازی…">
+          <p className="dxc-signin__subtitle">لطفاً صبر کنید.</p>
         </AuthShell>
       }
     >

@@ -5,10 +5,7 @@ import { ArticleBody } from "../../../../components/article-body";
 import { ArticleCard } from "../../../../components/article-card";
 import { ArticleShareLink } from "../../../../components/article-share-link";
 import { DisinabArticleCarousel } from "../../../../components/disinab-article-carousel";
-import {
-  DisinabBadge,
-  DisinabPlate,
-} from "../../../../components/disinab";
+import { DisinabPlate } from "../../../../components/disinab";
 import {
   inlinePlainText,
   parseArticleMarkdown,
@@ -191,25 +188,6 @@ export default async function ArticlePage({ params }: { params: Params }) {
 
         <div className="disinab-article__hero-grid">
           <div className="disinab-article__intro">
-            <div className="disinab-article__brand-row">
-              <p className="disinab__brand">مقالات DXCode</p>
-              {topics.length > 0 ? (
-                <div className="disinab-article__badges">
-                  {topics.slice(0, 2).map((topic) => (
-                    <Link
-                      key={topic.slug}
-                      href={topic.href}
-                      className="topic-chip"
-                    >
-                      {topic.name}
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <DisinabBadge tone="muted">ژورنال</DisinabBadge>
-              )}
-            </div>
-
             <h1 id="article-title" itemProp="headline">
               {article.title}
             </h1>

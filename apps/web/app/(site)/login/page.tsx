@@ -6,8 +6,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <AuthShell title="ورود با موبایل" subtitle="در حال آماده‌سازی…">
-          <p className="disinab__line">لطفاً صبر کنید.</p>
+        <AuthShell title="ورود دانشجو" subtitle="در حال آماده‌سازی…">
+          <p className="dxc-signin__subtitle">لطفاً صبر کنید.</p>
         </AuthShell>
       }
     >

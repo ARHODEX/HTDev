@@ -11,18 +11,17 @@ import { safeNextPath } from "../lib/safe-path";
 
 type Props = { mode: "login" | "register" };
 type Step = "phone" | "code";
-type FieldKey = "username" | "email" | "phone" | "code";
+type FieldKey = "displayName" | "username" | "phone" | "code";
 
 const USERNAME_RE = /^[a-zA-Z][a-zA-Z0-9_-]{2,31}$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function PhoneOtpAuth({ mode }: Props) {
   const router = useRouter();
   const search = useSearchParams();
   const next = safeNextPath(search.get("next"), "/dashboard");
   const [step, setStep] = useState<Step>("phone");
+  const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [challengeId, setChallengeId] = useState("");
   const [code, setCode] = useState("");
@@ -40,16 +39,16 @@ export function PhoneOtpAuth({ mode }: Props) {
       errors.phone = REQUIRED_FIELD_MESSAGE;
     }
     if (mode === "register") {
+      if (!displayName.trim()) {
+        errors.displayName = REQUIRED_FIELD_MESSAGE;
+      } else if (displayName.trim().length < 2) {
+        errors.displayName = "نام حداقل ۲ نویسه است.";
+      }
       if (!username.trim()) {
         errors.username = REQUIRED_FIELD_MESSAGE;
       } else if (!USERNAME_RE.test(username.trim())) {
         errors.username =
           "نام کاربری باید با حرف لاتین شروع شود و فقط حرف، عدد، _ و - داشته باشد.";
-      }
-      if (!email.trim()) {
-        errors.email = REQUIRED_FIELD_MESSAGE;
-      } else if (!EMAIL_RE.test(email.trim())) {
-        errors.email = "ایمیل معتبر نیست.";
       }
     }
 
@@ -98,7 +97,10 @@ export function PhoneOtpAuth({ mode }: Props) {
           challengeId,
           code,
           ...(mode === "register"
-            ? { username: username.trim(), email: email.trim() }
+            ? {
+                displayName: displayName.trim(),
+                username: username.trim(),
+              }
             : {}),
         }),
       });
@@ -117,8 +119,13 @@ export function PhoneOtpAuth({ mode }: Props) {
 
   return (
     <AuthShell
-      title={mode === "register" ? "ورود یا عضویت با موبایل" : "ورود با موبایل"}
-      subtitle="شماره موبایل را وارد کنید تا کد تایید پیامکی برایتان ارسال شود."
+      title={mode === "register" ? "ثبت‌نام دانشجو" : "ورود دانشجو"}
+      subtitle={
+        mode === "register"
+          ? "اسم، نام‌کاربری و شماره را وارد کنید؛ کد تایید پیامکی ارسال می‌شود."
+          : "شماره موبایل را وارد کنید تا کد تایید پیامکی برایتان ارسال شود."
+      }
+      kicker={mode === "register" ? "عضویت در DXCode" : "آموزش DXCode"}
       footer={
         mode === "register" ? (
           <>
@@ -126,7 +133,7 @@ export function PhoneOtpAuth({ mode }: Props) {
           </>
         ) : (
           <>
-            حساب ندارید؟ <Link href="/register">ساخت حساب با شماره موبایل</Link>
+            حساب ندارید؟ <Link href="/register">ثبت‌نام با شماره موبایل</Link>
           </>
         )
       }
@@ -137,12 +144,28 @@ export function PhoneOtpAuth({ mode }: Props) {
         </Notice>
       ) : null}
       {step === "phone" ? (
-        <form className="auth-form" onSubmit={requestCode} noValidate>
+        <form className="auth-form dxc-signin__form" onSubmit={requestCode} noValidate>
           {mode === "register" ? (
             <>
               <Field
+                id="auth-display-name"
+                label="اسم"
+                autoComplete="name"
+                value={displayName}
+                onChange={(event) => {
+                  setDisplayName(event.target.value);
+                  setFieldErrors((previous) => ({
+                    ...previous,
+                    displayName: undefined,
+                  }));
+                }}
+                error={fieldErrors.displayName}
+                required
+                aria-required="true"
+              />
+              <Field
                 id="auth-username"
-                label="نام کاربری"
+                label="نام‌کاربری"
                 autoComplete="username"
                 dir="ltr"
                 hint="حروف لاتین، عدد، _ و -"
@@ -158,29 +181,11 @@ export function PhoneOtpAuth({ mode }: Props) {
                 required
                 aria-required="true"
               />
-              <Field
-                id="auth-email"
-                label="ایمیل"
-                type="email"
-                autoComplete="email"
-                dir="ltr"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  setFieldErrors((previous) => ({
-                    ...previous,
-                    email: undefined,
-                  }));
-                }}
-                error={fieldErrors.email}
-                required
-                aria-required="true"
-              />
             </>
           ) : null}
           <Field
             id="auth-phone"
-            label="شماره موبایل"
+            label="شماره"
             type="tel"
             inputMode="tel"
             autoComplete="tel"
@@ -203,7 +208,7 @@ export function PhoneOtpAuth({ mode }: Props) {
           </Button>
         </form>
       ) : (
-        <form className="auth-form" onSubmit={verifyCode} noValidate>
+        <form className="auth-form dxc-signin__form" onSubmit={verifyCode} noValidate>
           <Notice tone="information" title="کد تایید ارسال شد">
             کد ۶ رقمی را به {phone} فرستادیم.
             {mode === "register"
