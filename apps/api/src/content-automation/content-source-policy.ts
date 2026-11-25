@@ -4,6 +4,17 @@ import type {
   SsrfCheckResult,
 } from "../ai-studio/research/ssrf-guard";
 
+export const CONTENT_SOURCE_HOSTS = new Set([
+  "docs.python.org",
+  "fastapi.tiangolo.com",
+  "docs.pytest.org",
+  "docs.flutter.dev",
+  "riverpod.dev",
+  "pub.dev",
+  "owasp.org",
+  "cheatsheetseries.owasp.org",
+]);
+
 export function assertSafeContentSourceUrl(
   raw: string,
 ): SsrfCheckResult {
@@ -65,6 +76,13 @@ export function assertSafeContentSourceUrl(
     return {
       ok: false,
       reason: "hostname_forbidden",
+    };
+  }
+
+  if (!CONTENT_SOURCE_HOSTS.has(hostname)) {
+    return {
+      ok: false,
+      reason: "host_not_allowlisted",
     };
   }
 

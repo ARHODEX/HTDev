@@ -32,7 +32,7 @@ import {
 const source = {
   key: "synthetic",
   name: "Synthetic Source",
-  url: "https://example.com/article",
+  url: "https://docs.python.org/article",
 };
 
 function response(
@@ -96,7 +96,7 @@ describe("Content source URL security", () => {
       ),
     ).toMatchObject({
       hostname: "8.8.8.8",
-      servername: "example.com",
+      servername: "docs.python.org",
       port: 443,
       rejectUnauthorized: true,
     });
