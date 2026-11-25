@@ -10,11 +10,13 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user } = await requireAdmin();
+  const { user, authz } = await requireAdmin();
   const [badges, activityPage] = await Promise.all([
     fetchAdminNavBadges(),
     fetchAdminActivity({ pageSize: 8 }),
   ]);
+  const isOwner = Boolean(authz?.isOwner || user.role === "OWNER");
+  const permissions = isOwner ? ["*"] : (authz?.permissions ?? []);
 
   return (
     <AdminShell
@@ -22,6 +24,8 @@ export default async function AdminLayout({
         user,
         badges,
         activity: activityPage?.items ?? [],
+        isOwner,
+        permissions,
       }}
     >
       {children}

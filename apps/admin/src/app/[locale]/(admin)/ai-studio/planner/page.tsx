@@ -1,42 +1,18 @@
-import {
-  DxcEmptyState,
-  DxcErrorState,
-  DxcFactGrid,
-  DxcPageHeader,
-  DxcPanel,
-} from "@/components/dxc/page-kit";
-import { fetchAiStudioStatus } from "@/lib/admin";
+import { AiStudioPlannerPanel } from "@/components/dxc/ai-studio/ai-studio-planner-panel";
+import { DxcPageHeader, DxcPanel } from "@/components/dxc/page-kit";
 import { requireAdminPage } from "@/lib/require-admin";
 
 export default async function Page() {
   await requireAdminPage("/ai-studio/planner");
-  const data = await fetchAiStudioStatus();
-  const entries = data
-    ? Object.entries(data as Record<string, unknown>).slice(0, 24)
-    : [];
   return (
     <div>
       <DxcPageHeader
         eyebrow="AI Studio"
-        title="Content Planner"
-        description="پیکربندی و وضعیت واقعی از Nest."
+        title="برنامه‌ریز محتوا"
+        description="گردش‌کار واقعی روی Nest — بدون JSON خام."
       />
       <DxcPanel>
-        {!data ? (
-          <DxcErrorState title="بارگذاری ناموفق بود" />
-        ) : entries.length === 0 ? (
-          <DxcEmptyState title="داده‌ای نیست" />
-        ) : (
-          <DxcFactGrid
-            facts={entries.map(([k, v]) => ({
-              label: k,
-              value:
-                typeof v === "object" && v !== null
-                  ? JSON.stringify(v).slice(0, 160)
-                  : String(v ?? "—"),
-            }))}
-          />
-        )}
+        <AiStudioPlannerPanel />
       </DxcPanel>
     </div>
   );

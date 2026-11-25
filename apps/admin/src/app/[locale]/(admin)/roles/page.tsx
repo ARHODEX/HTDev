@@ -1,3 +1,4 @@
+import { AdminRolesPanel } from "@/components/dxc/roles-panel";
 import {
   DxcDataTable,
   DxcErrorState,
@@ -10,6 +11,7 @@ import {
   adminFetchPermissionCatalog,
   adminFetchRoles,
 } from "@/lib/admin-staff";
+import { formatDateFa } from "@/lib/format-fa";
 import { requireAdminPage } from "@/lib/require-admin";
 
 export default async function RolesPage() {
@@ -31,56 +33,25 @@ export default async function RolesPage() {
       {!roles || !catalog ? (
         <DxcErrorState title="خطا" description="دریافت نقش‌ها ناموفق بود." />
       ) : (
-        <>
-          <DxcPanel title="نقش‌ها" className="mb-6">
-            <DxcDataTable headers={["نام", "کلید", "اعضا", "مجوزها"]}>
-              {roles.map((role) => (
-                <DxcRow
-                  key={role.id}
-                  cells={[
-                    role.nameFa,
-                    <code key="k" dir="ltr">
-                      {role.key}
-                    </code>,
-                    role.memberCount.toLocaleString("fa-IR"),
-                    role.permissions.length.toLocaleString("fa-IR"),
-                  ]}
-                />
-              ))}
-            </DxcDataTable>
-          </DxcPanel>
-
-          <DxcPanel title="کاتالوگ مجوزها" className="mb-6">
-            <DxcDataTable headers={["کلید", "دامنه", "برچسب"]}>
-              {catalog.map((p) => (
-                <DxcRow
-                  key={p.key}
-                  cells={[
-                    <code key="k" dir="ltr">
-                      {p.key}
-                    </code>,
-                    p.domain,
-                    p.labelFa,
-                  ]}
-                />
-              ))}
-            </DxcDataTable>
-          </DxcPanel>
-        </>
+        <DxcPanel title="ویرایشگر نقش" className="mb-6">
+          <AdminRolesPanel initialRoles={roles} catalog={catalog} />
+        </DxcPanel>
       )}
 
-      <DxcPanel title="ممیزی نقش‌ها">
-        {!audit?.length ? (
-          <p className="text-sm text-gray-500">رویدادی نیست.</p>
+      <DxcPanel title="تاریخچه نقش‌ها">
+        {!audit ? (
+          <DxcErrorState title="تاریخچه در دسترس نیست" />
+        ) : audit.length === 0 ? (
+          <p className="text-sm text-gray-500">رویدادی ثبت نشده.</p>
         ) : (
-          <DxcDataTable headers={["زمان", "اقدام", "خلاصه"]}>
-            {audit.slice(0, 15).map((a) => (
+          <DxcDataTable headers={["خلاصه", "عامل", "زمان"]}>
+            {audit.map((row) => (
               <DxcRow
-                key={a.id}
+                key={row.id}
                 cells={[
-                  new Date(a.createdAt).toLocaleString("fa-IR"),
-                  a.action,
-                  a.summary,
+                  row.summary,
+                  row.actor?.displayName ?? "—",
+                  formatDateFa(row.createdAt),
                 ]}
               />
             ))}

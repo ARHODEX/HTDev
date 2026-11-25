@@ -8,6 +8,8 @@ export type AdminShellData = {
   user: PublicUser;
   badges: AdminNavBadges;
   activity: AdminActivityItem[];
+  isOwner: boolean;
+  permissions: string[];
 };
 
 const AdminShellContext = createContext<AdminShellData | null>(null);

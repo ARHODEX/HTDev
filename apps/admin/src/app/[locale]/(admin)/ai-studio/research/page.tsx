@@ -1,35 +1,35 @@
+import { AiStudioResearchPanel } from "@/components/dxc/ai-studio/ai-studio-research-panel";
 import {
-  DxcDataTable,
-  DxcEmptyState,
   DxcErrorState,
   DxcPageHeader,
   DxcPanel,
-  DxcRow,
 } from "@/components/dxc/page-kit";
-import { fetchAiStudioCompetitors } from "@/lib/admin";
+import { fetchAiStudioResearchAllowlist } from "@/lib/admin";
 import { requireAdminPage } from "@/lib/require-admin";
 
 export default async function Page() {
   await requireAdminPage("/ai-studio/research");
-  const rows = await fetchAiStudioCompetitors();
+  let hosts: string[] = [];
+  let loadError: string | null = null;
+  try {
+    const allowlist = await fetchAiStudioResearchAllowlist();
+    hosts = allowlist.hosts;
+  } catch (err) {
+    loadError = err instanceof Error ? err.message : "بارگذاری allowlist ناموفق بود";
+  }
+
   return (
     <div>
       <DxcPageHeader
         eyebrow="AI Studio"
-        title="Research Lab"
-        description="رقبا و سیگنال‌های تحقیق محتوا."
+        title="تحقیق رقیب"
+        description="فقط میزبان‌های allowlist؛ بدون شبیه‌سازی موفقیت."
       />
       <DxcPanel>
-        {!rows ? (
-          <DxcErrorState title="بارگذاری Research ناموفق بود" />
-        ) : rows.length === 0 ? (
-          <DxcEmptyState title="رقیبی ثبت نشده" />
+        {loadError ? (
+          <DxcErrorState title="Research Lab در دسترس نیست" description={loadError} />
         ) : (
-          <DxcDataTable headers={["دامنه", "نام"]}>
-            {rows.map((r) => (
-              <DxcRow key={r.id} cells={[r.domain, r.displayName]} />
-            ))}
-          </DxcDataTable>
+          <AiStudioResearchPanel hosts={hosts} />
         )}
       </DxcPanel>
     </div>

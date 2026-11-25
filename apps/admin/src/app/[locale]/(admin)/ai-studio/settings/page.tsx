@@ -1,41 +1,43 @@
+import { AiStudioSettingsForm } from "@/components/dxc/ai-studio/ai-studio-settings-form";
 import {
-  DxcEmptyState,
   DxcErrorState,
-  DxcFactGrid,
   DxcPageHeader,
   DxcPanel,
 } from "@/components/dxc/page-kit";
-import { fetchAiStudioSettings } from "@/lib/admin";
+import {
+  fetchAiStudioModels,
+  fetchAiStudioSettings,
+} from "@/lib/admin";
 import { requireAdminPage } from "@/lib/require-admin";
 
 export default async function Page() {
   await requireAdminPage("/ai-studio/settings");
-  const data = await fetchAiStudioSettings();
-  const entries = data
-    ? Object.entries(data as Record<string, unknown>).slice(0, 24)
-    : [];
+  let settings = null;
+  let models: Array<{ id: string; ownedBy?: string; contextLength?: number }> = [];
+  try {
+    settings = await fetchAiStudioSettings();
+  } catch {
+    settings = null;
+  }
+  try {
+    const listed = await fetchAiStudioModels();
+    models = listed?.models ?? [];
+  } catch {
+    models = [];
+  }
+
   return (
     <div>
       <DxcPageHeader
         eyebrow="AI Studio"
         title="تنظیمات AI"
-        description="پیکربندی و وضعیت واقعی از Nest."
+        description="بودجه، مدل پیش‌فرض و کلید ارائه‌دهنده — بدون نمایش secret."
       />
       <DxcPanel>
-        {!data ? (
-          <DxcErrorState title="بارگذاری ناموفق بود" />
-        ) : entries.length === 0 ? (
-          <DxcEmptyState title="داده‌ای نیست" />
+        {!settings ? (
+          <DxcErrorState title="بارگذاری تنظیمات ناموفق بود" />
         ) : (
-          <DxcFactGrid
-            facts={entries.map(([k, v]) => ({
-              label: k,
-              value:
-                typeof v === "object" && v !== null
-                  ? JSON.stringify(v).slice(0, 160)
-                  : String(v ?? "—"),
-            }))}
-          />
+          <AiStudioSettingsForm initial={settings} models={models} />
         )}
       </DxcPanel>
     </div>

@@ -1,3 +1,4 @@
+import { OrderActionsForm } from "@/components/dxc/order-actions-form";
 import {
   DxcFactGrid,
   DxcLink,
@@ -75,6 +76,21 @@ export default async function OrderDetailPage({ params }: { params: Params }) {
           </ul>
         </DxcPanel>
       ) : null}
+
+      <DxcPanel title="اقدامات مجاز" className="mt-6">
+        <OrderActionsForm
+          orderId={order.id}
+          status={order.status}
+          allowedNextStatuses={order.allowedNextStatuses}
+          canRetryLicense={
+            order.status === "PAID" &&
+            (order.licenses.length === 0 ||
+              order.licenses.some((l) =>
+                ["FAILED", "PENDING", "QUEUED"].includes(l.status),
+              ))
+          }
+        />
+      </DxcPanel>
     </>
   );
 }
