@@ -1,4 +1,8 @@
 import {
+  shouldDeferFailedVerification,
+} from "./gateways/payment-verification-policy";
+
+import {
   BadRequestException,
   ConflictException,
   Inject,
@@ -331,6 +335,35 @@ export class CommerceService {
     });
 
     if (!verify.ok) {
+      if (shouldDeferFailedVerification(provider, verify)) {
+        const current =
+          await this.prisma.paymentTransaction.findUnique({
+            where: { id: tx.id },
+            include: { order: true },
+          });
+
+        if (
+          current?.status === PaymentTransactionStatus.VERIFIED &&
+          current.order.status === OrderStatus.PAID
+        ) {
+          return {
+            outcome: "already_paid" as const,
+            orderId: current.orderId,
+            redirectPath:
+              `/payments/success?orderId=${current.orderId}`,
+          };
+        }
+
+        /*
+         * Leave CALLBACK_RECEIVED / AWAITING_GATEWAY
+         * unchanged until authoritative verification.
+         * No failed-order event or entitlement mutation.
+         */
+        throw new ServiceUnavailableException(
+          "تأیید نهایی پرداخت هنوز امکان‌پذیر نیست. از پرداخت مجدد خودداری کنید و وضعیت سفارش را پیگیری کنید.",
+        );
+      }
+
       assertPaymentTransition(
         PaymentTransactionStatus.CALLBACK_RECEIVED,
         PaymentTransactionStatus.FAILED,

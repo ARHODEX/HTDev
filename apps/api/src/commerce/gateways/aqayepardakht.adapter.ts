@@ -109,7 +109,7 @@ export class AqayePardakhtAdapter implements PaymentGatewayAdapter {
         raw: result.raw,
       };
     } catch (err) {
-      this.logger.error("AqayePardakht create failed", err as Error);
+      this.logger.error("AqayePardakht create failed");
       return {
         ok: false,
         integrationStatus: "IMPLEMENTED",
@@ -178,7 +178,7 @@ export class AqayePardakhtAdapter implements PaymentGatewayAdapter {
         raw: result.raw,
       };
     } catch (err) {
-      this.logger.error("AqayePardakht verify failed", err as Error);
+      this.logger.error("AqayePardakht verify failed");
       return {
         ok: false,
         reason: "ارتباط با آقای پرداخت برای تأیید برقرار نشد.",
