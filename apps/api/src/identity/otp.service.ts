@@ -9,6 +9,9 @@ import { PrismaService } from "../prisma/prisma.service";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_LENGTH = 6;
+const OTP_DAILY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const OTP_DAILY_LIMIT = 10;
+
 
 function hashOtp(code: string, pepper: string): string {
   return createHash("sha256")
@@ -70,6 +73,26 @@ export class OtpService {
           if (recentChallenge) {
             throw new HttpException(
               "برای این شماره اخیراً کد ارسال شده است. کمی صبر کنید.",
+              HttpStatus.TOO_MANY_REQUESTS,
+            );
+          }
+
+
+          const dailyCount = await tx.otpChallenge.count({
+            where: {
+              destinationNormalized: input.destinationNormalized,
+              channel: input.channel,
+              createdAt: {
+                gt: new Date(
+                  Date.now() - OTP_DAILY_WINDOW_MS,
+                ),
+              },
+            },
+          });
+
+          if (dailyCount >= OTP_DAILY_LIMIT) {
+            throw new HttpException(
+              "سقف ارسال کد تایید در ۲۴ ساعت گذشته تکمیل شده است.",
               HttpStatus.TOO_MANY_REQUESTS,
             );
           }

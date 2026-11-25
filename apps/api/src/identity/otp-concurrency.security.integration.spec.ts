@@ -47,6 +47,117 @@ describe("OTP issuance and consumption security", () => {
     }
   });
 
+
+  async function seedHistory(
+    destination: ReturnType<typeof input>,
+    count: number,
+    ageMs: number,
+  ) {
+    await prisma.otpChallenge.createMany({
+      data: Array.from({ length: count }, (_, i) => ({
+        channel: destination.channel,
+        purpose: destination.purpose,
+        destinationNormalized:
+          destination.destinationNormalized,
+        codeHash: otp.hashCode("000000"),
+        createdAt: new Date(Date.now() - ageMs - i),
+        consumedAt: new Date(Date.now() - ageMs),
+        expiresAt: new Date(Date.now() - ageMs + 600000),
+      })),
+    });
+  }
+
+  it("blocks issuance after daily quota is exhausted", async () => {
+    const destination = input("daily-limit");
+
+    await seedHistory(destination, 10, 120000);
+
+    await expect(
+      otp.createChallenge(destination),
+    ).rejects.toMatchObject({ status: 429 });
+  });
+
+  it("allows issuance below daily quota", async () => {
+    const destination = input("daily-allowed");
+
+    await seedHistory(destination, 9, 120000);
+
+    const result = await otp.createChallenge(destination);
+
+    expect(result.challengeId).toBeTruthy();
+
+    expect(await prisma.otpChallenge.count({
+      where: {
+        destinationNormalized:
+          destination.destinationNormalized,
+      },
+    })).toBe(10);
+  });
+
+  it("excludes challenges older than 24 hours", async () => {
+    const destination = input("daily-expired");
+
+    await seedHistory(
+      destination,
+      10,
+      25 * 60 * 60 * 1000,
+    );
+
+    await expect(
+      otp.createChallenge(destination),
+    ).resolves.toMatchObject({
+      challengeId: expect.any(String),
+    });
+  });
+
+  it("enforces quota under concurrent issuance", async () => {
+    const destination = input("daily-concurrent");
+
+    await seedHistory(destination, 9, 120000);
+
+    const results = await Promise.allSettled(
+      Array.from({ length: 8 }, () =>
+        otp.createChallenge(destination),
+      ),
+    );
+
+    expect(
+      results.filter((r) => r.status === "fulfilled"),
+    ).toHaveLength(1);
+
+    for (const result of results) {
+      if (result.status === "rejected") {
+        expect(result.reason).toMatchObject({
+          status: 429,
+        });
+      }
+    }
+
+    expect(await prisma.otpChallenge.count({
+      where: {
+        destinationNormalized:
+          destination.destinationNormalized,
+      },
+    })).toBe(10);
+  });
+
+  it("isolates quota between different destinations", async () => {
+    const limited = input("daily-isolated-a");
+    const other = input("daily-isolated-b");
+
+    await seedHistory(limited, 10, 120000);
+
+    await expect(
+      otp.createChallenge(limited),
+    ).rejects.toMatchObject({ status: 429 });
+
+    await expect(
+      otp.createChallenge(other),
+    ).resolves.toMatchObject({
+      challengeId: expect.any(String),
+    });
+  });
+
   it("issues only one OTP during concurrent requests", async () => {
     const destination = input("concurrent");
 
