@@ -1,5 +1,4 @@
 import { IntegrationProvider } from "@zharfa/database";
-import { Type } from "class-transformer";
 import {
   IsBoolean,
   IsEnum,
@@ -7,7 +6,6 @@ import {
   IsOptional,
   IsString,
   MaxLength,
-  ValidateNested,
 } from "class-validator";
 
 export class UpsertIntegrationDto {

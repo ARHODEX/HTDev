@@ -19,9 +19,16 @@
     "prod:up": "docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build",
     "prod:down": "docker compose -f docker-compose.prod.yml --env-file .env.production down",
     "prod:ps": "docker compose -f docker-compose.prod.yml --env-file .env.production ps",
-    "prod:migrate": "docker compose -f docker-compose.prod.yml --env-file .env.production --profile tools run --rm migrate"
+    "prod:migrate": "docker compose -f docker-compose.prod.yml --env-file .env.production --profile tools run --rm migrate",
+    "test:e2e": "pnpm --filter @zharfa/database build && pnpm --filter @zharfa/api build && playwright test"
   },
   "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.58.2",
+    "@typescript-eslint/eslint-plugin": "8.72.1",
+    "@typescript-eslint/parser": "8.72.1",
+    "eslint": "9.39.5",
+    "globals": "16.5.0",
     "turbo": "^2.5.4",
     "typescript": "^5.8.3"
   },
