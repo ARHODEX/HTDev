@@ -26,6 +26,8 @@ export type CreatePaymentResult =
     }
   | {
       ok: false;
+      /** Transport/ambiguous responses must not permit another charge. */
+      outcomeUnknown?: boolean;
       integrationStatus: GatewayIntegrationStatus;
       reason: string;
       raw?: unknown;
@@ -56,6 +58,8 @@ export type VerifyPaymentResult =
     }
   | {
       ok: false;
+      /** Transport/ambiguous responses must not permit another charge. */
+      outcomeUnknown?: boolean;
       reason: string;
       integrationStatus?: GatewayIntegrationStatus;
       raw?: unknown;

@@ -9,7 +9,7 @@ import {
 } from "@/components/dxc/page-kit";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
-import { fetchAdminActivity, formatDateFa } from "@/lib/admin";
+import { fetchAdminActivity, fetchOperationalDiagnostics, formatDateFa } from "@/lib/admin";
 import { requireAdminPage } from "@/lib/require-admin";
 
 type SearchParams = Promise<{
@@ -33,7 +33,8 @@ export default async function ActivityPage({
 }: {
   searchParams: SearchParams;
 }) {
-  await requireAdminPage("/activity");
+  const principal = await requireAdminPage("/activity");
+  const diagnostics = principal.user.role === "OWNER" ? await fetchOperationalDiagnostics() : null;
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? "1") || 1);
   const data = await fetchAdminActivity({
@@ -53,9 +54,24 @@ export default async function ActivityPage({
   return (
     <div>
       <DxcPageHeader
-        title="فعالیت مدیران"
+        title="گزارش فعالیت"
         description="ممیزی اقدامات staff و owner از API."
       />
+      {principal.user.role === "OWNER" && <>
+      {!diagnostics ? <p role="status">کامل بودن گزارش قابل تأیید نیست.</p> : <p role="status">
+        این گزارش شامل رویدادهای ثبت‌شده است؛ نبودن رویداد به‌معنای نبودن خطا نیست. شمارنده‌ها مربوط به همین فرایند API هستند و پس از راه‌اندازی مجدد از نو شروع می‌شوند.
+        {diagnostics.telemetry.persistenceFailures > 0 ? ` ثبت ${diagnostics.telemetry.persistenceFailures.toLocaleString("fa-IR")} رویداد ناموفق بوده است؛ لاگ فرایند را با شناسه پیگیری بررسی کنید.` : ""}
+        {!diagnostics.trustedEdgeConfigured ? " هویت پراکسی تنظیم نشده است؛ محدودیت درخواست بر اساس اتصال داخلی اعمال می‌شود." : ""}
+      </p>}
+      {diagnostics?.payments ? <details>
+        <summary>بررسی سفارش‌های پرداخت و فعال‌سازی (حداکثر {diagnostics.payments.limit} سفارش)</summary>
+        <p>این فهرست فقط برای بررسی است؛ نتیجه نامشخص، مجوز پرداخت دوباره یا صدور مجدد دسترسی نیست.</p>
+        <ul>{diagnostics.payments.rows.map(row => <li key={row.orderId}>
+          <Link href={`/orders/${encodeURIComponent(row.orderId)}`}><code dir="ltr">{row.orderId}</code></Link>{" · "}
+          {({ PAYMENT_CONFIRMED: "پرداخت تأییدشده", PAYMENT_CONFIRMED_ACTIVATION_PENDING: "پرداخت تأییدشده؛ دسترسی نیازمند بررسی", KNOWN_AUTHORITY_PENDING_VERIFICATION: "شناسه درگاه موجود؛ نتیجه نیازمند بررسی", INITIATION_OUTCOME_UNKNOWN: "نتیجه ایجاد پرداخت نامشخص؛ نیازمند تطبیق با درگاه" } as Record<string,string>)[row.state] ?? "نیازمند بررسی"}
+        </li>)}</ul>
+      </details> : null}
+      </>}
       <DxcFilterBar>
         <Input name="q" placeholder="جستجو" defaultValue={sp.q ?? ""} />
         <Input

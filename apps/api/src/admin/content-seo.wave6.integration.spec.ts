@@ -50,7 +50,7 @@ describe.skipIf(!isolated)("Wave 6 content + SEO (isolated DB)", () => {
   const prefix = `w6_${Date.now().toString(36)}_`;
   let ownerId = "";
   let articleId = "";
-  let slug = `${prefix}article`;
+  const slug = `${prefix}article`;
   const createdArticleIds: string[] = [];
   let homeHeroBefore = "";
 

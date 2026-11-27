@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Notice } from "@zharfa/ui";
 import { PendingRedirect } from "../../../../components/pending-redirect";
+import { PaymentRecheck } from "../../../../components/payment-recheck";
 import { fetchMyOrder, orderStatusLabel } from "../../../../lib/commerce";
 import { safeGatewayRedirectUrl } from "../../../../lib/safe-path";
 import { fetchCurrentUser } from "../../../../lib/session";
@@ -17,6 +19,7 @@ export default async function PaymentPendingPage({
   const user = await fetchCurrentUser();
   const order =
     user && orderId ? await fetchMyOrder(orderId) : null;
+  if (order?.status === "PAID") redirect(`/payments/success?orderId=${encodeURIComponent(order.id)}`);
 
   return (
     <section className="payment-result" aria-labelledby="pending-heading">
@@ -24,7 +27,7 @@ export default async function PaymentPendingPage({
         در انتظار پرداخت
       </h1>
       <p className="payment-result__subtitle">
-        سفارش هنوز پرداخت‌شده نیست. تا تأیید درگاه، دسترسی فعال نمی‌شود.
+        نتیجه پرداخت هنوز تأیید نشده است. پیش از پرداخت دوباره، وضعیت سفارش را بررسی کنید.
       </p>
 
       {order ? (
@@ -44,17 +47,15 @@ export default async function PaymentPendingPage({
         </dl>
       ) : null}
 
-      <Notice tone="information" title="وضعیت صادقانه">
-        این صفحه به‌معنای موفقیت نیست. اگر به درگاه نروید یا پرداخت را لغو کنید،
-        سفارش در انتظار یا ناموفق می‌ماند.
+      <Notice tone="information" title="در انتظار تأیید">
+        قطع ارتباط به‌معنای ناموفق بودن پرداخت نیست. نتیجه نهایی را در سفارش‌های حساب خود دنبال کنید.
       </Notice>
 
-      {next ? <PendingRedirect nextUrl={next} /> : null}
+      {next && order?.status === "AWAITING_GATEWAY" ? <PendingRedirect nextUrl={next} /> : null}
+      {order && !next && ["PENDING", "AWAITING_GATEWAY"].includes(order.status) ? <PaymentRecheck orderId={order.id} /> : null}
 
       <p className="payment-result__links">
-        <Link href="/dashboard">حساب من</Link>
-        {" · "}
-        <Link href="/dashboard">حساب من</Link>
+        <Link href="/dashboard/orders">سفارش‌های من</Link>
       </p>
     </section>
   );

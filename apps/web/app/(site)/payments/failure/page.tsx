@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Button } from "@zharfa/ui";
 import {
   DisinabBadge,
@@ -21,6 +22,8 @@ export default async function PaymentFailurePage({
   const { orderId } = await searchParams;
   const user = await fetchCurrentUser();
   const order = user && orderId ? await fetchMyOrder(orderId) : null;
+  if (order?.status === "PAID") redirect(`/payments/success?orderId=${encodeURIComponent(order.id)}`);
+  if (!order || ["PENDING", "AWAITING_GATEWAY"].includes(order.status)) redirect(order ? `/payments/pending?orderId=${encodeURIComponent(order.id)}` : "/payments/pending");
 
   const factItems = order
     ? [
@@ -56,17 +59,17 @@ export default async function PaymentFailurePage({
         aria-labelledby="failure-heading"
       >
         <div className="disinab-payment__head">
-          <DisinabBadge tone="muted">ناموفق</DisinabBadge>
+          <DisinabBadge tone="muted">{order.status === "REFUNDED" ? "بازپرداخت" : "ناموفق"}</DisinabBadge>
         </div>
-        <h1 id="failure-heading">پرداخت ناموفق یا لغو شد</h1>
+        <h1 id="failure-heading">{order.status === "REFUNDED" ? "سفارش بازپرداخت شد" : "پرداخت ناموفق یا لغو شد"}</h1>
         <p className="disinab__line">
-          سفارش پرداخت نشده و دسترسی دوره فعال نیست.
+          {order.status === "REFUNDED" ? "این سفارش بازپرداخت شده و دسترسی فعالی ایجاد نمی‌کند." : "سفارش پرداخت نشده و دسترسی دوره فعال نیست."}
         </p>
 
         {order ? <DisinabFacts items={factItems} /> : null}
 
         <div className="disinab-payment__actions">
-          {order?.course ? (
+          {order?.course && ["FAILED", "CANCELED"].includes(order.status) ? (
             <Button href={`/courses/${order.course.slug}/purchase`}>
               تلاش دوباره
             </Button>

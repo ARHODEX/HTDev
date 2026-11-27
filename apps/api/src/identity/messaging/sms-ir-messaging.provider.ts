@@ -38,12 +38,7 @@ export class SmsIrMessagingProvider implements MessagingProvider {
     const parameterName = cfg.parameterName;
 
     if (!apiKey && !templateId) {
-      // Local/staging rehearsal may run NODE_ENV=production with ALLOW_INSECURE_HTTP
-      // and no SMS provider — log DEV OTP only in that explicit insecure mode.
-      const allowInsecureHttp =
-        process.env.ALLOW_INSECURE_HTTP === "true" ||
-        process.env.ALLOW_INSECURE_HTTP === "1";
-      if (process.env.NODE_ENV !== "production" || allowInsecureHttp) {
+      if (process.env.NODE_ENV !== "production") {
         this.logger.warn(
           `[DEV OTP → ${message.to}] ${message.code} (set SMS_IR_API_KEY and SMS_IR_OTP_TEMPLATE_ID to send via SMS.ir)`,
         );
@@ -66,7 +61,9 @@ export class SmsIrMessagingProvider implements MessagingProvider {
       );
     }
 
-    const response = await fetch("https://api.sms.ir/v1/send/verify", {
+    let response: Response;
+    try {
+      response = await fetch("https://api.sms.ir/v1/send/verify", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -80,6 +77,14 @@ export class SmsIrMessagingProvider implements MessagingProvider {
         parameters: [{ name: parameterName, value: message.code }],
       }),
     });
+
+    } catch {
+      this.logger.error("SMS.ir verify transport failed");
+      throw new ServiceUnavailableException({
+        code: "SMS_UNAVAILABLE",
+        message: "ارسال پیامک موقتاً امکان‌پذیر نیست. کمی بعد دوباره تلاش کنید.",
+      });
+    }
 
     const result = (await response.json().catch(() => null)) as
       | SmsIrResponse

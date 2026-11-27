@@ -27,9 +27,11 @@ export async function fetchMySpotAccess(): Promise<SpotPlayerAccessResponse | nu
     const res = await fetch(`${apiBaseUrl()}/spotplayer/access`, {
       headers: await authHeaders(),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return null;
-    return (await res.json()) as SpotPlayerAccessResponse;
+    const data = (await res.json()) as SpotPlayerAccessResponse;
+    return Array.isArray(data.items) ? data : null;
   } catch {
     return null;
   }
@@ -52,6 +54,7 @@ export async function fetchSpotDiagnostics(): Promise<{
   config: SpotPlayerConfig;
   counts: Record<string, number>;
   notes: string[];
+  reconciliation: { externalRevocation: "UNCONFIRMED"; total: number; truncated: boolean; legacyFreeMappings: number; refundedLicenses: { id: string; orderId: string | null; courseId: string; status: string; spotPlayerLicenseId: string | null }[] };
 } | null> {
   try {
     const res = await fetch(`${apiBaseUrl()}/spotplayer/admin/diagnostics`, {
@@ -59,11 +62,7 @@ export async function fetchSpotDiagnostics(): Promise<{
       cache: "no-store",
     });
     if (!res.ok) return null;
-    return (await res.json()) as {
-      config: SpotPlayerConfig;
-      counts: Record<string, number>;
-      notes: string[];
-    };
+    return await res.json();
   } catch {
     return null;
   }

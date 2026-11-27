@@ -156,6 +156,7 @@ export type PublicPathStepPage = {
 };
 
 export type CourseListResult = {
+  unavailable?: boolean;
   items: PublicCourseCard[];
   page: number;
   pageSize: number;
@@ -182,6 +183,7 @@ async function catalogFetch<T>(
         ? CATALOG_REVALIDATE_SECONDS
         : init.revalidate;
     const res = await fetch(`${apiBaseUrl()}${path}`, {
+      signal: AbortSignal.timeout(10_000),
       ...(cache === "no-store"
         ? { cache: "no-store" as const }
         : {
@@ -200,6 +202,11 @@ async function catalogFetch<T>(
 
 export async function fetchCategories(): Promise<PublicCategory[]> {
   return (await catalogFetch<PublicCategory[]>("/catalog/categories")) ?? [];
+}
+
+export async function fetchCatalogCategories() {
+  const items = await catalogFetch<PublicCategory[]>("/catalog/categories", { cache: "no-store" });
+  return { items: items ?? [], unavailable: items === null };
 }
 
 export async function fetchFeaturedCourses(): Promise<PublicCourseCard[]> {
@@ -253,7 +260,7 @@ export async function fetchCourses(params: {
   return (
     (await catalogFetch<CourseListResult>(
       `/catalog/courses${qs ? `?${qs}` : ""}`,
-    )) ?? { items: [], page: 1, pageSize: 12, total: 0, totalPages: 1 }
+    )) ?? { unavailable: true, items: [], page: 1, pageSize: 12, total: 0, totalPages: 1 }
   );
 }
 
@@ -458,7 +465,8 @@ export async function fetchTopics(params?: {
   q?: string;
   page?: number;
   pageSize?: number;
-}): Promise<PublicTopicListResult> {
+  fresh?: boolean;
+}): Promise<PublicTopicListResult & { unavailable?: boolean }> {
   const sp = new URLSearchParams();
   if (params?.q) sp.set("q", params.q);
   if (params?.page) sp.set("page", String(params.page));
@@ -467,7 +475,8 @@ export async function fetchTopics(params?: {
   return (
     (await catalogFetch<PublicTopicListResult>(
       `/catalog/topics${qs ? `?${qs}` : ""}`,
-    )) ?? { items: [], page: 1, pageSize: 24, total: 0, totalPages: 1 }
+      params?.fresh ? { cache: "no-store" } : undefined,
+    )) ?? { unavailable: true, items: [], page: 1, pageSize: 24, total: 0, totalPages: 1 }
   );
 }
 

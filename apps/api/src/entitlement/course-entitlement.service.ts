@@ -1,3 +1,4 @@
+import { REFUND_LICENSE_REVIEW } from "@zharfa/database";
 import {
   ForbiddenException,
   Injectable,
@@ -229,12 +230,13 @@ export class CourseEntitlementService {
   async applyRefundAccessRevocation(input: {
     orderId: string;
     actorId: string;
-  }): Promise<{
+  }, transaction?: Prisma.TransactionClient): Promise<{
     performed: boolean;
     skippedReason?: string;
     accessGeneration?: number;
     sessionsRevoked: number;
   }> {
+    const db = transaction ?? this.prisma;
     if (!isAdminRefundRevokeV1Enabled()) {
       return {
         performed: false,
@@ -244,7 +246,7 @@ export class CourseEntitlementService {
     }
 
     const idempotencyKey = refundAccessIdempotencyKey(input.orderId);
-    const existing = await this.prisma.refundAccessEvent.findUnique({
+    const existing = await db.refundAccessEvent.findUnique({
       where: { idempotencyKey },
     });
     if (existing) {
@@ -259,7 +261,7 @@ export class CourseEntitlementService {
       };
     }
 
-    const order = await this.prisma.order.findUnique({
+    const order = await db.order.findUnique({
       where: { id: input.orderId },
     });
     if (!order) throw new NotFoundException("سفارش یافت نشد.");
@@ -271,7 +273,7 @@ export class CourseEntitlementService {
       };
     }
 
-    const remainingPaid = await this.prisma.order.count({
+    const remainingPaid = await db.order.count({
       where: {
         userId: order.userId,
         courseId: order.courseId,
@@ -281,7 +283,7 @@ export class CourseEntitlementService {
     });
 
     if (!shouldRevokeAfterRefund(remainingPaid)) {
-      await this.prisma.refundAccessEvent.create({
+      await db.refundAccessEvent.create({
         data: {
           orderId: order.id,
           userId: order.userId,
@@ -300,7 +302,7 @@ export class CourseEntitlementService {
       };
     }
 
-    const enrollment = await this.prisma.enrollment.findUnique({
+    const enrollment = await db.enrollment.findUnique({
       where: {
         userId_courseId: {
           userId: order.userId,
@@ -316,7 +318,7 @@ export class CourseEntitlementService {
       (enrollment.accessSource === EnrollmentAccessSource.MANUAL ||
         enrollment.accessSource === EnrollmentAccessSource.FREE_COURSE)
     ) {
-      await this.prisma.refundAccessEvent.create({
+      await db.refundAccessEvent.create({
         data: {
           orderId: order.id,
           userId: order.userId,
@@ -338,7 +340,7 @@ export class CourseEntitlementService {
 
     const genAtRevoke = enrollment?.accessGeneration ?? 1;
 
-    const result = await this.prisma.$transaction(async (tx) => {
+    const revoke = async (tx: Prisma.TransactionClient) => {
       if (enrollment && !enrollment.revokedAt) {
         await tx.enrollment.update({
           where: { id: enrollment.id },
@@ -362,6 +364,8 @@ export class CourseEntitlementService {
         await tx.spotPlayerLicense.update({
           where: { id: lic.id },
           data: {
+            status: "FAILED",
+            lastError: REFUND_LICENSE_REVIEW,
             localRevokedAt: new Date(),
             providerReconcileStatus:
               SpotPlayerProviderReconcileStatus.PROVIDER_REVOKE_REQUIRED,
@@ -407,7 +411,8 @@ export class CourseEntitlementService {
       });
 
       return { sessionsRevoked: sessions.count };
-    });
+    };
+    const result = transaction ? await revoke(transaction) : await this.prisma.$transaction(revoke);
 
     return {
       performed: true,

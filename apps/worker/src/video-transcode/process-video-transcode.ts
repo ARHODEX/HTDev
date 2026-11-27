@@ -24,6 +24,7 @@ import {
 } from "./local-storage.js";
 
 export type VideoTranscodeJobData = {
+  correlationId?: string;
   processingJobId: string;
   videoAssetId: string;
   idempotencyKey: string;

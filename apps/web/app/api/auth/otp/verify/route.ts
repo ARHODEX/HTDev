@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiBaseUrl } from "../../../../../lib/auth-constants";
+import { otpUpstream } from "../../../../../lib/otp-proxy";
 import { assertSameOrigin } from "../../../../../lib/csrf";
 import {
   OWNER_MARKER_COOKIE,
@@ -14,16 +14,11 @@ export async function POST(request: Request) {
   const blocked = assertSameOrigin(request);
   if (blocked) return blocked;
 
-  const body = await request.json();
-  const upstream = await fetch(`${apiBaseUrl()}/identity/otp/verify`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-
-  const data = await upstream.json().catch(() => ({}));
+  const result = await otpUpstream(request, "verify");
+  if (result.error) return result.error;
+  const { upstream, data } = result;
   if (!upstream.ok) {
-    return NextResponse.json(data, { status: upstream.status });
+    return NextResponse.json(data, { status: upstream.status, headers: { "Cache-Control": "no-store" } });
   }
 
   const sessionToken =

@@ -29,11 +29,11 @@ Deeper detail:
 
 ## Auth
 
-- Passwords: **Argon2id**.
+- Current public authentication uses phone OTP; the historical password/Argon2id description is not the current sign-in path.
 - Sessions: opaque random token in **HttpOnly** `zharfa_session` cookie; only SHA-256 hash stored; SameSite=Lax; Secure when `NODE_ENV=production`.
 - OTP recovery: SHA-256(pepper + code), expiry, single-use, attempt cap; response shape avoids account enumeration.
 - CSRF: SameSite=Lax primary; auth BFF POSTs also check Origin/Referer (`apps/web/lib/csrf.ts`).
-- Rate limiting: per IP + bucket; uses Redis when `REDIS_URL` connects, otherwise in-memory fallback (documented as not multi-instance safe).
+- Rate limiting: per IP + bucket; production requires Redis and fails closed when unavailable. In-memory limiting is limited to non-production environments without Redis. Forwarded client identity requires a matching `INTERNAL_PROXY_SECRET`; arbitrary X-Forwarded-For is ignored by authentication.
 - Messaging: `MessagingProvider` + console/dev adapter — no real SMS/email credentials required locally.
 
 ## HTTP hardening (Phase 9)
@@ -56,7 +56,7 @@ Ticket attachments: MIME allowlist, 5 MiB cap, filename sanitization, opaque sto
 - [x] `.env` gitignored; `.env.example` documents required vars without real secrets
 - [x] Prisma models for orders/licenses include explicit non-success default statuses
 - [x] Health endpoints do not call payment/SpotPlayer APIs
-- [x] Auth (session cookies, Argon2id, OTP hash, rate limit with Redis-or-memory)
+- [x] Auth (session cookies, atomic single-use OTP, production Redis fail-closed rate limiting)
 - [x] Payment adapters with server-side verify + callback idempotency
 - [x] SpotPlayer license adapter + BullMQ AccessProvisioning (no invented keys; credentials masked)
 - [x] Ticket attachments: MIME/size/magic bytes, opaque keys, no path traversal, auth-only download

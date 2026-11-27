@@ -98,11 +98,14 @@ export default async function DashboardPage() {
           <header className="disinab-folio__head">
             <h2 id="folio-courses">دوره‌ها</h2>
             <p className="disinab__line">
-              پخش داخل سایت از ثبت‌نام است؛ دوره‌های اسپات‌پلیر برای هر دانشجو
-              لایسنس جدا از API می‌گیرند.
+              دوره‌های رایگان را در سایت و دوره‌های خریداری‌شده را با لایسنس اسپات‌پلیر دنبال کنید.
             </p>
           </header>
-          {!hasCourses ? (
+          {access === null ? (
+            <Notice tone="error" role="alert" title="دوره‌ها بارگذاری نشدند">
+              دریافت اطلاعات دوره‌های شما ممکن نیست. <Button href="/dashboard" variant="secondary">تلاش مجدد</Button>
+            </Notice>
+          ) : !hasCourses ? (
             <Notice tone="information" title="هنوز دوره‌ای در حساب نیست">
               پس از ثبت‌نام در دورهٔ رایگان یا خرید تأییدشده، دوره اینجا دیده می‌شود.{" "}
               <Link href="/courses">مرور دوره‌ها</Link>
@@ -215,7 +218,11 @@ export default async function DashboardPage() {
               <Button href="/dashboard/tickets/new">تیکت جدید</Button>
             </div>
           </header>
-          {tickets.length === 0 ? (
+          {tickets === null ? (
+            <Notice tone="error" role="alert" title="تیکت‌ها بارگذاری نشدند">
+              دریافت گفتگوهای پشتیبانی ممکن نیست. <Button href="/dashboard" variant="secondary">تلاش مجدد</Button>
+            </Notice>
+          ) : tickets.length === 0 ? (
             <Notice tone="information" title="تیکتی نیست">
               هنوز گفتگویی باز نشده است.
             </Notice>

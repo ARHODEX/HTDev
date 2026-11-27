@@ -1,3 +1,4 @@
+import { trustedClientIp } from "@zharfa/config/client-ip";
 import {
   CanActivate,
   ExecutionContext,
@@ -22,7 +23,7 @@ type BucketState = { count: number; resetAt: number };
 /**
  * Auth rate limiter: Redis when REDIS_URL is reachable, otherwise in-memory.
  * In-memory is the local/dev default and is process-local (not multi-instance safe).
- * Documented as stub-grade for production until Redis is required in deploy.
+ * Production OTP and VOD endpoints fail closed if the shared store is unavailable.
  */
 @Injectable()
 export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
@@ -88,39 +89,42 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
       this.reflector.get<string>(RATE_LIMIT_KEY, context.getHandler()) ??
       "default";
     const req = context.switchToHttp().getRequest<Request>();
-    const ip =
-      (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ??
-      req.ip ??
-      "unknown";
+    const ip = trustedClientIp(req.headers, req.socket?.remoteAddress ?? req.ip ?? "unknown");
     const key = `zharfa:rl:${bucketName}:${ip}`;
 
     const isVodBucket = bucketName.startsWith("vod_");
+    const sharedLimitRequired = isVodBucket || bucketName.startsWith("otp_");
     const production = process.env.NODE_ENV === "production";
 
     if (this.redis && this.redisReady) {
       try {
         return await this.hitRedis(key);
       } catch (err) {
+        if (err instanceof HttpException) throw err;
         this.logger.warn(
           `Auth rate limit Redis error (${
             err instanceof Error ? err.message : "error"
           })`,
         );
-        // VOD buckets in production: fail closed — no silent in-memory multi-instance claim.
-        if (production && isVodBucket) {
+        // Authentication and VOD must share limits across production instances.
+        if (production && sharedLimitRequired) {
           throw new ServiceUnavailableException(
-            "محدودکنندهٔ نرخ پخش در دسترس نیست.",
+            isVodBucket
+              ? "محدودکنندهٔ نرخ پخش در دسترس نیست."
+              : "بررسی محدودیت درخواست موقتاً امکان‌پذیر نیست.",
           );
         }
         this.redisReady = false;
         this.logger.warn(
-          `Auth rate limit: falling back to process-local memory (dev/non-VOD only)`,
+          `Auth rate limit: falling back to process-local memory (development/non-protected buckets only)`,
         );
       }
-    } else if (production && isVodBucket) {
+    } else if (production && sharedLimitRequired) {
       // No shared Redis → refuse rather than pretend multi-instance safety.
       throw new ServiceUnavailableException(
-        "محدودکنندهٔ نرخ پخش (Redis) پیکربندی نشده است.",
+        isVodBucket
+              ? "محدودکنندهٔ نرخ پخش در دسترس نیست."
+              : "بررسی محدودیت درخواست موقتاً امکان‌پذیر نیست.",
       );
     }
 
@@ -130,10 +134,11 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
 
   private async hitRedis(key: string): Promise<boolean> {
     const redis = this.redis!;
-    const count = await redis.incr(key);
-    if (count === 1) {
-      await redis.pexpire(key, this.windowMs);
-    }
+    const count = Number(await redis.eval(`
+      local count = redis.call('INCR', KEYS[1])
+      if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
+      return count
+    `, 1, key, this.windowMs));
     if (count > this.limit) {
       throwTooMany();
     }

@@ -33,7 +33,7 @@ export function toPublicLicense(
     licenseUrl: succeeded && row.licenseUrl ? `${DL_BASE}${row.licenseUrl}` : null,
     spotPlayerLicenseId: succeeded ? row.spotPlayerLicenseId : null,
     attemptCount: row.attemptCount,
-    lastError: row.status === SpotPlayerLicenseStatus.FAILED ? row.lastError : null,
+    lastError: row.status === SpotPlayerLicenseStatus.FAILED ? "فعال‌سازی دسترسی انجام نشده است. از پشتیبانی پیگیری کنید." : null,
     provisionedAt: row.provisionedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

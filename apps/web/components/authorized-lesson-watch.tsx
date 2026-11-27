@@ -37,6 +37,7 @@ export function AuthorizedLessonWatch({
   const [selection, setSelection] = useState<PlaybackSelection | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,7 +45,7 @@ export function AuthorizedLessonWatch({
       try {
         const res = await fetch(
           `/api/catalog/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lessonId)}/playback`,
-          { credentials: "same-origin", cache: "no-store" },
+          { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(10_000) },
         );
         if (!res.ok) {
           if (!cancelled) {
@@ -120,9 +121,9 @@ export function AuthorizedLessonWatch({
     return () => {
       cancelled = true;
     };
-  }, [courseSlug, lessonId]);
+  }, [courseSlug, lessonId, attempt]);
 
-  if (error) return <span className="syllabus__spot">{error}</span>;
+  if (error) return <span className="syllabus__spot" role="status">{error} <button type="button" onClick={() => { setError(null); setSelection(null); setAttempt(value => value + 1); }}>بررسی دوباره دسترسی پخش</button></span>;
   if (!selection) {
     return <span className="syllabus__spot">در حال آماده‌سازی…</span>;
   }

@@ -106,7 +106,7 @@ describe("SmsIrMessagingProvider", () => {
     );
   });
 
-  it("logs DEV OTP in production only when ALLOW_INSECURE_HTTP is set and SMS is unset", async () => {
+  it("rejects DEV OTP in production only when ALLOW_INSECURE_HTTP is set and SMS is unset", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("ALLOW_INSECURE_HTTP", "true");
     vi.stubEnv("SMS_IR_API_KEY", "");
@@ -119,7 +119,7 @@ describe("SmsIrMessagingProvider", () => {
         to: "09120000000",
         code: "654321",
       }),
-    ).resolves.toBeUndefined();
+    ).rejects.toThrow(/پیکربندی نشده/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -136,4 +136,13 @@ describe("SmsIrMessagingProvider", () => {
       }),
     ).rejects.toThrow(/پیکربندی نشده/);
   });
+  it("sanitizes network and timeout errors", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SMS_IR_API_KEY", "test-api-key");
+    vi.stubEnv("SMS_IR_OTP_TEMPLATE_ID", "1234");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("provider-secret")));
+    await expect(new SmsIrMessagingProvider(mockPrisma()).sendVerificationCode({ to: "09121234567", code: "004281" }))
+      .rejects.toMatchObject({ status: 503, response: { code: "SMS_UNAVAILABLE" } });
+  });
+
 });

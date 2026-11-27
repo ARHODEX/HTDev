@@ -34,8 +34,12 @@ export function routeFamily(route: string): string {
 
 export function redactUntrustedText(text: string, max = 4000): string {
   return text
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ")
-    .replace(/sk-[A-Za-z0-9_\-]{8,}/g, "[redacted]")
+    .replace(/./gs, (char) => {
+      const code = char.charCodeAt(0);
+      return code <= 8 || code === 11 || code === 12 ||
+        (code >= 14 && code <= 31) ? " " : char;
+    })
+    .replace(/sk-[A-Za-z0-9_-]{8,}/g, "[redacted]")
     .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
     .replace(/\s+/g, " ")
     .trim()

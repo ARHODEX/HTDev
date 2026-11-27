@@ -1,3 +1,4 @@
+import { licenseOrderIsPaid, saveProvisionedLicense, REFUND_LICENSE_REVIEW, claimLicenseProvisioning, PROVISIONING_REVIEW, safeProvisioningRetry, currentCorrelationId, operationalTelemetry, recordOperationalIncident } from "@zharfa/database";
 import {
   BadRequestException,
   ConflictException,
@@ -30,7 +31,6 @@ import {
 } from "./credential-crypto";
 import {
   shouldEnqueueSpotPlayerForCourse,
-  shouldEnqueueSpotPlayerForFreeCourse,
 } from "./free-access-policy";
 import {
   accessIdempotencyKey,
@@ -262,6 +262,9 @@ export class SpotPlayerService implements OnModuleDestroy {
     });
     if (!course) throw new NotFoundException("دوره یافت نشد.");
     const spotId = input.spotPlayerCourseId.trim();
+    if (course.offerKind === "FREE" && input.enabled !== false) {
+      throw new BadRequestException("دوره رایگان از پخش‌کننده سایت استفاده می‌کند. اتصال جدید اسپات‌پلیر مجاز نیست.");
+    }
     if (!spotId) {
       throw new BadRequestException("شناسه دوره اسپات‌پلیر الزامی است.");
     }
@@ -333,7 +336,7 @@ export class SpotPlayerService implements OnModuleDestroy {
 
   /**
    * Free course path: always enroll for on-site / future DX_VOD entitlement.
-   * SpotPlayer queue runs only when an enabled course mapping exists.
+   * New free enrollments never issue external licenses; historical licenses are retained.
    */
   async grantFreeAccess(userId: string, courseSlug: string) {
     const course = await this.prisma.course.findUnique({
@@ -359,47 +362,9 @@ export class SpotPlayerService implements OnModuleDestroy {
       });
     });
 
-    const enqueueSpot = shouldEnqueueSpotPlayerForFreeCourse({
-      mappingEnabled: Boolean(course.spotPlayerMapping?.enabled),
-      spotPlayerCourseId: course.spotPlayerMapping?.spotPlayerCourseId,
-    });
-
-    if (!enqueueSpot) {
-      return {
-        enrollment: true,
-        spotPlayerQueued: false,
-        license: null,
-        instructions: null,
-        note:
-          "ثبت‌نام رایگان انجام شد. پخش داخل سایت از entitlement ثبت‌نام است؛ اسپات‌پلیر برای این دوره فعال نیست.",
-      };
-    }
-
-    const license = await this.createAndEnqueue({
-      userId,
-      courseId: course.id,
-      orderId: null,
-      accessSource: SpotPlayerAccessSource.FREE_COURSE,
-    });
-
     return {
-      enrollment: true,
-      spotPlayerQueued: true,
-      license: toPublicLicense({
-        ...license,
-        course: {
-          id: course.id,
-          slug: course.slug,
-          title: course.title,
-          coverAsset: course.coverAsset,
-          offerKind: course.offerKind,
-        },
-      }),
-      instructions: studentAccessInstructions(),
-      note:
-        license.status === SpotPlayerLicenseStatus.SUCCEEDED
-          ? "لایسنس قبلاً صادر شده است."
-          : "درخواست دسترسی در صف صدور لایسنس قرار گرفت — تا پاسخ واقعی اسپات‌پلیر وضعیت SUCCEEDED نمی‌شود.",
+      enrollment: true, spotPlayerQueued: false, license: null, instructions: null,
+      note: "ثبت‌نام انجام شد. می‌توانید یادگیری را در سایت ادامه دهید.",
     };
   }
 
@@ -435,8 +400,10 @@ export class SpotPlayerService implements OnModuleDestroy {
     });
 
     if (!license) {
-      license = await this.prisma.spotPlayerLicense.create({
-        data: {
+      license = await this.prisma.spotPlayerLicense.upsert({
+        where: { idempotencyKey },
+        update: {},
+        create: {
           userId: input.userId,
           courseId: input.courseId,
           orderId: input.orderId,
@@ -458,25 +425,28 @@ export class SpotPlayerService implements OnModuleDestroy {
     if (shouldSkipProvisioning(license.status, license.licenseKey)) {
       return license;
     }
+    if (license.status !== SpotPlayerLicenseStatus.PENDING) return license;
 
-    license = await this.prisma.spotPlayerLicense.update({
-      where: { id: license.id },
+    const queued = await this.prisma.spotPlayerLicense.updateMany({
+      where: { id: license.id, status: SpotPlayerLicenseStatus.PENDING },
       data: { status: SpotPlayerLicenseStatus.QUEUED },
     });
+    license = await this.prisma.spotPlayerLicense.findUniqueOrThrow({ where: { id: license.id } });
+    if (queued.count !== 1) return license;
 
     try {
       await enqueueAccessProvisioning({
         licenseId: license.id,
         idempotencyKey: license.idempotencyKey,
       });
-    } catch (err) {
-      const reason = err instanceof Error ? err.message : "queue enqueue failed";
-      this.logger.error(`Failed to enqueue provisioning: ${reason}`);
-      await this.prisma.spotPlayerLicense.update({
-        where: { id: license.id },
+    } catch {
+      await recordOperationalIncident(this.prisma, { service: "api", operation: "provisioning.enqueue", code: "PROVISIONING_QUEUE_OUTCOME_UNKNOWN", resourceId: license.id });
+      await this.prisma.spotPlayerLicense.updateMany({
+        // An accepted job can already be running when its enqueue acknowledgement is lost.
+        where: { id: license.id, status: SpotPlayerLicenseStatus.QUEUED },
         data: {
           status: SpotPlayerLicenseStatus.FAILED,
-          lastError: `Queue error: ${reason}`,
+          lastError: "QUEUE_OUTCOME_UNKNOWN: reconcile before retry",
           lastAttemptAt: new Date(),
         },
       });
@@ -505,6 +475,11 @@ export class SpotPlayerService implements OnModuleDestroy {
       throw new Error(`License ${licenseId} not found`);
     }
 
+    if (!(await licenseOrderIsPaid(this.prisma, license))) {
+      await this.prisma.spotPlayerLicense.update({ where: { id: license.id }, data: { status: SpotPlayerLicenseStatus.FAILED, lastError: REFUND_LICENSE_REVIEW } });
+      return { outcome: "access_revoked" as const, licenseId: license.id };
+    }
+
     if (shouldSkipProvisioning(license.status, license.licenseKey)) {
       return {
         outcome: "already_succeeded" as const,
@@ -512,18 +487,14 @@ export class SpotPlayerService implements OnModuleDestroy {
       };
     }
 
+    if (license.accessSource === "FREE_COURSE") {
+      return { outcome: "legacy_free_review_required" as const, licenseId: license.id };
+    }
     const setting = await this.ensureSetting();
     const adapter = this.buildAdapter(setting.apiKeyEncrypted);
     const integrationStatus = adapter.integrationStatus(setting.technicalEnabled);
 
-    await this.prisma.spotPlayerLicense.update({
-      where: { id: license.id },
-      data: {
-        status: SpotPlayerLicenseStatus.IN_PROGRESS,
-        attemptCount: { increment: 1 },
-        lastAttemptAt: new Date(),
-      },
-    });
+    if (!(await claimLicenseProvisioning(this.prisma, license.id))) return { outcome: "reconciliation_required" as const, licenseId: license.id };
 
     const notifyCtx = {
       userId: license.userId,
@@ -584,29 +555,18 @@ export class SpotPlayerService implements OnModuleDestroy {
     });
 
     if (!result.ok) {
-      return this.failLicense(
-        license.id,
-        result.reason,
-        result.integrationStatus,
-        result.raw,
-        notifyCtx,
-      );
+      await saveProvisionedLicense(this.prisma, license.id, { lastError: PROVISIONING_REVIEW });
+      await recordOperationalIncident(this.prisma, { requestId: currentCorrelationId(), service: "api", operation: "spotplayer.create", code: "PROVISIONING_OUTCOME_UNKNOWN", resourceId: license.id });
+      return { outcome: "reconciliation_required" as const, licenseId: license.id };
     }
 
     // Strict: require provider key — never invent.
     if (!result.licenseKey?.trim() || !result.licenseId?.trim()) {
-      return this.failLicense(
-        license.id,
-        "Provider response lacked license key/_id — not inventing success.",
-        undefined,
-        result.raw,
-        notifyCtx,
-      );
+      await saveProvisionedLicense(this.prisma, license.id, { lastError: PROVISIONING_REVIEW });
+      return { outcome: "reconciliation_required" as const, licenseId: license.id };
     }
 
-    const updated = await this.prisma.spotPlayerLicense.update({
-      where: { id: license.id },
-      data: {
+    const updated = await saveProvisionedLicense(this.prisma, license.id, {
         status: SpotPlayerLicenseStatus.SUCCEEDED,
         spotPlayerLicenseId: result.licenseId,
         licenseKey: result.licenseKey,
@@ -614,8 +574,9 @@ export class SpotPlayerService implements OnModuleDestroy {
         provisionedAt: new Date(),
         lastError: null,
         providerPayload: result.raw as object,
-      },
     });
+
+    if (updated.status !== SpotPlayerLicenseStatus.SUCCEEDED) return { outcome: "access_revoked" as const, licenseId: license.id };
 
     try {
       await this.notifications?.emit({
@@ -645,9 +606,7 @@ export class SpotPlayerService implements OnModuleDestroy {
     raw?: unknown,
     notify?: { userId: string; courseTitle?: string; courseId?: string },
   ) {
-    await this.prisma.spotPlayerLicense.update({
-      where: { id: licenseId },
-      data: {
+    await saveProvisionedLicense(this.prisma, licenseId, {
         status: SpotPlayerLicenseStatus.FAILED,
         lastError: integrationStatus
           ? `${reason} [${integrationStatus}]`
@@ -656,7 +615,6 @@ export class SpotPlayerService implements OnModuleDestroy {
         ...(raw !== undefined
           ? { providerPayload: raw as object }
           : {}),
-      },
     });
 
     if (notify?.userId) {
@@ -711,22 +669,24 @@ export class SpotPlayerService implements OnModuleDestroy {
       },
     });
     if (!license) throw new NotFoundException("لایسنس یافت نشد.");
+    if (!(await licenseOrderIsPaid(this.prisma, license))) {
+      throw new ConflictException("دسترسی این سفارش فعال نیست. صدور مجدد لایسنس مجاز نیست.");
+    }
     if (shouldSkipProvisioning(license.status, license.licenseKey)) {
       return {
         license: toAdminLicense(license),
         note: "قبلاً با موفقیت صادر شده — صدور مجدد انجام نشد.",
       };
     }
-    if (
-      !canRetryProvisioning(license.status) &&
-      license.status !== SpotPlayerLicenseStatus.IN_PROGRESS
-    ) {
-      throw new ConflictException("وضعیت فعلی قابل تلاش مجدد نیست.");
-    }
-
-    const updated = await this.prisma.spotPlayerLicense.update({
-      where: { id: license.id },
+    if (!canRetryProvisioning(license.status) || !safeProvisioningRetry(license.lastError)) throw new ConflictException("نتیجه صدور قبلی باید بررسی شود. صدور دوباره بدون تأیید ارائه‌دهنده مجاز نیست.");
+    const retried = await this.prisma.spotPlayerLicense.updateMany({
+      where: { id: license.id, status: license.status, lastError: license.lastError },
       data: { status: SpotPlayerLicenseStatus.QUEUED, lastError: null },
+    });
+    if (retried.count !== 1) throw new ConflictException("وضعیت لایسنس تغییر کرده است. صفحه را تازه کنید.");
+
+    const updated = await this.prisma.spotPlayerLicense.findUniqueOrThrow({
+      where: { id: license.id },
       include: {
         course: {
           select: {
@@ -809,7 +769,7 @@ export class SpotPlayerService implements OnModuleDestroy {
   async listMyAccess(userId: string) {
     const [rows, freeEnrollments, config] = await Promise.all([
       this.prisma.spotPlayerLicense.findMany({
-        where: { userId },
+        where: { userId, OR: [{ accessSource: SpotPlayerAccessSource.FREE_COURSE }, { order: { status: OrderStatus.PAID } }] },
         include: {
           course: {
             select: {
@@ -908,6 +868,15 @@ export class SpotPlayerService implements OnModuleDestroy {
 
   async adminDiagnostics() {
     const setting = await this.getPublicConfig();
+    const [refundedLicenses, refundedLicenseCount, legacyFreeMappings] = await Promise.all([
+      this.prisma.spotPlayerLicense.findMany({
+        where: { order: { status: OrderStatus.REFUNDED } }, take: 100,
+        orderBy: { updatedAt: "desc" },
+        select: { id: true, orderId: true, courseId: true, status: true, spotPlayerLicenseId: true },
+      }),
+      this.prisma.spotPlayerLicense.count({ where: { order: { status: OrderStatus.REFUNDED } } }),
+      this.prisma.spotPlayerCourseMapping.count({ where: { enabled: true, course: { offerKind: CourseOfferKind.FREE } } }),
+    ]);
     const [pending, queued, inProgress, succeeded, failed, mappings] =
       await Promise.all([
         this.prisma.spotPlayerLicense.count({
@@ -930,6 +899,12 @@ export class SpotPlayerService implements OnModuleDestroy {
 
     return {
       config: setting,
+      reconciliation: {
+        telemetry: operationalTelemetry(),
+        externalRevocation: "UNCONFIRMED" as const,
+        total: refundedLicenseCount, truncated: refundedLicenseCount > refundedLicenses.length,
+        refundedLicenses, legacyFreeMappings,
+      },
       counts: { pending, queued, inProgress, succeeded, failed, mappings },
       notes: [
         "OrderStatus.PAID و SpotPlayerLicenseStatus محورهای جدا هستند.",

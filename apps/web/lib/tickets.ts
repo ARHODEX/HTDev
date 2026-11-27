@@ -19,18 +19,19 @@ async function authHeaders(): Promise<HeadersInit> {
 
 export async function fetchMyTickets(
   status?: TicketStatus,
-): Promise<PublicTicket[]> {
+): Promise<PublicTicket[] | null> {
   try {
     const qs = status ? `?status=${status}` : "";
     const res = await fetch(`${apiBaseUrl()}/tickets${qs}`, {
       headers: await authHeaders(),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const data = (await res.json()) as { items: PublicTicket[] };
-    return data.items ?? [];
+    return Array.isArray(data.items) ? data.items : null;
   } catch {
-    return [];
+    return null;
   }
 }
 

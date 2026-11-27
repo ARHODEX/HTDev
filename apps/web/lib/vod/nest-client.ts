@@ -1,4 +1,6 @@
 import { apiBaseUrl } from "../auth-constants";
+import { randomUUID } from "node:crypto";
+import { correlationHeaders } from "@zharfa/config/client-ip";
 import { redactVodSecrets } from "./credential-crypto";
 
 export type NestJson = Record<string, unknown>;
@@ -30,24 +32,28 @@ export async function nestVodFetch(
   }
 
   const url = `${apiBaseUrl()}${path}`;
+  const requestId = randomUUID();
   let res: Response;
   try {
     res = await fetch(url, {
       method: init?.method ?? "GET",
       headers: {
         "Content-Type": "application/json",
+        ...correlationHeaders(requestId),
         Authorization: `Bearer ${appSessionToken}`,
         "x-session-token": appSessionToken,
         ...(init?.userAgent ? { "User-Agent": init.userAgent } : {}),
       },
       body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     });
   } catch {
+    console.error(JSON.stringify({ requestId, service: "web", operation: "vod.upstream", code: "VOD_UPSTREAM_UNAVAILABLE" }));
     return {
       ok: false,
       status: 503,
-      body: { message: "nest_unavailable" },
+      body: { message: "nest_unavailable", code: "VOD_UPSTREAM_UNAVAILABLE", requestId },
     };
   }
 

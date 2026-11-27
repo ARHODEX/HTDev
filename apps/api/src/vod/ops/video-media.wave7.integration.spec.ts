@@ -2,6 +2,7 @@
  * Wave 7 — VOD assets/jobs list + SpotPlayer license pagination on isolated DB.
  */
 import {
+  OrderStatus,
   CourseOfferKind,
   CoursePublicationStatus,
   PrismaClient,
@@ -55,6 +56,7 @@ describe.skipIf(!isolated)("Wave 7 video + SpotPlayer ops (isolated DB)", () => 
   let assetId = "";
   let jobId = "";
   let licenseId = "";
+  let orderId = "";
 
   beforeAll(async () => {
     const owner = await prisma.user.create({
@@ -126,6 +128,18 @@ describe.skipIf(!isolated)("Wave 7 video + SpotPlayer ops (isolated DB)", () => 
     });
     jobId = job.id;
 
+    const order = await prisma.order.create({
+      data: {
+        userId: studentId,
+        courseId,
+        status: OrderStatus.PAID,
+        listPriceToman: 150_000,
+        amountToman: 150_000,
+        paidAt: new Date(),
+      },
+    });
+    orderId = order.id;
+
     const license = await prisma.spotPlayerLicense.create({
       data: {
         userId: studentId,
@@ -143,6 +157,7 @@ describe.skipIf(!isolated)("Wave 7 video + SpotPlayer ops (isolated DB)", () => 
 
   afterAll(async () => {
     await prisma.spotPlayerLicense.deleteMany({ where: { id: licenseId } });
+    await prisma.order.deleteMany({ where: { id: orderId } });
     await prisma.videoProcessingJob.deleteMany({ where: { id: jobId } });
     await prisma.videoAsset.deleteMany({ where: { id: assetId } });
     await prisma.lesson.deleteMany({ where: { id: lessonId } });
@@ -193,7 +208,44 @@ describe.skipIf(!isolated)("Wave 7 video + SpotPlayer ops (isolated DB)", () => 
     expect(lic!.status).toBe("FAILED");
   });
 
-  it("retryLicense queues failed license without inventing success", async () => {
+  it("rejects retry without a paid order", async () => {
+    await expect(spot.retryLicense(licenseId)).rejects.toThrow(
+      "دسترسی این سفارش فعال نیست."
+    );
+
+    const row = await prisma.spotPlayerLicense.findUniqueOrThrow({
+      where: { id: licenseId },
+    });
+    expect(row.status).toBe(SpotPlayerLicenseStatus.FAILED);
+    expect(row.licenseKey).toBeNull();
+  });
+
+  it("rejects retry when the provider outcome is unknown", async () => {
+    await prisma.spotPlayerLicense.update({
+      where: { id: licenseId },
+      data: { orderId, lastError: "provider down" },
+    });
+
+    await expect(spot.retryLicense(licenseId)).rejects.toThrow(
+      "نتیجه صدور قبلی باید بررسی شود."
+    );
+
+    const row = await prisma.spotPlayerLicense.findUniqueOrThrow({
+      where: { id: licenseId },
+    });
+    expect(row.status).toBe(SpotPlayerLicenseStatus.FAILED);
+    expect(row.licenseKey).toBeNull();
+  });
+
+  it("retryLicense queues a safely retryable license without inventing success", async () => {
+    await prisma.spotPlayerLicense.update({
+      where: { id: licenseId },
+      data: {
+        orderId,
+        lastError: "Course has no enabled SpotPlayer course mapping.",
+      },
+    });
+
     const result = await spot.retryLicense(licenseId);
     expect(result.license.status).toBe("QUEUED");
     const row = await prisma.spotPlayerLicense.findUniqueOrThrow({

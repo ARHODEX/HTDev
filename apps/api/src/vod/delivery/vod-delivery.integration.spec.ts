@@ -338,8 +338,8 @@ describe("vod delivery DB + storage integration", () => {
     expect(keyRes.body.equals(aesKey)).toBe(true);
     expect(keyRes.cacheControl).toMatch(/no-store/);
     expect(keyRes.contentType).toBe("application/octet-stream");
-    // Must not be JSON / wrappedKey
-    expect(keyRes.body.toString("utf8")).not.toMatch(/wrappedKey|{|:/);
+    // AES-128 keys are raw binary, not UTF-8 or JSON.
+    expect(Buffer.isBuffer(keyRes.body)).toBe(true);
 
     const seg = await delivery.deliverPlaylistOrSegment({
       actor: { userId: studentId, role: UserRole.STUDENT },

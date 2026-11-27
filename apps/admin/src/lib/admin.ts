@@ -1996,3 +1996,7 @@ export type AdminIntegrationRow = {
 export async function fetchAdminIntegrations() {
   return adminFetch<AdminIntegrationRow[]>("/admin/integrations");
 }
+
+export async function fetchOperationalDiagnostics() {
+  return adminFetch<{ payments: { limit: number; rows: Array<{ orderId: string; state: string; recovery: string }> }; telemetry: { persistenceFailures: number; retentionFailures: number; lastFailureAt: string | null; scope: string; crossServiceCoverage: string }; trustedEdgeConfigured: boolean; proxyDeploymentVerified: boolean }>("/admin/diagnostics");
+}

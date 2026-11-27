@@ -18,6 +18,7 @@ export async function POST(request: Request) {
   if (token) {
     await fetch(`${apiBaseUrl()}/identity/logout`, {
       method: "POST",
+      signal: AbortSignal.timeout(10_000),
       headers: {
         Authorization: `Bearer ${token}`,
         "x-session-token": token,

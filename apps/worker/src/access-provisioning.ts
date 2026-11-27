@@ -1,3 +1,4 @@
+import { licenseOrderIsPaid, saveProvisionedLicense, REFUND_LICENSE_REVIEW, claimLicenseProvisioning, PROVISIONING_REVIEW, recordOperationalIncident } from "@zharfa/database";
 /**
  * BullMQ AccessProvisioning processor.
  * Mirrors apps/api SpotPlayerService.processProvisioning rules:
@@ -56,6 +57,7 @@ function resolveApiKey(encrypted: string | null | undefined): string | null {
 }
 
 export type AccessProvisioningJobData = {
+  correlationId?: string;
   licenseId: string;
   idempotencyKey: string;
 };
@@ -72,6 +74,11 @@ export async function processAccessProvisioning(
     throw new Error(`License ${data.licenseId} not found`);
   }
 
+  if (!(await licenseOrderIsPaid(prisma, license))) {
+    await prisma.spotPlayerLicense.update({ where: { id: license.id }, data: { status: SpotPlayerLicenseStatus.FAILED, lastError: REFUND_LICENSE_REVIEW } });
+    return { outcome: "access_revoked" };
+  }
+
   if (
     license.status === SpotPlayerLicenseStatus.SUCCEEDED &&
     license.licenseKey?.trim()
@@ -79,6 +86,9 @@ export async function processAccessProvisioning(
     return { outcome: "already_succeeded" };
   }
 
+  if (license.accessSource === "FREE_COURSE") {
+    return { outcome: "legacy_free_review_required" };
+  }
   let setting = await prisma.spotPlayerSetting.findUnique({
     where: { id: "default" },
   });
@@ -96,24 +106,20 @@ export async function processAccessProvisioning(
     });
   }
 
-  await prisma.spotPlayerLicense.update({
-    where: { id: license.id },
-    data: {
-      status: SpotPlayerLicenseStatus.IN_PROGRESS,
-      attemptCount: { increment: 1 },
-      lastAttemptAt: new Date(),
-    },
-  });
+  if (!(await claimLicenseProvisioning(prisma, license.id))) return { outcome: "reconciliation_required" };
+  let dispatched = false;
 
   const fail = async (reason: string, raw?: unknown) => {
-    await prisma.spotPlayerLicense.update({
-      where: { id: license.id },
-      data: {
+    if (dispatched) {
+      await saveProvisionedLicense(prisma, license.id, { lastError: PROVISIONING_REVIEW });
+      await recordOperationalIncident(prisma, { requestId: data.correlationId, service: "worker", operation: "spotplayer.create", code: "PROVISIONING_OUTCOME_UNKNOWN", resourceId: license.id });
+      return { outcome: "reconciliation_required", reason: PROVISIONING_REVIEW };
+    }
+    await saveProvisionedLicense(prisma, license.id, {
         status: SpotPlayerLicenseStatus.FAILED,
         lastError: reason,
         lastAttemptAt: new Date(),
         ...(raw !== undefined ? { providerPayload: raw as object } : {}),
-      },
     });
     return { outcome: "failed", reason };
   };
@@ -141,9 +147,7 @@ export async function processAccessProvisioning(
     }
     const id = `mock_lic_worker_${license.id}_${Date.now()}`;
     const licenseKey = `mock-key-${id}`;
-    await prisma.spotPlayerLicense.update({
-      where: { id: license.id },
-      data: {
+    const saved = await saveProvisionedLicense(prisma, license.id, {
         status: SpotPlayerLicenseStatus.SUCCEEDED,
         spotPlayerLicenseId: id,
         licenseKey,
@@ -157,9 +161,8 @@ export async function processAccessProvisioning(
           course: mapping.spotPlayerCourseId,
           userId: license.userId,
         },
-      },
     });
-    return { outcome: "succeeded" };
+    return { outcome: saved.status === SpotPlayerLicenseStatus.SUCCEEDED ? "succeeded" : "access_revoked" };
   }
 
   const apiKey = resolveApiKey(setting.apiKeyEncrypted);
@@ -184,8 +187,10 @@ export async function processAccessProvisioning(
 
   let raw: unknown;
   try {
+    dispatched = true;
     const res = await fetch(endpoint, {
       method: "POST",
+      signal: AbortSignal.timeout(15_000),
       headers: {
         "Content-Type": "application/json",
         $API: apiKey,
@@ -235,9 +240,7 @@ export async function processAccessProvisioning(
     );
   }
 
-  await prisma.spotPlayerLicense.update({
-    where: { id: license.id },
-    data: {
+  const saved = await saveProvisionedLicense(prisma, license.id, {
       status: SpotPlayerLicenseStatus.SUCCEEDED,
       spotPlayerLicenseId: licenseId,
       licenseKey,
@@ -245,10 +248,9 @@ export async function processAccessProvisioning(
       provisionedAt: new Date(),
       lastError: null,
       providerPayload: raw as object,
-    },
   });
 
-  return { outcome: "succeeded" };
+  return { outcome: saved.status === SpotPlayerLicenseStatus.SUCCEEDED ? "succeeded" : "access_revoked" };
 }
 
 /** Exported for completeness; encryption lives primarily in API admin path. */

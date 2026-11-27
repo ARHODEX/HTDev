@@ -86,7 +86,7 @@ const TEMPLATES: Record<
     emailBody: `اگر این درخواست از طرف شما نبوده، رمز را تغییر دهید و با پشتیبانی تماس بگیرید.${ctx.detail ? `\n${ctx.detail}` : ""}`,
     smsBody: `DXCode: درخواست بازیابی رمز ثبت شد.`,
   }),
-  [NotificationEventType.SECURITY_PASSWORD_CHANGED]: (ctx) => ({
+  [NotificationEventType.SECURITY_PASSWORD_CHANGED]: (_ctx) => ({
     title: "رمز عبور تغییر کرد",
     body: "رمز عبور حساب شما با موفقیت تغییر کرد.",
     emailSubject: "تغییر رمز عبور DXCode",
@@ -121,14 +121,14 @@ const TEMPLATES: Record<
     emailBody: `یک سند اصلاحی REFUND در دفترکل ثبت شد.${ctx.orderId ? `\nسفارش: ${ctx.orderId}` : ""}\nتوجه: بازگشت وجه از درگاه پرداخت پیاده‌سازی نشده است.`,
     smsBody: `DXCode: اصلاح موجودی بابت بازپرداخت.`,
   }),
-  [NotificationEventType.INSTRUCTOR_WITHDRAWAL_SUBMITTED]: (ctx) => ({
+  [NotificationEventType.INSTRUCTOR_WITHDRAWAL_SUBMITTED]: (_ctx) => ({
     title: "درخواست برداشت ثبت شد",
     body: "موجودی به‌صورت رزرو از موجودی قابل برداشت کسر شد.",
     emailSubject: "درخواست برداشت مدرس",
     emailBody: `درخواست برداشت ثبت و موجودی رزرو شد. تأیید مالک به‌معنی پرداخت نیست.`,
     smsBody: `DXCode: درخواست برداشت ثبت شد.`,
   }),
-  [NotificationEventType.INSTRUCTOR_WITHDRAWAL_APPROVED]: (ctx) => ({
+  [NotificationEventType.INSTRUCTOR_WITHDRAWAL_APPROVED]: (_ctx) => ({
     title: "برداشت تأیید شد",
     body: "درخواست برداشت تأیید شد؛ پرداخت پس از ثبت انتقال بانکی انجام می‌شود.",
     emailSubject: "تأیید درخواست برداشت",
@@ -156,7 +156,7 @@ const TEMPLATES: Record<
     emailBody: `جلسه برای تأیید مالک ارسال شد.`,
     smsBody: `DXCode: جلسه برای بازبینی ارسال شد.`,
   }),
-  [NotificationEventType.INSTRUCTOR_SESSION_APPROVED]: (ctx) => ({
+  [NotificationEventType.INSTRUCTOR_SESSION_APPROVED]: (_ctx) => ({
     title: "جلسه تأیید شد",
     body: "جلسه شما تأیید شد.",
     emailSubject: "تأیید جلسه مدرس",
@@ -170,7 +170,7 @@ const TEMPLATES: Record<
     emailBody: `جلسه رد شد.${ctx.detail ? `\n${ctx.detail}` : ""}`,
     smsBody: `DXCode: جلسه رد شد.`,
   }),
-  [NotificationEventType.INSTRUCTOR_SESSION_PUBLISHED]: (ctx) => ({
+  [NotificationEventType.INSTRUCTOR_SESSION_PUBLISHED]: (_ctx) => ({
     title: "جلسه منتشر شد",
     body: "جلسه پس از تأیید مالک منتشر شد.",
     emailSubject: "انتشار جلسه",

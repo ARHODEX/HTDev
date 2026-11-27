@@ -13,14 +13,17 @@ export class OtpRequestDto {
   phone!: string;
 }
 
-export class OtpVerifyDto extends OtpRequestDto {
+export class OtpStatusDto extends OtpRequestDto {
   @IsString({ message: "شناسه درخواست معتبر نیست." })
   @MinLength(1, { message: "شناسه درخواست معتبر نیست." })
   @MaxLength(64, { message: "شناسه درخواست معتبر نیست." })
   challengeId!: string;
 
-  @IsString({ message: "کد تایید باید ۶ رقم باشد." })
-  @Matches(/^[0-9۰-۹٠-٩]{6}$/, { message: "کد تایید باید ۶ رقم باشد." })
+}
+
+export class OtpVerifyDto extends OtpStatusDto {
+  @IsString({ message: "کد تأیید باید ۶ رقم باشد." })
+  @Matches(/^[0-9۰-۹٠-٩]{6}$/, { message: "کد تأیید باید ۶ رقم باشد." })
   code!: string;
 
   @IsOptional()

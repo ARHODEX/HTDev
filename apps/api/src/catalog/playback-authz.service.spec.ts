@@ -344,4 +344,10 @@ describe("PlaybackAuthzService FREE / PAID", () => {
       svc.lessonPlayback("u1", "git-daily", f.lessonId),
     ).rejects.toThrow(/دسترسی/);
   });
+  it("PAID refunded order cannot use a stale enrollment", async () => {
+    const f = makePrisma({ offerKind: CourseOfferKind.PAID, enrolled: true, paid: false });
+    const svc = new PlaybackAuthzService(f.prisma as never, entitlementForPrisma(f.prisma));
+    await expect(svc.lessonPlayback("u1", "git-daily", f.lessonId)).rejects.toThrow(/دسترسی/);
+  });
+
 });

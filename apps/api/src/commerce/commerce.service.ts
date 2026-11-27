@@ -94,6 +94,7 @@ export class CommerceService {
     userId: string,
     input: {
       courseSlug: string;
+      expectedAmountToman?: number;
       couponCode?: string;
       provider?: PaymentProvider;
       email?: string | null;
@@ -151,6 +152,10 @@ export class CommerceService {
       );
     }
 
+    if (input.expectedAmountToman !== undefined && !amount.equals(input.expectedAmountToman)) {
+      throw new ConflictException({ code: "PRICE_CHANGED", message: "مبلغ سفارش تغییر کرده است. صفحه را تازه کنید و مبلغ جدید را بررسی کنید." });
+    }
+
     const gateway = await this.gateways.resolveCheckoutProvider(input.provider);
     if (!gateway) {
       throw new ServiceUnavailableException({
@@ -162,7 +167,29 @@ export class CommerceService {
       });
     }
 
-    const order = await this.prisma.order.create({
+    const order = await this.prisma.$transaction(async (db) => {
+      const key = `checkout:${userId}:${course.id}`;
+      await db.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+      const existing = await db.order.findFirst({
+        where: { userId, courseId: course.id, status: { in: [OrderStatus.PENDING, OrderStatus.AWAITING_GATEWAY, OrderStatus.PAID] } },
+        orderBy: { createdAt: "desc" },
+      });
+      if (existing) throw new ConflictException({
+        code: existing.status === OrderStatus.PAID ? "COURSE_ALREADY_OWNED" : "PAYMENT_UNRESOLVED",
+        message: existing.status === OrderStatus.PAID ? "قبلاً به این دوره دسترسی دارید." : "نتیجه پرداخت قبلی هنوز مشخص نیست. وضعیت سفارش را بررسی کنید.",
+        orderId: existing.id,
+      });
+      if (couponId) {
+        // The coupon row serializes reservations across different users/courses.
+        // Pending orders are durable reservations, including unknown outcomes.
+        await db.$queryRaw`SELECT id FROM "Coupon" WHERE id = ${couponId} FOR UPDATE`;
+        const currentCoupon = await db.coupon.findUniqueOrThrow({ where: { id: couponId } });
+        const reservations = await db.order.count({ where: { couponId, status: { in: [OrderStatus.PENDING, OrderStatus.AWAITING_GATEWAY] } } });
+        const currentPrice = applyCoupon(course.priceToman, { ...currentCoupon, redemptionCount: currentCoupon.redemptionCount + reservations });
+        if (!currentPrice.ok) throw new ConflictException({ code: "COUPON_UNAVAILABLE", message: currentPrice.reason });
+        if (!currentPrice.amountToman.equals(amount)) throw new ConflictException({ code: "PRICE_CHANGED", message: "مبلغ سفارش تغییر کرده است. صفحه را تازه کنید و مبلغ جدید را بررسی کنید." });
+      }
+      return db.order.create({
       data: {
         userId,
         courseId: course.id,
@@ -175,6 +202,7 @@ export class CommerceService {
         status: OrderStatus.PENDING,
         paymentProvider: gateway.provider,
       },
+      });
     });
 
     const callbackUrl = this.callbackUrl(gateway.provider, order.id);
@@ -192,6 +220,10 @@ export class CommerceService {
     });
 
     if (!created.ok) {
+      if (created.outcomeUnknown) throw new ServiceUnavailableException({
+        code: "PAYMENT_UNRESOLVED", orderId: order.id,
+        message: "نتیجه درخواست پرداخت مشخص نیست. پیش از پرداخت دوباره، وضعیت سفارش را پیگیری کنید.",
+      });
       assertOrderTransition(order.status, OrderStatus.FAILED);
       await this.prisma.order.update({
         where: { id: order.id },
@@ -206,7 +238,8 @@ export class CommerceService {
     }
 
     const idempotencyKey = `${gateway.provider}:${created.authority}`;
-    const tx = await this.prisma.paymentTransaction.create({
+    const tx = await this.prisma.$transaction(async (db) => {
+      const transaction = await db.paymentTransaction.create({
       data: {
         orderId: order.id,
         provider: gateway.provider,
@@ -218,9 +251,11 @@ export class CommerceService {
     });
 
     assertOrderTransition(OrderStatus.PENDING, OrderStatus.AWAITING_GATEWAY);
-    await this.prisma.order.update({
+    await db.order.update({
       where: { id: order.id },
       data: { status: OrderStatus.AWAITING_GATEWAY },
+    });
+      return transaction;
     });
 
     return {
@@ -233,6 +268,15 @@ export class CommerceService {
     };
   }
 
+  async recheckOrder(userId: string, orderId: string) {
+    const order = await this.prisma.order.findFirst({ where: { id: orderId, userId } });
+    if (!order) throw new NotFoundException("سفارش یافت نشد.");
+    const transaction = await this.prisma.paymentTransaction.findFirst({ where: { orderId }, orderBy: { createdAt: "desc" } });
+    if (order.status === OrderStatus.PAID) return { outcome: "already_paid", orderId };
+    if (!transaction?.gatewayAuthority) return { outcome: "pending", orderId };
+    return this.handleCallback(transaction.provider, { Authority: transaction.gatewayAuthority, orderId }, true);
+  }
+
   /**
    * Gateway browser return + server-side verify.
    * Idempotent: duplicate callbacks for an already VERIFIED tx return the same success.
@@ -241,6 +285,7 @@ export class CommerceService {
   async handleCallback(
     provider: PaymentProvider,
     query: Record<string, string | undefined>,
+    recheckOnly = false,
   ) {
     const authority =
       query.Authority ?? query.authority ?? query.transid ?? query.TransId;
@@ -279,14 +324,17 @@ export class CommerceService {
       };
     }
 
-    assertPaymentTransition(tx.status, PaymentTransactionStatus.CALLBACK_RECEIVED);
-    await this.prisma.paymentTransaction.update({
-      where: { id: tx.id },
-      data: {
-        status: PaymentTransactionStatus.CALLBACK_RECEIVED,
-        callbackPayload: query as Prisma.InputJsonValue,
-      },
+    const pending = { outcome: "pending" as const, orderId: tx.orderId, redirectPath: `/payments/pending?orderId=${tx.orderId}` };
+    if (tx.order.status === OrderStatus.REFUNDED || tx.status === PaymentTransactionStatus.FAILED || tx.status === PaymentTransactionStatus.CANCELED) {
+      return { outcome: "failed" as const, orderId: tx.orderId, redirectPath: `/payments/failure?orderId=${tx.orderId}` };
+    }
+    // A short database lease prevents concurrent callbacks from verifying the same attempt.
+    if (tx.status === PaymentTransactionStatus.CALLBACK_RECEIVED && tx.updatedAt.getTime() > Date.now() - 30_000) return pending;
+    const claimed = await this.prisma.paymentTransaction.updateMany({
+      where: { id: tx.id, updatedAt: tx.updatedAt, status: { in: [PaymentTransactionStatus.REDIRECTED, PaymentTransactionStatus.CALLBACK_RECEIVED] } },
+      data: { status: PaymentTransactionStatus.CALLBACK_RECEIVED },
     });
+    if (claimed.count !== 1) return pending;
 
     const adapter = this.gateways.getAdapter(provider);
     const gatewaySetting = await this.prisma.paymentGatewaySetting.findUnique({
@@ -304,25 +352,21 @@ export class CommerceService {
     });
 
     if (!verify.ok) {
+      // A user may recheck while the gateway is still processing the payment.
+      // A negative check at that moment is not evidence that another charge is safe.
+      if (recheckOnly || verify.outcomeUnknown || verify.integrationStatus) return pending;
       assertPaymentTransition(
         PaymentTransactionStatus.CALLBACK_RECEIVED,
         PaymentTransactionStatus.FAILED,
       );
       assertOrderTransition(tx.order.status, OrderStatus.FAILED);
-      await this.prisma.$transaction([
-        this.prisma.paymentTransaction.update({
-          where: { id: tx.id },
-          data: {
-            status: PaymentTransactionStatus.FAILED,
-            failureReason: verify.reason,
-            verifyPayload: (verify.raw ?? { reason: verify.reason }) as Prisma.InputJsonValue,
-          },
-        }),
-        this.prisma.order.update({
-          where: { id: tx.orderId },
-          data: { status: OrderStatus.FAILED },
-        }),
-      ]);
+      await this.prisma.$transaction(async (db) => {
+        await db.$queryRaw`SELECT id FROM "Order" WHERE id = ${tx.orderId} FOR UPDATE`;
+        const current = await db.order.findUniqueOrThrow({ where: { id: tx.orderId } });
+        if (isOrderTerminal(current.status)) return;
+        await db.paymentTransaction.updateMany({ where: { id: tx.id, status: PaymentTransactionStatus.CALLBACK_RECEIVED }, data: { status: PaymentTransactionStatus.FAILED, failureReason: "Gateway verification rejected" } });
+        await db.order.updateMany({ where: { id: tx.orderId, status: { in: [OrderStatus.PENDING, OrderStatus.AWAITING_GATEWAY] } }, data: { status: OrderStatus.FAILED } });
+      });
       try {
         await this.notifications?.emit({
           userId: tx.order.userId,
@@ -461,6 +505,9 @@ export class CommerceService {
     verifyPayload: unknown;
   }) {
     await this.prisma.$transaction(async (db) => {
+      const entitlementLock = `checkout:${input.userId}:${input.courseId}`;
+      await db.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${entitlementLock}, 0))`;
+      await db.$queryRaw`SELECT id FROM "Order" WHERE id = ${input.orderId} FOR UPDATE`;
       const fresh = await db.paymentTransaction.findUniqueOrThrow({
         where: { id: input.transactionId },
         include: { order: true },

@@ -10,7 +10,11 @@
     "assert-production-env.d.ts",
     "redis-connection.js",
     "redis-connection.cjs",
-    "redis-connection.d.ts"
+    "redis-connection.d.ts",
+    "identity.cjs",
+    "identity.d.ts",
+    "client-ip.cjs",
+    "client-ip.d.ts"
   ],
   "exports": {
     "./assert-production-env": {
@@ -23,7 +27,14 @@
       "types": "./redis-connection.d.ts",
       "import": "./redis-connection.js",
       "require": "./redis-connection.cjs",
-      "default": "./redis-connection.cjs"
+      "default": "./redis-connection.cjs"    },
+    "./identity": {
+      "types": "./identity.d.ts",
+      "default": "./identity.cjs"
+    },
+    "./client-ip": {
+      "types": "./client-ip.d.ts",
+      "default": "./client-ip.cjs"
     }
   },
   "scripts": {

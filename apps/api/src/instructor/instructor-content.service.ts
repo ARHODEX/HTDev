@@ -69,9 +69,12 @@ export class InstructorContentService {
       _max: { sortOrder: true },
     });
 
+    const course = await this.prisma.course.findUniqueOrThrow({ where: { id: input.courseId }, select: { offerKind: true } });
+
     return this.prisma.lesson.create({
       data: {
         courseId: input.courseId,
+        playbackProvider: course.offerKind === "FREE" ? "DX_VOD" : "SPOTPLAYER",
         moduleId: input.moduleId ?? null,
         title,
         summary: input.summary?.trim() || null,

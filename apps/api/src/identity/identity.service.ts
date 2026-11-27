@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   Optional,
+  ServiceUnavailableException,
   UnauthorizedException,
   forwardRef,
 } from "@nestjs/common";
@@ -41,6 +42,8 @@ export class IdentityService {
   async requestOtp(phoneInput: string): Promise<{
     challengeId: string;
     expiresAt: Date;
+    resendAvailableAt: Date;
+    serverTime: Date;
   }> {
     const phone = normalizePhone(phoneInput);
     if (!phone) {
@@ -68,7 +71,15 @@ export class IdentityService {
     return {
       challengeId: challenge.challengeId,
       expiresAt: challenge.expiresAt,
+      resendAvailableAt: challenge.resendAvailableAt,
+      serverTime: new Date(),
     };
+  }
+
+  async otpStatus(phoneInput: string, challengeId: string) {
+    const phone = normalizePhone(phoneInput);
+    if (!phone) throw new BadRequestException("شماره موبایل معتبر نیست.");
+    return this.otp.status(challengeId, phone);
   }
 
   async verifyOtp(
@@ -86,6 +97,24 @@ export class IdentityService {
     if (!phone) {
       throw new BadRequestException("شماره موبایل معتبر نیست.");
     }
+
+    const result = await this.otp.consumeChallenge({
+      challengeId: input.challengeId,
+      code: normalizeDigits(input.code),
+      purpose: OtpPurpose.PHONE_VERIFICATION,
+      destinationNormalized: phone,
+    });
+    if (!result.ok) {
+      const failure = result.reason === "expired"
+        ? { code: "OTP_EXPIRED", message: "اعتبار کد به پایان رسیده است. کد جدید دریافت کنید." }
+        : result.reason === "max_attempts"
+          ? { code: "OTP_ATTEMPTS_EXHAUSTED", message: "تعداد تلاش‌ها بیش از حد مجاز است. کد جدید دریافت کنید." }
+          : result.reason === "invalid_code"
+            ? { code: "OTP_INVALID_CODE", message: "کد تأیید صحیح نیست." }
+            : { code: "OTP_SESSION_INVALID", message: "درخواست تأیید معتبر نیست. کد جدید دریافت کنید." };
+      throw new UnauthorizedException(failure);
+    }
+
 
     let user = await this.prisma.user.findUnique({ where: { phone } });
     const username = input.username?.trim();
@@ -125,15 +154,6 @@ export class IdentityService {
       }
     }
 
-    const result = await this.otp.consumeChallenge({
-      challengeId: input.challengeId,
-      code: normalizeDigits(input.code),
-      purpose: OtpPurpose.PHONE_VERIFICATION,
-      destinationNormalized: phone,
-    });
-    if (!result.ok) {
-      throw new UnauthorizedException("کد تایید نامعتبر یا منقضی است.");
-    }
 
     let isNewUser = false;
     if (!user) {
@@ -190,6 +210,8 @@ export class IdentityService {
       userId: user.id,
       userAgent: meta.userAgent,
       ipAddress: meta.ipAddress,
+    }).catch(() => {
+      throw new ServiceUnavailableException({ code: "OTP_SESSION_FAILED", message: "نشست ورود ایجاد نشد. برای تلاش مجدد کد جدید دریافت کنید." });
     });
     return {
       user: toPublicUser(user),

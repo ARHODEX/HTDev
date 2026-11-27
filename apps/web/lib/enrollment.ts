@@ -31,7 +31,7 @@ export async function ownedCourseSlugs(): Promise<Set<string>> {
     fetchMySpotAccess(),
   ]);
   const paidOrderSlugs: string[] = [];
-  for (const order of orders) {
+  for (const order of orders ?? []) {
     if (order.status === "PAID" && order.course?.slug) {
       paidOrderSlugs.push(order.course.slug);
     }

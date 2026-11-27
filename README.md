@@ -87,7 +87,7 @@ pnpm --filter @zharfa/worker start
 | STUDENT | `amir` | `09128888888` |
 
 Sign in or create an account using the phone number and a one-time SMS code.
-For local development, the OTP is printed in API logs. Production requires
+Only in non-production development without SMS configuration, OTP is printed in API logs. Never enable or copy this logging behavior into production. Production requires
 `SMS_IR_API_KEY`, `SMS_IR_OTP_TEMPLATE_ID`, and a matching
 `SMS_IR_OTP_PARAMETER_NAME` configured in the SMS.ir Verify template.
 

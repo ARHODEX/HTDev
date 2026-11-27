@@ -1,5 +1,6 @@
 import { Queue } from "bullmq";
 import { parseRedisConnection } from "@zharfa/config/redis-connection";
+import { currentCorrelationId } from "@zharfa/database";
 import {
   VIDEO_TRANSCODE_JOB,
   ZHARFA_VIDEO_QUEUE,
@@ -31,7 +32,7 @@ export async function enqueueVideoTranscode(
 ): Promise<{ enqueued: boolean; jobId: string }> {
   const queue = getVideoTranscodeQueue();
   try {
-    await queue.add(VIDEO_TRANSCODE_JOB, data, {
+    await queue.add(VIDEO_TRANSCODE_JOB, { ...data, correlationId: data.correlationId ?? currentCorrelationId() }, {
       jobId: data.idempotencyKey,
     });
     return { enqueued: true, jobId: data.idempotencyKey };

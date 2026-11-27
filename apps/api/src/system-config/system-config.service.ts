@@ -372,7 +372,7 @@ export class SystemConfigService {
       if (!def.clearable) {
         throw new BadRequestException("پاک‌کردن این مقدار مجاز نیست.");
       }
-      const row = existing
+      const _row = existing
         ? await this.prisma.systemConfigEntry.update({
             where: { key: def.key },
             data: {

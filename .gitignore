@@ -30,3 +30,7 @@ apps/web/storage/media/covers/*
 !apps/web/storage/media/covers/.gitkeep
 .wave11-backup/
 .local/
+
+# Automated browser failure artifacts
+/playwright-report/
+/test-results/

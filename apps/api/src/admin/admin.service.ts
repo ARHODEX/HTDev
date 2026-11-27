@@ -491,7 +491,7 @@ export class AdminService {
     dto: UpsertLessonDto,
     id?: string,
   ) {
-    await this.requireCourse(courseId);
+    const course = await this.requireCourse(courseId);
     if (dto.moduleId) {
       const module = await this.prisma.curriculumModule.findFirst({
         where: { id: dto.moduleId, courseId },
@@ -527,7 +527,7 @@ export class AdminService {
     const lesson = await this.writeUnique(async () =>
       id
         ? this.prisma.lesson.update({ where: { id }, data })
-        : this.prisma.lesson.create({ data: { ...data, courseId } }),
+        : this.prisma.lesson.create({ data: { ...data, courseId, playbackProvider: course.offerKind === "FREE" ? "DX_VOD" : "SPOTPLAYER" } }),
     );
     await this.refreshLessonCount(courseId);
     await this.audit.record({
@@ -539,6 +539,24 @@ export class AdminService {
       metadata: { courseId },
     });
     return { id: lesson.id, title: lesson.title };
+  }
+
+  async paymentReconciliationInventory() {
+    const orders = await this.prisma.order.findMany({
+      where: { status: { in: ["PENDING", "AWAITING_GATEWAY", "PAID"] } },
+      orderBy: { createdAt: "asc" }, take: 100,
+      select: { id: true, status: true, courseId: true, paymentProvider: true, createdAt: true,
+        transactions: { orderBy: { createdAt: "desc" }, take: 1, select: { gatewayAuthority: true } },
+        spotPlayerLicenses: { select: { status: true } }, course: { select: { offerKind: true } } },
+    });
+    return { limit: 100, rows: orders.map(order => ({
+      orderId: order.id, courseId: order.courseId, provider: order.paymentProvider, createdAt: order.createdAt,
+      state: order.status === "PAID"
+        ? (order.course.offerKind === "FREE" || order.spotPlayerLicenses.some(license => license.status === "SUCCEEDED") ? "PAYMENT_CONFIRMED" : "PAYMENT_CONFIRMED_ACTIVATION_PENDING")
+        : order.transactions[0]?.gatewayAuthority ? "KNOWN_AUTHORITY_PENDING_VERIFICATION" : "INITIATION_OUTCOME_UNKNOWN",
+      // No automatic terminal transition or repayment is authorized by this inventory.
+      recovery: order.status === "PAID" ? "CHECK_ENTITLEMENT" : order.transactions[0]?.gatewayAuthority ? "VERIFY_EXISTING_ATTEMPT" : "PROVIDER_RECONCILIATION_REQUIRED",
+    })) };
   }
 
   async patchLesson(actorId: string, id: string, dto: UpsertLessonDto) {
@@ -2028,9 +2046,12 @@ export class AdminService {
     const becomingRefunded =
       nextStatus === OrderStatus.REFUNDED && order.status === OrderStatus.PAID;
 
+    let refundAccessMeta: Record<string, unknown> | undefined;
     await this.prisma.$transaction(async (db) => {
-      await db.order.update({
-        where: { id },
+      const entitlementLock = `checkout:${order.userId}:${order.courseId}`;
+      await db.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${entitlementLock}, 0))`;
+      const changed = await db.order.updateMany({
+        where: { id, status: order.status },
         data: {
           status: nextStatus,
           paidAt: becomingPaid ? new Date() : order.paidAt,
@@ -2042,6 +2063,9 @@ export class AdminService {
             : {}),
         },
       });
+
+      if (changed.count !== 1) throw new ConflictException("وضعیت سفارش تغییر کرده است. صفحه را به‌روزرسانی کنید.");
+      if (becomingRefunded) refundAccessMeta = await this.courseEntitlement.applyRefundAccessRevocation({orderId:id,actorId}, db);
 
       if (becomingPaid) {
         await this.courseEntitlement.activatePaidEnrollment(db, {
@@ -2073,7 +2097,7 @@ export class AdminService {
       }
     }
 
-    let refundAccessMeta: Record<string, unknown> | undefined;
+
     if (becomingRefunded) {
       try {
         await this.instructorFinance.reverseForRefund(id);
@@ -2084,17 +2108,7 @@ export class AdminService {
           }`,
         );
       }
-      try {
-        refundAccessMeta = await this.courseEntitlement.applyRefundAccessRevocation(
-          { orderId: id, actorId },
-        );
-      } catch (err) {
-        this.logger.warn(
-          `applyRefundAccessRevocation failed (${id}): ${
-            err instanceof Error ? err.message : String(err)
-          }`,
-        );
-      }
+
     }
 
     await this.audit.record({

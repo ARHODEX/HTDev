@@ -81,7 +81,7 @@ describe("vod delivery M3 real HTTP E2E", () => {
   let otherAuth = "";
   let ownerAuth = "";
   let instructorAuth = "";
-  let unassignedAuth = "";
+  let _unassignedAuth = "";
 
   const prevEnv = {
     master: process.env.VIDEO_MASTER_ROOT,
@@ -222,7 +222,7 @@ describe("vod delivery M3 real HTTP E2E", () => {
     otherAuth = await login(otherStudentId);
     ownerAuth = await login(ownerId);
     instructorAuth = await login(instructorId);
-    unassignedAuth = await login(unassignedInstructorId);
+    _unassignedAuth = await login(unassignedInstructorId);
 
     const freeCourse = await prisma.course.create({
       data: {

@@ -52,6 +52,7 @@ export async function fetchSpotDiagnostics(): Promise<{
   config: SpotPlayerConfig;
   counts: Record<string, number>;
   notes: string[];
+  reconciliation: { externalRevocation: "UNCONFIRMED"; total: number; truncated: boolean; legacyFreeMappings: number; refundedLicenses: { id: string; orderId: string | null; courseId: string; status: string; spotPlayerLicenseId: string | null }[] };
 } | null> {
   try {
     const res = await fetch(`${apiBaseUrl()}/spotplayer/admin/diagnostics`, {
@@ -63,6 +64,7 @@ export async function fetchSpotDiagnostics(): Promise<{
       config: SpotPlayerConfig;
       counts: Record<string, number>;
       notes: string[];
+  reconciliation: { externalRevocation: "UNCONFIRMED"; total: number; truncated: boolean; legacyFreeMappings: number; refundedLicenses: { id: string; orderId: string | null; courseId: string; status: string; spotPlayerLicenseId: string | null }[] };
     };
   } catch {
     return null;

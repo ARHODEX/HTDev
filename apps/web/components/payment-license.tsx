@@ -30,7 +30,7 @@ export function PaymentLicense({
           data-tone={licenseKey ? "success" : "pending"}
         >
           <span className="disinab-payment__status-dot" aria-hidden="true" />
-          <strong>{licenseKey ? "ارسال شد" : "در حال صدور"}</strong>
+          <strong>{licenseKey ? "آماده است" : "در انتظار فعال‌سازی"}</strong>
         </span>
       </div>
       <h2 id="payment-license-title">لایسنس دوره</h2>
@@ -38,7 +38,7 @@ export function PaymentLicense({
         {licenseKey
           ? "به‌صورت خودکار برای این سفارش صادر و در حساب شما ثبت شد. کپی کنید و در اسپات‌پلیر وارد کنید."
           : pending
-            ? "پرداخت ثبت شده؛ لایسنس چند لحظه دیگر اینجا ظاهر می‌شود."
+            ? "پرداخت ثبت شده است؛ دسترسی هنوز آماده نیست. برای پیگیری از حساب من یا پشتیبانی اقدام کنید و دوباره پرداخت نکنید."
             : "پس از تأیید پرداخت، لایسنس اینجا نمایش داده می‌شود."}
       </p>
 

@@ -11,23 +11,17 @@ export type PublicUser = {
   phoneVerified: boolean;
 };
 
-async function parseError(res: Response): Promise<string> {
-  try {
-    const data = (await res.json()) as {
-      message?: string | string[];
-      code?: string;
-    };
-    if (data.code === "AI_NOT_CONFIGURED") {
-      return typeof data.message === "string"
-        ? data.message
-        : "کلید OpenAI پیکربندی نشده است.";
-    }
-    if (Array.isArray(data.message)) return data.message.join("، ");
-    if (typeof data.message === "string") return data.message;
-  } catch {
-    /* ignore */
-  }
-  return "خطایی رخ داد. دوباره تلاش کنید.";
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number, public readonly details: {
+    orderId?: string; code?: string; serverTime?: string; resendAvailableAt?: string; retryAfter?: number; requestId?: string;
+  } = {}) { super(message); this.name = "ApiError"; }
+}
+
+async function parseError(res: Response): Promise<ApiError> {
+  const data = await res.json().catch(() => ({}));
+  const message = Array.isArray(data.message) ? data.message.join("، ")
+    : typeof data.message === "string" ? data.message : "خطایی رخ داد. دوباره تلاش کنید.";
+  return new ApiError(message, res.status, data);
 }
 
 export async function authFetch<T>(
@@ -42,7 +36,7 @@ export async function authFetch<T>(
     },
   });
   if (!res.ok) {
-    throw new Error(await parseError(res));
+    throw await parseError(res);
   }
   return (await res.json()) as T;
 }

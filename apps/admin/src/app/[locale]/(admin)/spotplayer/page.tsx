@@ -47,7 +47,7 @@ export default async function SpotPlayerPage({
 }: {
   searchParams: SearchParams;
 }) {
-  await requireAdminPage("/spotplayer");
+  const principal = await requireAdminPage("/spotplayer");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const [diagnostics, mappings, licenses] = await Promise.all([
@@ -64,6 +64,18 @@ export default async function SpotPlayerPage({
 
   return (
     <div>
+                {principal.user.role === "OWNER" && diagnostics?.reconciliation ? <article className="admin-panel">
+            <h2>بررسی بازپرداخت و دسترسی قدیمی</h2>
+            <p>لغو دسترسی در اسپات‌پلیر تأیید نشده است. محدودیت داخلی، محتوای دانلودشده یا کلید قبلی را باطل نمی‌کند.</p>
+            <p>نگاشت‌های قدیمی دوره رایگان: {diagnostics.reconciliation.legacyFreeMappings.toLocaleString("fa-IR")}</p>
+            <p>لایسنس‌های مربوط به سفارش بازپرداخت‌شده: {diagnostics.reconciliation.total.toLocaleString("fa-IR")}</p>
+            {diagnostics.reconciliation.truncated ? <p>۱۰۰ مورد اخیر نمایش داده می‌شود؛ این فهرست کامل نیست.</p> : null}
+            <ul className="admin-list">{diagnostics.reconciliation.refundedLicenses.map(row => <li key={row.id}>
+              سفارش <code dir="ltr">{row.orderId}</code> · لایسنس <code dir="ltr">{row.id}</code> · شناسه ارائه‌دهنده <code dir="ltr">{row.spotPlayerLicenseId ?? "ثبت نشده"}</code> · وضعیت داخلی {row.status}
+            </li>)}</ul>
+            <p>پیش از هر اصلاح، سابقه سفارش و شناسه ارائه‌دهنده را بررسی و مدرک تأیید ارائه‌دهنده را نگه‌داری کنید. این گزارش فقط خواندنی است.</p>
+          </article> : null}
+
       <DxcPageHeader
         eyebrow="SpotPlayer"
         title="عملیات اسپات‌پلیر"

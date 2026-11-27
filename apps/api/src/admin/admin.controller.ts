@@ -13,6 +13,7 @@ import {
 } from "@nestjs/common";
 import { CoursePublicationStatus, OrderStatus, UserRole } from "@zharfa/database";
 import {
+  AdminOwnerOnly,
   RequireAdminMember,
   RequireAdminPermissions,
 } from "../admin-rbac/admin-permissions.decorator";
@@ -23,6 +24,7 @@ import { OwnerGuard } from "../commerce/roles.guard";
 import { CommerceService } from "../commerce/commerce.service";
 import { UpdateGatewaySettingDto } from "../commerce/dto/gateway-settings.dto";
 import { AdminService } from "./admin.service";
+import { operationalTelemetry } from "@zharfa/database";
 import { AnalyticsService } from "./analytics.service";
 import { AuditService } from "./audit.service";
 import {
@@ -183,6 +185,12 @@ export class AdminController {
     totalPages: number;
   }> {
     return this.audit.list(query);
+  }
+
+  @AdminOwnerOnly()
+  @Get("diagnostics")
+  async diagnostics() {
+    return { telemetry: operationalTelemetry(), payments: await this.admin.paymentReconciliationInventory(), trustedEdgeConfigured: (process.env.INTERNAL_PROXY_SECRET?.length ?? 0) >= 32, proxyDeploymentVerified: false };
   }
 
   // Courses

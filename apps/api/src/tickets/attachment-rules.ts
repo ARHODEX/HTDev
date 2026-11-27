@@ -57,7 +57,7 @@ export function sanitizeFileName(raw: string): string {
     .split("/")
     .pop()
     ?.normalize("NFKC")
-    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .split("").filter((character) => character.charCodeAt(0) >= 32 && character.charCodeAt(0) !== 127).join("")
     .replace(/[<>:"|?*]/g, "_")
     .trim();
   if (!base) return "";

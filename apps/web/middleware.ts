@@ -22,6 +22,7 @@ async function fetchMeRole(token: string): Promise<string | null> {
         "x-session-token": token,
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return null;
     const data = (await res.json()) as { user?: { role?: string } };
@@ -184,7 +185,11 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (token && (pathname === "/login" || pathname === "/register")) {
+  if (
+    token &&
+    (pathname === "/login" || pathname === "/register") &&
+    (await fetchMeRole(token)) !== null
+  ) {
     const redirect = NextResponse.redirect(new URL("/dashboard", request.url));
     applySecurityHeaders(redirect.headers, { pathname, isDev, enableHsts });
     return redirect;

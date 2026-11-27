@@ -23,12 +23,12 @@ describe("shouldEnqueueSpotPlayerForFreeCourse", () => {
     ).toBe(false);
   });
 
-  it("enqueues only with enabled mapping + course id", () => {
+  it("does not issue a new free license even with a legacy mapping", () => {
     expect(
       shouldEnqueueSpotPlayerForFreeCourse({
         mappingEnabled: true,
         spotPlayerCourseId: "sp_course_1",
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 });

@@ -43,6 +43,7 @@ export class CommerceController {
   ) {
     return this.commerce.startCheckout(req.user!.id, {
       courseSlug: body.courseSlug,
+      expectedAmountToman: body.expectedAmountToman,
       couponCode: body.couponCode,
       provider: body.provider,
       email: publicEmail(req.user!.email) || undefined,
@@ -60,6 +61,12 @@ export class CommerceController {
   @UseGuards(AuthGuard)
   async myOrder(@Req() req: AuthedRequest, @Param("id") id: string) {
     return this.commerce.getOrderForUser(req.user!.id, id);
+  }
+
+  @Post("orders/:id/recheck")
+  @UseGuards(AuthGuard)
+  async recheck(@Req() req: AuthedRequest, @Param("id") id: string) {
+    return this.commerce.recheckOrder(req.user!.id, id);
   }
 
   @Get("admin/gateways")
@@ -117,6 +124,7 @@ export class CommerceController {
 
     try {
       const result = await this.commerce.handleCallback(provider, query);
+      if (result.outcome === "pending") return res.redirect(302, `${web}/payments/pending?orderId=${encodeURIComponent(result.orderId)}`);
       const pending =
         result.outcome === "paid" || result.outcome === "already_paid"
           ? "success"
@@ -133,7 +141,7 @@ export class CommerceController {
         `${web}/payments/failure?orderId=${encodeURIComponent(result.orderId)}`,
       );
     } catch {
-      return res.redirect(302, `${web}/payments/failure`);
+      return res.redirect(302, `${web}/payments/pending`);
     }
   }
 

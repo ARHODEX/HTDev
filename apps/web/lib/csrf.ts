@@ -50,7 +50,7 @@ export function assertSameOrigin(request: Request): Response | null {
   if (!candidate) {
     if (process.env.NODE_ENV === "production") {
       return Response.json(
-        { message: "Origin required", error: "Forbidden" },
+        { code: "ORIGIN_REQUIRED", message: "درخواست معتبر نیست. صفحه را تازه کنید و دوباره تلاش کنید.", error: "Forbidden" },
         { status: 403 },
       );
     }
@@ -59,7 +59,7 @@ export function assertSameOrigin(request: Request): Response | null {
 
   if (!allowed.includes(candidate)) {
     return Response.json(
-      { message: "Cross-origin request blocked", error: "Forbidden" },
+      { code: "ORIGIN_BLOCKED", message: "درخواست از این نشانی مجاز نیست. از نشانی اصلی سایت وارد شوید.", error: "Forbidden" },
       { status: 403 },
     );
   }
