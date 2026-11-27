@@ -883,6 +883,7 @@ export async function fetchAdminActivity(q?: string) {
       entityType: string;
       entityId: string | null;
       summary: string;
+      metadata: { service?: string; operation?: string; status?: number; code?: string } | null;
       createdAt: string;
       actor: {
         id: string;
@@ -891,6 +892,10 @@ export async function fetchAdminActivity(q?: string) {
       } | null;
     }>
   >(`/admin/activity${qs}`);
+}
+
+export async function fetchOperationalDiagnostics() {
+  return adminFetch<{ payments: { limit: number; rows: Array<{ orderId: string; state: string; recovery: string }> }; telemetry: { persistenceFailures: number; retentionFailures: number; lastFailureAt: string | null; scope: string; crossServiceCoverage: string }; trustedEdgeConfigured: boolean; proxyDeploymentVerified: boolean }>("/admin/diagnostics");
 }
 
 export function formatTomanFa(n: number): string {

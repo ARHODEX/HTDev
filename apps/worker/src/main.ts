@@ -1,6 +1,6 @@
 import { Queue, Worker, type ConnectionOptions } from "bullmq";
 import { assertProductionEnv } from "@zharfa/config/assert-production-env";
-import { PrismaClient } from "@zharfa/database";
+import { PrismaClient, recordOperationalIncident, operationalTelemetry } from "@zharfa/database";
 import { createServer } from "node:http";
 import {
   processAccessProvisioning,
@@ -76,11 +76,11 @@ const videoWorker = new Worker(
   { connection, concurrency: 1 },
 );
 
-worker.on("failed", (job, err) => {
-  console.error(`[worker] job ${job?.id} failed:`, err.message);
+worker.on("failed", (job) => {
+  void recordOperationalIncident(prisma, { requestId: job?.data?.correlationId, service: "worker", operation: "spotplayer.job", code: "PROVISIONING_JOB_FAILED", resourceId: job?.data?.licenseId });
 });
-videoWorker.on("failed", (job, err) => {
-  console.error(`[video-worker] job ${job?.id} failed:`, err.message);
+videoWorker.on("failed", (job) => {
+  void recordOperationalIncident(prisma, { requestId: job?.data?.correlationId, service: "worker", operation: "vod.transcode", code: "VIDEO_JOB_FAILED", resourceId: job?.data?.videoAssetId });
 });
 
 const server = createServer((req, res) => {
@@ -88,6 +88,7 @@ const server = createServer((req, res) => {
     res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
     res.end(
       JSON.stringify({
+        telemetry: operationalTelemetry(),
         service: "worker",
         status: "ok",
         queues: {

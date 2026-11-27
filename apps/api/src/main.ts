@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { ValidationPipe } from "@nestjs/common";
+import { validationException } from "./errors/validation-error";
 import { NestFactory } from "@nestjs/core";
 import cookieParser from "cookie-parser";
 import { createRequire } from "node:module";
@@ -20,6 +21,7 @@ async function bootstrap() {
   app.use(securityHeadersMiddleware);
   app.useGlobalPipes(
     new ValidationPipe({
+      exceptionFactory: validationException,
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
@@ -31,7 +33,6 @@ async function bootstrap() {
   });
   const port = Number(process.env.API_PORT ?? 4000);
   await app.listen(port);
-  // eslint-disable-next-line no-console
   console.log(`@zharfa/api listening on :${port}`);
 }
 

@@ -1,4 +1,9 @@
-import { Module } from "@nestjs/common";
+import { APP_FILTER } from "@nestjs/core";
+import { ApplicationExceptionFilter } from "./errors/application-exception.filter";
+import { Module, type MiddlewareConsumer, type NestModule } from "@nestjs/common";
+import { correlationId, withCorrelation } from "@zharfa/database";
+import { trustedCorrelation } from "@zharfa/config/client-ip";
+import type { Request, Response, NextFunction } from "express";
 import { HealthController } from "./health.controller";
 import { PrismaModule } from "./prisma/prisma.module";
 import { IdentityModule } from "./identity/identity.module";
@@ -41,5 +46,14 @@ import { SystemConfigModule } from "./system-config/system-config.module";
     SystemConfigModule,
   ],
   controllers: [HealthController],
+  providers: [{ provide: APP_FILTER, useClass: ApplicationExceptionFilter }],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply((req: Request, res: Response, next: NextFunction) => {
+      const id = correlationId(trustedCorrelation(req.headers));
+      res.setHeader("X-Request-ID", id);
+      withCorrelation(id, next);
+    }).forRoutes("*");
+  }
+}
