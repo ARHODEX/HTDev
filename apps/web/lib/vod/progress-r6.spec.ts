@@ -134,7 +134,8 @@ describe("M-85-R6 bounds and deadlines", () => {
       },
       positionSeconds: 10,
       save,
-      deadlineAt: Date.now() + 300,
+      now: () => 1_000,
+      deadlineAt: 1_300,
       putTimeoutMs: 8_000,
     });
     expect(result.unresolved).toBe("timeout");
