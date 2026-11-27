@@ -7,7 +7,11 @@
 نام حمله: **Path Traversal** / **Directory Traversal**.  
 بلاک دقیق segment (`/../`، `%2e%2e%2f`، double-encode، …) — نه هر `..` وسط توکن.
 
-## نصب / ارتقا روی سرور
+## میزبان فعلی DXCode
+
+پیکربندی فعال در `/etc/nginx/projects/zharfa-production/site.conf` است. راهنمای انتقال میزبان و بازگشت به نسخهٔ قبل در [راهنمای انتشار](../RELEASE.md) آمده است. فرمان‌های بخش بعد مخصوص نصب اولیه در یک محیط جداگانه‌اند.
+
+## نصب اولیه در محیط آزمایشی
 
 ```bash
 cd ~/HTDev && git pull
