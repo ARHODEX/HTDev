@@ -3,7 +3,7 @@
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { allowedOrderTransitions } from "@/lib/admin-rbac";
 import { useRouter } from "@/i18n/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Button, Dialog, Notice } from "@/components/dxc/zharfa-ui-shim";
 import { authFetch } from "@/lib/api-client";
 import { orderStatusLabel } from "@/lib/commerce-shared";
@@ -50,6 +50,11 @@ function confirmCopy(nextStatus: string): {
   };
 }
 
+// Server-rendered financial controls become actionable after React can handle the click.
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
 export function OrderActionsForm({
   orderId,
   status,
@@ -62,6 +67,7 @@ export function OrderActionsForm({
   canRetryLicense: boolean;
 }) {
   const router = useRouter();
+  const hydrated = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
   const { can, permissions, isOwner } = useAdminAccess();
   const allowedNextStatuses = allowedOrderTransitions(
     possibleStatuses,
@@ -164,7 +170,7 @@ export function OrderActionsForm({
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    disabled={busy !== null}
+                    disabled={!hydrated || busy !== null}
                     onClick={() => setNextStatus(s)}
                     className={cn(
                       "rounded-full px-3.5 py-1.5 text-sm font-medium transition focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-brand-500/30 disabled:opacity-60",
@@ -185,7 +191,7 @@ export function OrderActionsForm({
               type="button"
               variant="primary"
               loading={busy === "status" && confirmOpen}
-              disabled={busy !== null || !nextStatus}
+              disabled={!hydrated || busy !== null || !nextStatus}
               onClick={() => setConfirmOpen(true)}
             >
               {nextStatus === "PAID"
@@ -218,7 +224,7 @@ export function OrderActionsForm({
             type="button"
             variant="secondary"
             loading={busy === "license"}
-            disabled={busy !== null}
+            disabled={!hydrated || busy !== null}
             onClick={() => void retryLicense()}
           >
             تأیید / صدور مجدد لایسنس
