@@ -1,3 +1,4 @@
+import { REFUND_LICENSE_REVIEW } from "@zharfa/database";
 import {
   ForbiddenException,
   Injectable,
@@ -363,6 +364,8 @@ export class CourseEntitlementService {
                 where: { id: lic.id },
                 data: {
                   localRevokedAt: new Date(),
+                  lastError: REFUND_LICENSE_REVIEW,
+                  status: "FAILED",
                   providerReconcileStatus:
                     SpotPlayerProviderReconcileStatus.PROVIDER_REVOKE_REQUIRED,
                   providerReconcileNote:

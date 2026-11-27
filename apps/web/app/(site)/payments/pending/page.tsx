@@ -91,8 +91,12 @@ export default async function PaymentPendingPage({
         ? <PendingRedirect nextUrl={next} />
         : null}
 
+      {order && !next && ["PENDING", "AWAITING_GATEWAY"].includes(order.status)
+        ? <PaymentRecheck orderId={order.id} />
+        : null}
+
       <p className="payment-result__links">
-        <Link href="/dashboard">مشاهده وضعیت سفارش در حساب من</Link>
+        <Link href="/dashboard/orders">مشاهده وضعیت سفارش در حساب من</Link>
       </p>
     </section>
   );

@@ -64,7 +64,7 @@ export async function reserveCheckoutOrder(
     },
   });
 
-  if (enrollment) {
+  if (enrollment && !enrollment.revokedAt) {
     throw new ConflictException(
       "قبلاً به این دوره دسترسی دارید.",
     );

@@ -41,6 +41,7 @@ export function normalizePaymentCallback(
     if (
       typeof value !== "string" ||
       value.length > 2048 ||
+      // eslint-disable-next-line no-control-regex -- reject ASCII control characters at this boundary
       /[\u0000-\u001f\u007f]/.test(value)
     ) {
       throw new Error("INVALID_CALLBACK_FIELD");

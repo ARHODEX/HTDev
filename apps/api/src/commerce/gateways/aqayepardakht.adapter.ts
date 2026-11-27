@@ -105,11 +105,11 @@ export class AqayePardakhtAdapter implements PaymentGatewayAdapter {
       return {
         ok: false,
         integrationStatus: "IMPLEMENTED",
-        outcomeUnknown: !/^-?\d+$/.test(result.code),
+        outcomeUnknown: !/^-[1-9]\d*$/.test(result.code),
         reason: result.message,
         raw: result.raw,
       };
-    } catch (err) {
+    } catch {
       this.logger.error("AqayePardakht create failed");
       return {
         ok: false,
@@ -166,7 +166,7 @@ export class AqayePardakhtAdapter implements PaymentGatewayAdapter {
         reason: result.message,
         raw: result.raw,
       };
-    } catch (err) {
+    } catch {
       this.logger.error("AqayePardakht verify failed");
       return {
         ok: false,

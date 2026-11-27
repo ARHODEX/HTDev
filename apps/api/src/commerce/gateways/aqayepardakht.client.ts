@@ -198,7 +198,10 @@ export async function aqayeCreateTransaction(
     headers: headers(params.referer),
     body: JSON.stringify(body),
   });
-  if (res.status >= 500) throw new Error("Gateway HTTP failure");
+  if (!res.ok && res.status !== 422) {
+    await res.body?.cancel();
+    return { ok: false, code: "HTTP_FAILURE", message: "پاسخ معتبر از درگاه دریافت نشد.", raw: {} };
+  }
   const json = await readJson(res);
   const status = String(json.status ?? "");
   const transid = typeof json.transid === "string" ? json.transid : "";
@@ -209,7 +212,7 @@ export async function aqayeCreateTransaction(
   ) {
     return { ok: true, transid, raw: json };
   }
-  const code = String(json.code ?? (res.ok ? "unknown" : res.status));
+  const code = String(json.code ?? "unknown");
   return {
     ok: false,
     code,
@@ -256,7 +259,10 @@ export async function aqayeVerifyTransaction(
       transid: params.transid.trim(),
     }),
   });
-  if (res.status >= 500) throw new Error("Gateway HTTP failure");
+  if (!res.ok && res.status !== 422) {
+    await res.body?.cancel();
+    return { ok: false, code: "HTTP_FAILURE", message: "پاسخ معتبر از درگاه دریافت نشد.", raw: {} };
+  }
   const json = await readJson(res);
   const status = String(json.status ?? "");
   const code = String(json.code ?? "");

@@ -61,7 +61,7 @@ describe("AqayePardakhtAdapter", () => {
   });
 
   it("verifies with the provider even when an untrusted callback says canceled", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ok:true,status:200,text:async()=>JSON.stringify({status:"success",code:"1"})});
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({status:"success",code:"1"}));
     vi.stubGlobal("fetch", fetchMock);
     process.env.AQAYE_PARDAKHT_PIN = "sandbox";
     const adapter = new AqayePardakhtAdapter();
@@ -154,7 +154,7 @@ async function normalizePaymentTestResponse(
 }
 
 function stubPaymentTestFetch(
-  implementation: (...args: any[]) => any,
+  implementation: (...args: unknown[]) => unknown,
 ): void {
   const wrapped = new Proxy(implementation, {
     apply(target, thisArg, args) {

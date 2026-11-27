@@ -112,11 +112,7 @@ describe("aqayepardakht.client", () => {
 
   it("surfaces create API error codes", async () => {
     stubPaymentTestFetch(
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 422,
-        text: async () => JSON.stringify({ status: "error", code: "-6" }),
-      }),
+      vi.fn().mockResolvedValue(Response.json({ status: "error", code: "-6" }, { status: 422 })),
     );
     const result = await aqayeCreateTransaction({
       pin: "bad",
@@ -181,7 +177,7 @@ async function normalizePaymentTestResponse(
 }
 
 function stubPaymentTestFetch(
-  implementation: (...args: any[]) => any,
+  implementation: (...args: unknown[]) => unknown,
 ): void {
   const wrapped = new Proxy(implementation, {
     apply(target, thisArg, args) {

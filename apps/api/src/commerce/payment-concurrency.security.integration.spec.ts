@@ -114,7 +114,7 @@ describe("Payment concurrency security", () => {
       data: {
         orderId,
         provider: PaymentProvider.ZARINPAL,
-        status: PaymentTransactionStatus.CALLBACK_RECEIVED,
+        status: PaymentTransactionStatus.REDIRECTED,
         amountToman: 10000,
         gatewayAuthority: authority,
         idempotencyKey: `${prefix}payment`,
@@ -168,6 +168,7 @@ describe("Payment concurrency security", () => {
 
     const result = await callback();
 
+    expect(verifyPayment).toHaveBeenCalledTimes(1);
     expect(result.outcome).toBe("pending");
 
     expect(result.redirectPath).toBe(
@@ -200,6 +201,12 @@ describe("Payment concurrency security", () => {
   });
 
   it("recovers the same uncertain payment exactly once under concurrent callbacks", async () => {
+    // The previous verification returned an unknown result. Rechecks may claim
+    // the same attempt after its verification lease expires.
+    await prisma.paymentTransaction.update({
+      where: { id: transactionId },
+      data: { updatedAt: new Date(Date.now() - 31_000) },
+    });
     const results = await Promise.allSettled(
       Array.from({ length: 8 }, () => callback()),
     );

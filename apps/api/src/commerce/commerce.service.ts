@@ -113,7 +113,7 @@ export class CommerceService {
         userId_courseId: { userId, courseId: course.id },
       },
     });
-    if (existingEnrollment) {
+    if (existingEnrollment && !existingEnrollment.revokedAt) {
       throw new ConflictException("قبلاً به این دوره دسترسی دارید.");
     }
 

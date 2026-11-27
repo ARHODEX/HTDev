@@ -126,10 +126,11 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
       return {
         ok: false,
         integrationStatus: "IMPLEMENTED",
+        outcomeUnknown: !res.ok || code >= 0,
         reason: `زرین‌پال درخواست را رد کرد (code=${String(code ?? "unknown")}).`,
         raw: json,
       };
-    } catch (err) {
+    } catch {
       this.logger.error("ZarinPal request failed");
       return {
         ok: false,
@@ -196,7 +197,7 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
         reason: `تأیید زرین‌پال ناموفق بود (code=${String(code ?? "unknown")}).`,
         raw: json,
       };
-    } catch (err) {
+    } catch {
       this.logger.error("ZarinPal verify failed");
       return {
         ok: false,
