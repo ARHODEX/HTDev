@@ -19,3 +19,12 @@ it.each([
   expect(response.headers.get("x-request-id")).toBe(data.requestId);
   expect(response.headers.has("set-cookie")).toBe(false);
 });
+
+it.each(["short", "a".repeat(44), "a".repeat(42) + "/"])("rejects malformed upstream credentials", async token => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
+    user: { id: "fixture", role: "STUDENT" }, expiresAt: new Date(Date.now() + 60000),
+  }, { headers: { "x-session-token": token } })));
+  const response = await POST(new Request("http://localhost/api/auth/otp/verify", {method:"POST", body:"{}"}));
+  expect(response.status).toBe(502);
+  expect(response.headers.has("set-cookie")).toBe(false);
+});

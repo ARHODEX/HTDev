@@ -36,6 +36,10 @@ export async function POST(request: Request) {
   if (!sessionToken) {
     return otpContractFailure(requestId, "OTP_SESSION_MISSING");
   }
+  if (!/^[A-Za-z0-9_-]{43}$/.test(sessionToken) ||
+      (data.sessionToken !== undefined && data.sessionToken !== sessionToken)) {
+    return otpContractFailure(requestId, "OTP_VERIFY_RESPONSE_INVALID");
+  }
   const expires = typeof data.expiresAt === "string" ? new Date(data.expiresAt) : null;
   if (!data.user || typeof data.user.id !== "string" || !data.user.id ||
       !["STUDENT", "INSTRUCTOR", "OWNER"].includes(data.user.role) ||
