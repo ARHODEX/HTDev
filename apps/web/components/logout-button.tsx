@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Dialog } from "@zharfa/ui";
 
@@ -70,23 +69,28 @@ export function LogoutButton({
   tone?: "default" | "danger";
   className?: string;
 }) {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   async function logout() {
     setLoading(true);
+    setError(null);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      const response = await fetch("/api/auth/logout", { method: "POST", signal: AbortSignal.timeout(15_000) });
+      if (!response.ok) throw new Error("logout unavailable");
       setConfirmOpen(false);
-      router.replace("/login");
-      router.refresh();
+      window.location.assign("/login");
+    } catch {
+      setError("خروج انجام نشد. اتصال را بررسی و دوباره تلاش کنید.");
     } finally {
       setLoading(false);
     }
   }
 
   const dialog = (
+    <>
+    {error ? <p role="alert">{error}</p> : null}
     <LogoutConfirmDialog
       open={confirmOpen}
       loading={loading}
@@ -95,6 +99,7 @@ export function LogoutButton({
         void logout();
       }}
     />
+    </>
   );
 
   if (tone === "danger") {

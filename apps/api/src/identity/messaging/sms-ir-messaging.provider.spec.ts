@@ -105,4 +105,13 @@ describe("SmsIrMessagingProvider", () => {
       }),
     );
   });
+  it("sanitizes network and timeout errors", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SMS_IR_API_KEY", "test-api-key");
+    vi.stubEnv("SMS_IR_OTP_TEMPLATE_ID", "1234");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("provider-secret")));
+    await expect(new SmsIrMessagingProvider(mockPrisma()).sendVerificationCode({ to: "09121234567", code: "004281" }))
+      .rejects.toMatchObject({ status: 503, response: { code: "SMS_UNAVAILABLE" } });
+  });
+
 });

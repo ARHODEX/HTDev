@@ -1,5 +1,6 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import {
+  BadRequestException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -54,51 +55,68 @@ export class OtpService {
     channel: OtpChannel;
     purpose: OtpPurpose;
     destinationNormalized: string;
-  }): Promise<{ challengeId: string; code: string; expiresAt: Date }> {
-    const recentChallenge = await this.prisma.otpChallenge.findFirst({
-      where: {
-        destinationNormalized: input.destinationNormalized,
-        purpose: input.purpose,
-        channel: input.channel,
-        consumedAt: null,
-        createdAt: { gt: new Date(Date.now() - 60_000) },
-      },
-      select: { id: true },
+  }) {
+    // Serialize issuance across API processes, including the first request for a phone.
+    // The lock lives only for this transaction; no provider call holds a DB lock.
+    return this.prisma.$transaction(async (tx) => {
+      const lockKey = `${input.channel}:${input.purpose}:${input.destinationNormalized}`;
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+      const now = new Date();
+      const recent = await tx.otpChallenge.findFirst({
+        where: {
+          destinationNormalized: input.destinationNormalized,
+          purpose: input.purpose,
+          channel: input.channel,
+          createdAt: { gt: new Date(now.getTime() - 60_000) },
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      // Consuming/invalidation must not bypass the destination's resend limit.
+      if (recent) {
+        const resendAvailableAt = new Date(recent.createdAt.getTime() + 60_000);
+        throw new HttpException({
+          code: "OTP_RESEND_COOLDOWN",
+          message: "برای دریافت کد جدید کمی صبر کنید.",
+          serverTime: now,
+          resendAvailableAt,
+          retryAfter: Math.ceil((resendAvailableAt.getTime() - now.getTime()) / 1000),
+        }, HttpStatus.TOO_MANY_REQUESTS);
+      }
+      const code = this.generateCode();
+      const expiresAt = new Date(now.getTime() + OTP_TTL_MS);
+      await tx.otpChallenge.updateMany({
+        where: {
+          destinationNormalized: input.destinationNormalized,
+          purpose: input.purpose,
+          channel: input.channel,
+          consumedAt: null,
+        },
+        data: { consumedAt: now },
+      });
+      const challenge = await tx.otpChallenge.create({
+        data: { ...input, userId: input.userId ?? null, codeHash: this.hashCode(code), expiresAt, createdAt: now },
+      });
+      return {
+        challengeId: challenge.id, code, expiresAt,
+        resendAvailableAt: new Date(now.getTime() + 60_000),
+      };
     });
-    if (recentChallenge) {
-      throw new HttpException(
-        "برای این شماره اخیراً کد ارسال شده است. کمی صبر کنید.",
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+  }
+
+  async status(challengeId: string, destinationNormalized: string) {
+    const challenge = await this.prisma.otpChallenge.findUnique({ where: { id: challengeId } });
+    if (!challenge || challenge.destinationNormalized !== destinationNormalized ||
+        challenge.purpose !== OtpPurpose.PHONE_VERIFICATION || challenge.channel !== OtpChannel.SMS) {
+      throw new BadRequestException({ code: "OTP_SESSION_INVALID", message: "درخواست تأیید معتبر نیست. کد جدید دریافت کنید." });
     }
-
-    const code = this.generateCode();
-    const codeHash = this.hashCode(code);
-    const expiresAt = new Date(Date.now() + OTP_TTL_MS);
-
-    // Invalidate prior unused challenges for same destination+purpose+channel
-    await this.prisma.otpChallenge.updateMany({
-      where: {
-        destinationNormalized: input.destinationNormalized,
-        purpose: input.purpose,
-        channel: input.channel,
-        consumedAt: null,
-      },
-      data: { consumedAt: new Date() },
-    });
-
-    const challenge = await this.prisma.otpChallenge.create({
-      data: {
-        userId: input.userId ?? null,
-        channel: input.channel,
-        purpose: input.purpose,
-        destinationNormalized: input.destinationNormalized,
-        codeHash,
-        expiresAt,
-      },
-    });
-
-    return { challengeId: challenge.id, code, expiresAt };
+    const now = new Date();
+    return {
+      challengeId,
+      expiresAt: challenge.expiresAt,
+      resendAvailableAt: new Date(challenge.createdAt.getTime() + 60_000),
+      serverTime: now,
+      valid: !challenge.consumedAt && challenge.expiresAt > now && challenge.attemptCount < challenge.maxAttempts,
+    };
   }
 
   /**
@@ -126,7 +144,7 @@ export class OtpService {
     if (challenge.consumedAt) {
       return { ok: false as const, reason: "already_used" as const };
     }
-    if (challenge.expiresAt.getTime() < Date.now()) {
+    if (challenge.expiresAt.getTime() <= Date.now()) {
       return { ok: false as const, reason: "expired" as const };
     }
     if (challenge.attemptCount >= challenge.maxAttempts) {

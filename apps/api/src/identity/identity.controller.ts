@@ -1,3 +1,4 @@
+import { trustedClientIp } from "@zharfa/config/client-ip";
 import {
   Body,
   Controller,
@@ -14,7 +15,7 @@ import type { Request, Response } from "express";
 import { SecurityEventType } from "@zharfa/database";
 import { SecurityEventsService } from "../security/security-events.service";
 import { IdentityService } from "./identity.service";
-import { OtpRequestDto, OtpVerifyDto } from "./dto/otp.dto";
+import { OtpRequestDto, OtpStatusDto, OtpVerifyDto } from "./dto/otp.dto";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import {
   AuthGuard,
@@ -27,10 +28,7 @@ import { SESSION_COOKIE_NAME } from "./session.service";
 function clientMeta(req: Request) {
   return {
     userAgent: req.headers["user-agent"] ?? null,
-    ipAddress:
-      (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ??
-      req.ip ??
-      null,
+    ipAddress: trustedClientIp(req.headers, req.socket?.remoteAddress ?? req.ip ?? "unknown"),
   };
 }
 
@@ -75,6 +73,13 @@ export class IdentityController {
   @RateLimitBucket("otp_request")
   requestOtp(@Body() dto: OtpRequestDto) {
     return this.identity.requestOtp(dto.phone);
+  }
+
+  @Post("otp/status")
+  @HttpCode(200)
+  @RateLimitBucket("otp_status")
+  otpStatus(@Body() dto: OtpStatusDto) {
+    return this.identity.otpStatus(dto.phone, dto.challengeId);
   }
 
   @Post("otp/verify")

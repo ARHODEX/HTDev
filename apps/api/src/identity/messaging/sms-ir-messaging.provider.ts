@@ -61,7 +61,9 @@ export class SmsIrMessagingProvider implements MessagingProvider {
       );
     }
 
-    const response = await fetch("https://api.sms.ir/v1/send/verify", {
+    let response: Response;
+    try {
+      response = await fetch("https://api.sms.ir/v1/send/verify", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -75,6 +77,14 @@ export class SmsIrMessagingProvider implements MessagingProvider {
         parameters: [{ name: parameterName, value: message.code }],
       }),
     });
+
+    } catch {
+      this.logger.error("SMS.ir verify transport failed");
+      throw new ServiceUnavailableException({
+        code: "SMS_UNAVAILABLE",
+        message: "ارسال پیامک موقتاً امکان‌پذیر نیست. کمی بعد دوباره تلاش کنید.",
+      });
+    }
 
     const result = (await response.json().catch(() => null)) as
       | SmsIrResponse
