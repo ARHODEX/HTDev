@@ -35,8 +35,18 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
   );
   private redis: Redis | null = null;
   private redisReady = false;
+  private readonly maxMemoryBuckets = 10000;
 
   constructor(private readonly reflector: Reflector) {
+    if (
+      !Number.isSafeInteger(this.limit) ||
+      this.limit <= 0 ||
+      !Number.isSafeInteger(this.windowMs) ||
+      this.windowMs <= 0
+    ) {
+      throw new Error("Invalid rate limit configuration");
+    }
+
     const url = process.env.REDIS_URL?.trim();
     if (!url) {
       this.logger.log("Auth rate limit: in-memory (REDIS_URL unset)");
@@ -45,15 +55,37 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
     try {
       this.redis = new Redis(url, {
         maxRetriesPerRequest: 1,
+        connectTimeout: 3000,
+        commandTimeout: 2000,
         enableOfflineQueue: false,
         enableReadyCheck: true,
         lazyConnect: true,
-        retryStrategy: (times) => (times > 2 ? null : Math.min(times * 200, 1000)),
+        retryStrategy: (times) => Math.min(times * 200, 5000),
       });
+      this.redis.on("ready", () => {
+        this.redisReady = true;
+      });
+
+      this.redis.on("close", () => {
+        this.redisReady = false;
+      });
+
+      this.redis.on("reconnecting", () => {
+        this.redisReady = false;
+      });
+
+      this.redis.on("end", () => {
+        this.redisReady = false;
+      });
+
+      this.redis.on("error", () => {
+        this.redisReady = this.redis?.status === "ready";
+      });
+
       void this.redis
         .connect()
         .then(() => {
-          this.redisReady = true;
+          this.redisReady = this.redis?.status === "ready";
           this.logger.log("Auth rate limit: Redis-backed");
         })
         .catch((err: unknown) => {
@@ -75,12 +107,11 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
+    this.redisReady = false;
+
     if (this.redis) {
-      try {
-        await this.redis.quit();
-      } catch {
-        this.redis.disconnect();
-      }
+      this.redis.disconnect();
+      this.redis = null;
     }
   }
 
@@ -100,7 +131,13 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
       try {
         return await this.hitRedis(key);
       } catch (err) {
-        if (err instanceof HttpException) throw err;
+        if (
+          err instanceof HttpException &&
+          err.getStatus() === HttpStatus.TOO_MANY_REQUESTS
+        ) {
+          throw err;
+        }
+
         this.logger.warn(
           `Auth rate limit Redis error (${
             err instanceof Error ? err.message : "error"
@@ -114,7 +151,7 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
               : "بررسی محدودیت درخواست موقتاً امکان‌پذیر نیست.",
           );
         }
-        this.redisReady = false;
+        this.redisReady = this.redis?.status === "ready";
         this.logger.warn(
           `Auth rate limit: falling back to process-local memory (development/non-protected buckets only)`,
         );
@@ -134,11 +171,20 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
 
   private async hitRedis(key: string): Promise<boolean> {
     const redis = this.redis!;
-    const count = Number(await redis.eval(`
-      local count = redis.call('INCR', KEYS[1])
-      if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
-      return count
-    `, 1, key, this.windowMs));
+    const count = Number(
+      await redis.eval(
+        `
+        local count = redis.call('INCR', KEYS[1])
+        if count == 1 or redis.call('PTTL', KEYS[1]) == -1 then
+          redis.call('PEXPIRE', KEYS[1], ARGV[1])
+        end
+        return count
+        `,
+        1,
+        key,
+        String(this.windowMs),
+      ),
+    );
     if (count > this.limit) {
       throwTooMany();
     }
@@ -155,6 +201,12 @@ export class RateLimitStubGuard implements CanActivate, OnModuleDestroy {
     const existing = this.memory.get(key);
 
     if (!existing || existing.resetAt <= now) {
+      if (!existing && this.memory.size >= this.maxMemoryBuckets) {
+        throw new ServiceUnavailableException(
+          "Rate limiter capacity exceeded",
+        );
+      }
+
       this.memory.set(key, { count: 1, resetAt: now + this.windowMs });
       return true;
     }

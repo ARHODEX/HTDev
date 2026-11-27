@@ -1,4 +1,8 @@
 import {
+  readProviderJson,
+} from "./provider-response";
+
+import {
   AiNotConfiguredError,
   type AiJsonCompletionInput,
   type AiJsonCompletionResult,
@@ -23,6 +27,9 @@ export class OpenAiProvider implements AiProvider {
 
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
+      redirect: "error",
+      cache: "no-store",
+      signal: AbortSignal.timeout(60_000),
       headers: {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
@@ -40,13 +47,15 @@ export class OpenAiProvider implements AiProvider {
     });
 
     if (!res.ok) {
-      const text = await res.text().catch(() => "");
+      await res.body?.cancel()
+        .catch(() => undefined);
+
       throw new Error(
-        `OpenAI error ${res.status}: ${text.slice(0, 240) || res.statusText}`,
+        `OpenAI request failed: HTTP ${res.status}`,
       );
     }
 
-    const data = (await res.json()) as {
+    const data = (await readProviderJson(res)) as {
       model?: string;
       choices?: Array<{ message?: { content?: string } }>;
       usage?: { prompt_tokens?: number; completion_tokens?: number };

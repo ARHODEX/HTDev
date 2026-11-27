@@ -16,14 +16,19 @@ describe("GrokProvider", () => {
   beforeEach(() => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({
-        ok: true,
-        json: async () => ({
+      vi.fn(async () => new Response(
+        JSON.stringify({
           model: "grok-test",
           choices: [{ message: { content: '{"ok":true}' } }],
           usage: { prompt_tokens: 3, completion_tokens: 2 },
         }),
-      })),
+        {
+          status: 200,
+          headers: {
+            "content-type": "application/json",
+          },
+        },
+      )),
     );
   });
 

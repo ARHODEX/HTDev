@@ -13,6 +13,10 @@ import { InstructorStudioController } from "./instructor-studio.controller";
 import { InstructorStudioService } from "./instructor-studio.service";
 import { VideoUploadController } from "../vod/upload/video-upload.controller";
 import { VideoUploadService } from "../vod/upload/video-upload.service";
+import { VideoUploadCleanupInterceptor } from "../vod/upload/video-upload-cleanup.interceptor";
+import { VideoUploadCapacityInterceptor } from "../vod/upload/video-upload-capacity.interceptor";
+
+import { VideoUploadGuard } from "../vod/upload/video-upload.guard";
 import { VideoProcessingController } from "../vod/processing/video-processing.controller";
 import { VideoProcessingService } from "../vod/processing/video-processing.service";
 
@@ -26,6 +30,10 @@ import { VideoProcessingService } from "../vod/processing/video-processing.servi
     VideoProcessingController,
   ],
   providers: [
+    VideoUploadGuard,
+    VideoUploadCleanupInterceptor,
+    VideoUploadCapacityInterceptor,
+
     InstructorFinanceService,
     InstructorAdminService,
     InstructorStudioService,

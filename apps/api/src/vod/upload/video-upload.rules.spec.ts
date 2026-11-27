@@ -15,12 +15,21 @@ function mp4Fixture(size = 64): Buffer {
 
 describe("video-upload.rules", () => {
   it("accepts magic-matched mp4", () => {
-    const kind = assertVideoMasterPayload({
+    const validMp4 = Buffer.alloc(24);
+    validMp4.writeUInt32BE(24, 0);
+    validMp4.write("ftyp", 4);
+    validMp4.write("isom", 8);
+    validMp4.write("isom", 16);
+    validMp4.write("mp42", 20);
+
+    const validated = assertVideoMasterPayload({
+      filename: "test.mp4",
       contentType: "video/mp4",
-      filename: "clip.mp4",
-      bytes: mp4Fixture(),
+      bytes: validMp4,
     });
-    expect(kind.ext).toBe("mp4");
+
+    expect(validated.ext).toBe("mp4");
+    expect(validated.contentType).toBe("video/mp4");
   });
 
   it("rejects MIME spoof (declared mp4, not ftyp)", () => {

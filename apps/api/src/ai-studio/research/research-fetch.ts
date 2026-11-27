@@ -1,7 +1,15 @@
 import { assertSafeResearchUrl } from "./ssrf-guard";
+import type { IncomingMessage } from "node:http";
+import {
+  openResearchResponse,
+  readBoundedResearchBody,
+  withAbort,
+} from "./research-network";
+
 
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_BYTES = 500_000;
+const MAX_REDIRECTS = 3;
 const MAX_EXCERPT = 4000;
 
 export type ResearchPageCapture = {
@@ -67,89 +75,244 @@ function extractHeadings(html: string): Array<{ level: number; text: string }> {
 export async function fetchResearchPage(
   rawUrl: string,
 ): Promise<ResearchPageCapture> {
-  const checked = assertSafeResearchUrl(rawUrl);
+  return fetchResearchPageWithTransport(
+    rawUrl,
+    openResearchResponse,
+  );
+}
+
+/** Internal transport seam for isolated security tests. */
+export async function fetchResearchPageWithTransport(
+  rawUrl: string,
+  transport: (
+    url: URL,
+    signal: AbortSignal,
+  ) => Promise<IncomingMessage>,
+): Promise<ResearchPageCapture> {
   const fetchedAt = new Date().toISOString();
-  if (!checked.ok) {
-    return {
-      url: rawUrl,
-      finalUrl: rawUrl,
-      hostname: "",
-      ok: false,
-      statusCode: null,
-      title: null,
-      metaDescription: null,
-      headings: [],
-      excerpt: "",
-      fetchedAt,
-      provenance: "OBSERVED",
-      error: checked.reason,
-    };
-  }
+  const initial = assertSafeResearchUrl(rawUrl);
 
-  try {
-    const res = await fetch(checked.url.toString(), {
-      method: "GET",
-      redirect: "manual",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      headers: {
-        Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
-        "User-Agent":
-          "DXCodeAIStudioBot/1.0 (+https://dxcode.ir; research; respectful)",
-      },
-    });
-
-    // Disallow open redirects off allowlist
-    if (res.status >= 300 && res.status < 400) {
-      const loc = res.headers.get("location");
-      if (!loc) {
-        return emptyFail(rawUrl, checked.hostname, fetchedAt, res.status, "redirect_without_location");
-      }
-      const next = new URL(loc, checked.url);
-      const nextCheck = assertSafeResearchUrl(next.toString());
-      if (!nextCheck.ok) {
-        return emptyFail(
-          rawUrl,
-          checked.hostname,
-          fetchedAt,
-          res.status,
-          "redirect_off_allowlist",
-        );
-      }
-      return fetchResearchPage(next.toString());
-    }
-
-    if (!res.ok) {
-      return emptyFail(
-        rawUrl,
-        checked.hostname,
-        fetchedAt,
-        res.status,
-        `http_${res.status}`,
-      );
-    }
-
-    const buf = Buffer.from(await res.arrayBuffer());
-    const html = buf.subarray(0, MAX_BYTES).toString("utf8");
-    return {
-      url: rawUrl,
-      finalUrl: res.url || checked.url.toString(),
-      hostname: checked.hostname,
-      ok: true,
-      statusCode: res.status,
-      title: extractTitle(html),
-      metaDescription: extractMetaDescription(html),
-      headings: extractHeadings(html),
-      excerpt: stripTags(html).slice(0, MAX_EXCERPT),
-      fetchedAt,
-      provenance: "OBSERVED",
-    };
-  } catch (error) {
+  if (!initial.ok) {
     return emptyFail(
       rawUrl,
-      checked.hostname,
+      "",
       fetchedAt,
       null,
-      error instanceof Error ? error.name : "fetch_failed",
+      initial.reason,
+    );
+  }
+
+  const signal = AbortSignal.timeout(
+    FETCH_TIMEOUT_MS,
+  );
+
+  let current = initial.url;
+  let redirects = 0;
+
+  const visited = new Set<string>();
+
+  try {
+    while (true) {
+      signal.throwIfAborted();
+
+      const checked = assertSafeResearchUrl(
+        current.toString(),
+      );
+
+      if (!checked.ok) {
+        return emptyFail(
+          rawUrl,
+          current.hostname,
+          fetchedAt,
+          null,
+          checked.reason,
+        );
+      }
+
+      const canonical = new URL(
+        checked.url.toString(),
+      );
+
+      canonical.hash = "";
+
+      if (visited.has(canonical.href)) {
+        return emptyFail(
+          rawUrl,
+          canonical.hostname,
+          fetchedAt,
+          null,
+          "redirect_loop",
+        );
+      }
+
+      visited.add(canonical.href);
+
+      const response = await withAbort(
+        transport(canonical, signal),
+        signal,
+      );
+
+      const status = response.statusCode ?? 0;
+
+      try {
+        if (status >= 300 && status < 400) {
+          if (redirects >= MAX_REDIRECTS) {
+            return emptyFail(
+              rawUrl,
+              canonical.hostname,
+              fetchedAt,
+              status,
+              "redirect_limit_exceeded",
+            );
+          }
+
+          const location =
+            response.headers.location;
+
+          if (!location) {
+            return emptyFail(
+              rawUrl,
+              canonical.hostname,
+              fetchedAt,
+              status,
+              "redirect_without_location",
+            );
+          }
+
+          const next = new URL(
+            location,
+            canonical,
+          );
+
+          const nextCheck = assertSafeResearchUrl(
+            next.toString(),
+          );
+
+          if (!nextCheck.ok) {
+            return emptyFail(
+              rawUrl,
+              canonical.hostname,
+              fetchedAt,
+              status,
+              "redirect_off_allowlist",
+            );
+          }
+
+          redirects++;
+          current = nextCheck.url;
+
+          continue;
+        }
+
+        if (status < 200 || status >= 300) {
+          return emptyFail(
+            rawUrl,
+            canonical.hostname,
+            fetchedAt,
+            status,
+            `http_${status}`,
+          );
+        }
+
+        const encoding = String(
+          response.headers["content-encoding"] ??
+            "identity",
+        ).trim().toLowerCase();
+
+        if (encoding !== "identity") {
+          return emptyFail(
+            rawUrl,
+            canonical.hostname,
+            fetchedAt,
+            status,
+            "unsupported_content_encoding",
+          );
+        }
+
+        const contentType = String(
+          response.headers["content-type"] ?? "",
+        ).split(";")[0]!.trim().toLowerCase();
+
+        if (
+          contentType !== "text/html" &&
+          contentType !== "application/xhtml+xml"
+        ) {
+          return emptyFail(
+            rawUrl,
+            canonical.hostname,
+            fetchedAt,
+            status,
+            "unsupported_content_type",
+          );
+        }
+
+        const length =
+          response.headers["content-length"];
+
+        if (
+          length !== undefined &&
+          (
+            !/^\d+$/.test(length) ||
+            !Number.isSafeInteger(Number(length)) ||
+            Number(length) > MAX_BYTES
+          )
+        ) {
+          return emptyFail(
+            rawUrl,
+            canonical.hostname,
+            fetchedAt,
+            status,
+            "response_too_large",
+          );
+        }
+
+        const html = await withAbort(
+          readBoundedResearchBody(
+            response,
+            MAX_BYTES,
+          ),
+          signal,
+        );
+
+        return {
+          url: rawUrl,
+          finalUrl: canonical.href,
+          hostname: canonical.hostname,
+          ok: true,
+          statusCode: status,
+          title: extractTitle(html),
+          metaDescription:
+            extractMetaDescription(html),
+          headings: extractHeadings(html),
+          excerpt: stripTags(html).slice(
+            0,
+            MAX_EXCERPT,
+          ),
+          fetchedAt,
+          provenance: "OBSERVED",
+        };
+      } finally {
+        response.destroy();
+      }
+    }
+  } catch (error) {
+    const reason =
+      signal.aborted
+        ? "research_timeout"
+        : error instanceof Error &&
+          error.message === "RESPONSE_TOO_LARGE"
+          ? "response_too_large"
+          : error instanceof Error &&
+            error.message === "DNS_ADDRESS_FORBIDDEN"
+            ? "dns_address_forbidden"
+            : "research_fetch_failed";
+
+    return emptyFail(
+      rawUrl,
+      current.hostname,
+      fetchedAt,
+      null,
+      reason,
     );
   }
 }

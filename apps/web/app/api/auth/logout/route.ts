@@ -15,18 +15,54 @@ export async function POST(request: Request) {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE_NAME)?.value;
 
+  let revoked = true;
+
   if (token) {
-    await fetch(`${apiBaseUrl()}/identity/logout`, {
-      method: "POST",
-      signal: AbortSignal.timeout(10_000),
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "x-session-token": token,
-      },
-    }).catch(() => undefined);
+    try {
+      const upstream = await fetch(
+        `${apiBaseUrl()}/identity/logout`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "x-session-token": token,
+          },
+          cache: "no-store",
+          redirect: "error",
+          signal: AbortSignal.timeout(5000),
+        },
+      );
+
+      revoked = false;
+
+      if (upstream.ok) {
+        const payload: unknown = await upstream.json();
+
+        revoked =
+          typeof payload === "object" &&
+          payload !== null &&
+          "ok" in payload &&
+          payload.ok === true;
+      }
+    } catch {
+      revoked = false;
+    }
   }
 
-  const res = NextResponse.json({ ok: true });
+  const res = NextResponse.json(
+    revoked
+      ? { ok: true }
+      : {
+          ok: false,
+          localSessionCleared: true,
+          serverSessionRevoked: false,
+          message: "Server session revocation could not be confirmed",
+        },
+    {
+      status: revoked ? 200 : 503,
+      headers: { "Cache-Control": "no-store" },
+    },
+  );
   const clear = { ...sessionCookieOptions(), maxAge: 0 };
   res.cookies.set(SESSION_COOKIE_NAME, "", clear);
   res.cookies.set(OWNER_MARKER_COOKIE, "", clear);

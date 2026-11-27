@@ -1,3 +1,4 @@
+import { verifyInternalToken } from "./internal-token";
 import {
   Body,
   Controller,
@@ -70,7 +71,7 @@ export class ContentAutomationController {
     @Body() body: RunNowDto,
   ) {
     const expected = process.env.INTERNAL_SECURITY_TOKEN?.trim();
-    if (!expected || token !== expected) {
+    if (!verifyInternalToken(token, expected)) {
       throw new UnauthorizedException();
     }
     return this.content.runWeeklyBatch({ limit: body.limit });

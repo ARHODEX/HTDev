@@ -43,7 +43,19 @@ function originFromUrl(value: string | null): string | null {
 
 export function assertSameOrigin(request: Request): Response | null {
   const allowed = allowedOrigins();
-  const origin = originFromUrl(request.headers.get("origin"));
+  const rawOrigin = request.headers.get("origin");
+  const origin = originFromUrl(rawOrigin);
+
+  if (
+    rawOrigin !== null &&
+    (!origin || rawOrigin !== origin)
+  ) {
+    return Response.json(
+      { message: "Invalid origin", error: "Forbidden" },
+      { status: 403 },
+    );
+  }
+
   const referer = originFromUrl(request.headers.get("referer"));
   const candidate = origin ?? referer;
 

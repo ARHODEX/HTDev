@@ -1,5 +1,10 @@
 import { createConnection, type Socket } from "node:net";
-import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 
 export type ClamScanResult =
   | { status: "clean" }
@@ -35,13 +40,23 @@ export class ClamAvScanner {
 
     try {
       const reply = await this.instream(bytes);
-      if (/OK\s*$/i.test(reply) || /: OK/i.test(reply)) {
+      const normalized = reply.replace(/\0+$/, "").trim();
+
+      const found = normalized.match(
+        /^stream:\s*(.+)\s+FOUND$/i,
+      );
+
+      if (found) {
+        return {
+          status: "infected",
+          signature: found[1]!.trim(),
+        };
+      }
+
+      if (/^stream:\s*OK$/i.test(normalized)) {
         return { status: "clean" };
       }
-      const found = reply.match(/:\s*(.+)\s+FOUND/i);
-      if (found) {
-        return { status: "infected", signature: found[1]!.trim() };
-      }
+
       this.logger.warn(`Unexpected clamd reply: ${reply.slice(0, 200)}`);
       return { status: "unavailable", reason: `unexpected reply: ${reply.slice(0, 80)}` };
     } catch (err) {
@@ -62,8 +77,11 @@ export class ClamAvScanner {
         `فایل آلوده شناسایی شد و رد شد (${result.signature}).`,
       );
     }
-    if (result.status === "unavailable" && this.required()) {
-      throw new BadRequestException(
+    if (
+      this.required() &&
+      result.status !== "clean"
+    ) {
+      throw new ServiceUnavailableException(
         "سرویس آنتی‌ویروس در دسترس نیست؛ آپلود موقتاً ممکن نیست.",
       );
     }
@@ -98,7 +116,12 @@ export class ClamAvScanner {
       socket.on("error", (err) => fail(err));
       socket.on("data", (chunk) => {
         reply = Buffer.concat([reply, chunk]);
-        if (reply.includes(0x00) || /FOUND|OK|ERROR/i.test(reply.toString("utf8"))) {
+        if (reply.length > 4096) {
+          fail(new Error("clamd response too large"));
+          return;
+        }
+
+        if (reply.includes(0x00)) {
           done();
         }
       });

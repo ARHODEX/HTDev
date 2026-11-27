@@ -1,3 +1,8 @@
+import { reserveCheckoutOrder } from "./checkout-reservation";
+import {
+  shouldDeferFailedVerification,
+} from "./gateways/payment-verification-policy";
+
 import {
   BadRequestException,
   ConflictException,
@@ -201,6 +206,12 @@ export class CommerceService {
         currency: "IRT",
         status: OrderStatus.PENDING,
         paymentProvider: gateway.provider,
+      }),
+      {
+        isolationLevel:
+          Prisma.TransactionIsolationLevel.ReadCommitted,
+        maxWait: 5000,
+        timeout: 10000,
       },
       });
     });
@@ -231,32 +242,49 @@ export class CommerceService {
       });
       throw new ServiceUnavailableException({
         statusCode: 503,
-        message: created.reason,
+        message:
+          "ایجاد پرداخت به تأیید نهایی نرسید. پیش از تلاش مجدد وضعیت سفارش را بررسی کنید.",
         integrationStatus: created.integrationStatus,
-        code: created.integrationStatus,
+        code: "CHECKOUT_RECONCILIATION_REQUIRED",
+        orderId: order.id,
       });
     }
 
     const idempotencyKey = `${gateway.provider}:${created.authority}`;
-    const tx = await this.prisma.$transaction(async (db) => {
-      const transaction = await db.paymentTransaction.create({
-      data: {
-        orderId: order.id,
-        provider: gateway.provider,
-        status: PaymentTransactionStatus.REDIRECTED,
-        amountToman: amount,
-        gatewayAuthority: created.authority,
-        idempotencyKey,
-      },
-    });
+    const tx = await this.prisma.$transaction(
+      async (db) => {
+        const changed = await db.order.updateMany({
+          where: {
+            id: order.id,
+            status: OrderStatus.PENDING,
+          },
+          data: {
+            status: OrderStatus.AWAITING_GATEWAY,
+          },
+        });
 
-    assertOrderTransition(OrderStatus.PENDING, OrderStatus.AWAITING_GATEWAY);
-    await db.order.update({
-      where: { id: order.id },
-      data: { status: OrderStatus.AWAITING_GATEWAY },
-    });
-      return transaction;
-    });
+        if (changed.count !== 1) {
+          throw new ConflictException(
+            "Checkout reservation state changed",
+          );
+        }
+
+        return db.paymentTransaction.create({
+          data: {
+            orderId: order.id,
+            provider: gateway.provider,
+            status: PaymentTransactionStatus.REDIRECTED,
+            amountToman: amount,
+            gatewayAuthority: created.authority,
+            idempotencyKey,
+          },
+        });
+      },
+      {
+        maxWait: 5000,
+        timeout: 10000,
+      },
+    );
 
     return {
       orderId: order.id,
@@ -354,19 +382,72 @@ export class CommerceService {
     if (!verify.ok) {
       // A user may recheck while the gateway is still processing the payment.
       // A negative check at that moment is not evidence that another charge is safe.
-      if (recheckOnly || verify.outcomeUnknown || verify.integrationStatus) return pending;
+      if (recheckOnly || verify.outcomeUnknown || verify.integrationStatus || shouldDeferFailedVerification(provider, verify)) return pending;
       assertPaymentTransition(
         PaymentTransactionStatus.CALLBACK_RECEIVED,
         PaymentTransactionStatus.FAILED,
       );
       assertOrderTransition(tx.order.status, OrderStatus.FAILED);
-      await this.prisma.$transaction(async (db) => {
-        await db.$queryRaw`SELECT id FROM "Order" WHERE id = ${tx.orderId} FOR UPDATE`;
-        const current = await db.order.findUniqueOrThrow({ where: { id: tx.orderId } });
-        if (isOrderTerminal(current.status)) return;
-        await db.paymentTransaction.updateMany({ where: { id: tx.id, status: PaymentTransactionStatus.CALLBACK_RECEIVED }, data: { status: PaymentTransactionStatus.FAILED, failureReason: "Gateway verification rejected" } });
-        await db.order.updateMany({ where: { id: tx.orderId, status: { in: [OrderStatus.PENDING, OrderStatus.AWAITING_GATEWAY] } }, data: { status: OrderStatus.FAILED } });
+      const failureRecorded = await this.prisma.$transaction(async (db) => {
+        const changed = await db.paymentTransaction.updateMany({
+          where: {
+            id: tx.id,
+            status: PaymentTransactionStatus.CALLBACK_RECEIVED,
+          },
+          data: {
+            status: PaymentTransactionStatus.FAILED,
+            failureReason: verify.reason,
+            verifyPayload: (verify.raw ?? {
+              reason: verify.reason,
+            }) as Prisma.InputJsonValue,
+          },
+        });
+
+        if (changed.count !== 1) {
+          return false;
+        }
+
+        const orderChanged = await db.order.updateMany({
+          where: {
+            id: tx.orderId,
+            status: tx.order.status,
+          },
+          data: {
+            status: OrderStatus.FAILED,
+          },
+        });
+
+        if (orderChanged.count !== 1) {
+          throw new ConflictException(
+            "Order state changed during payment verification",
+          );
+        }
+
+        return true;
       });
+
+      if (!failureRecorded) {
+        const current = await this.prisma.paymentTransaction.findUnique({
+          where: { id: tx.id },
+          include: { order: true },
+        });
+
+        if (
+          current?.status === PaymentTransactionStatus.VERIFIED &&
+          current.order.status === OrderStatus.PAID
+        ) {
+          return {
+            outcome: "already_paid" as const,
+            orderId: current.orderId,
+            redirectPath: `/payments/success?orderId=${current.orderId}`,
+          };
+        }
+
+        throw new ConflictException(
+          "Payment state changed during verification",
+        );
+      }
+
       try {
         await this.notifications?.emit({
           userId: tx.order.userId,
@@ -390,7 +471,7 @@ export class CommerceService {
       };
     }
 
-    await this.markPaidIdempotent({
+    const newlyVerified = await this.markPaidIdempotent({
       transactionId: tx.id,
       orderId: tx.orderId,
       userId: tx.order.userId,
@@ -399,6 +480,15 @@ export class CommerceService {
       refId: verify.refId,
       verifyPayload: verify.raw,
     });
+
+    if (!newlyVerified) {
+      return {
+        outcome: "already_paid" as const,
+        orderId: tx.orderId,
+        redirectPath: `/payments/success?orderId=${tx.orderId}`,
+      };
+    }
+
 
     try {
       await this.instructorFinance?.creditFromPaidOrder(tx.orderId);
@@ -504,10 +594,9 @@ export class CommerceService {
     refId: string;
     verifyPayload: unknown;
   }) {
-    await this.prisma.$transaction(async (db) => {
-      const entitlementLock = `checkout:${input.userId}:${input.courseId}`;
-      await db.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${entitlementLock}, 0))`;
-      await db.$queryRaw`SELECT id FROM "Order" WHERE id = ${input.orderId} FOR UPDATE`;
+    return this.prisma.$transaction(async (db) => {
+      const lock = `checkout:${input.userId}:${input.courseId}`;
+      await db.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${lock}, 0))`;
       const fresh = await db.paymentTransaction.findUniqueOrThrow({
         where: { id: input.transactionId },
         include: { order: true },
@@ -517,7 +606,7 @@ export class CommerceService {
         fresh.status === PaymentTransactionStatus.VERIFIED &&
         fresh.order.status === OrderStatus.PAID
       ) {
-        return;
+        return false;
       }
 
       assertPaymentTransition(fresh.status, PaymentTransactionStatus.VERIFIED);
@@ -529,8 +618,11 @@ export class CommerceService {
         );
       }
 
-      await db.paymentTransaction.update({
-        where: { id: input.transactionId },
+      const verified = await db.paymentTransaction.updateMany({
+        where: {
+          id: input.transactionId,
+          status: fresh.status,
+        },
         data: {
           status: PaymentTransactionStatus.VERIFIED,
           gatewayRefId: input.refId || fresh.gatewayRefId,
@@ -540,14 +632,29 @@ export class CommerceService {
         },
       });
 
+      if (verified.count !== 1) {
+        throw new ConflictException(
+          "Payment verification state changed",
+        );
+      }
+
       if (fresh.order.status !== OrderStatus.PAID) {
-        await db.order.update({
-          where: { id: input.orderId },
+        const paid = await db.order.updateMany({
+          where: {
+            id: input.orderId,
+            status: fresh.order.status,
+          },
           data: {
             status: OrderStatus.PAID,
             paidAt: new Date(),
           },
         });
+
+        if (paid.count !== 1) {
+          throw new ConflictException(
+            "Order state changed before enrollment activation",
+          );
+        }
 
         await this.courseEntitlement.activatePaidEnrollment(db, {
           userId: input.userId,
@@ -574,6 +681,7 @@ export class CommerceService {
           }
         }
       }
+      return true;
     });
   }
 

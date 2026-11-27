@@ -1,3 +1,9 @@
+import {
+  readPaymentResponse,
+  PAYMENT_TIMEOUT_MS,
+  isValidGatewayIdentifier,
+} from "./payment-response";
+
 import { Injectable, Logger } from "@nestjs/common";
 import { PaymentProvider } from "@zharfa/database";
 import type {
@@ -90,19 +96,26 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
     try {
       const res = await fetch(url, {
         method: "POST",
-        signal: AbortSignal.timeout(10_000),
+        redirect: "error",
+        cache: "no-store",
+        signal: AbortSignal.timeout(
+          PAYMENT_TIMEOUT_MS,
+        ),
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
         body: JSON.stringify(body),
       });
-      if (!res.ok) throw new Error("Gateway HTTP failure");
-      const json = (await res.json()) as ZarinPalRequestResponse;
+      const json = (await readPaymentResponse(res)) as ZarinPalRequestResponse;
       const code = json.data?.code;
       if (typeof code !== "number") throw new Error("Invalid gateway response");
       const authority = json.data?.authority;
-      if (code === 100 && authority) {
+      if (
+        res.ok &&
+        code === 100 &&
+        isValidGatewayIdentifier(authority)
+      ) {
         return {
           ok: true,
           authority,
@@ -116,8 +129,8 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
         reason: `زرین‌پال درخواست را رد کرد (code=${String(code ?? "unknown")}).`,
         raw: json,
       };
-    } catch {
-      this.logger.error("ZarinPal request transport failed");
+    } catch (err) {
+      this.logger.error("ZarinPal request failed");
       return {
         ok: false,
         outcomeUnknown: true,
@@ -144,7 +157,11 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
     try {
       const res = await fetch(url, {
         method: "POST",
-        signal: AbortSignal.timeout(10_000),
+        redirect: "error",
+        cache: "no-store",
+        signal: AbortSignal.timeout(
+          PAYMENT_TIMEOUT_MS,
+        ),
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
@@ -155,12 +172,14 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
           authority: input.authority,
         }),
       });
-      if (!res.ok) throw new Error("Gateway HTTP failure");
-      const json = (await res.json()) as ZarinPalVerifyResponse;
+      const json = (await readPaymentResponse(res)) as ZarinPalVerifyResponse;
       const code = json.data?.code;
       if (typeof code !== "number") throw new Error("Invalid gateway response");
       // 100 = first successful verify; 101 = already verified (idempotent success).
-      if ((code === 100 || code === 101) && json.data?.ref_id) {
+      if (
+        res.ok &&
+        (code === 100 || code === 101)
+      ) {
         return {
           ok: true,
           alreadyVerified: code === 101,
@@ -177,8 +196,8 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
         reason: `تأیید زرین‌پال ناموفق بود (code=${String(code ?? "unknown")}).`,
         raw: json,
       };
-    } catch {
-      this.logger.error("ZarinPal verify transport failed");
+    } catch (err) {
+      this.logger.error("ZarinPal verify failed");
       return {
         ok: false,
         outcomeUnknown: true,

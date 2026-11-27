@@ -70,27 +70,59 @@ export function LogoutButton({
   className?: string;
 }) {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   async function logout() {
     setLoading(true);
-    setError(null);
     try {
-      const response = await fetch("/api/auth/logout", { method: "POST", signal: AbortSignal.timeout(15_000) });
-      if (!response.ok) throw new Error("logout unavailable");
+      let response: Response;
+      let payload: unknown;
+
+      try {
+        response = await fetch("/api/auth/logout", {
+          method: "POST",
+          cache: "no-store",
+          redirect: "error",
+          signal: AbortSignal.timeout(10000),
+        });
+
+        payload = await response.json();
+      } catch {
+        window.alert(
+          "ارتباط با سرویس خروج برقرار نشد؛ وضعیت نشست تأیید نشده است.",
+        );
+        return;
+      }
+
+      const data =
+        typeof payload === "object" && payload !== null
+          ? payload as Record<string, unknown>
+          : {};
+
+      if (
+        response.status === 503 &&
+        data.ok === false &&
+        data.localSessionCleared === true &&
+        data.serverSessionRevoked === false
+      ) {
+        window.alert(
+          "خروج از مرورگر انجام شد، اما ابطال نشست در سرور تأیید نشد.",
+        );
+      } else if (
+        !response.ok ||
+        data.ok !== true
+      ) {
+        window.alert("خروج ناموفق بود. دوباره تلاش کنید.");
+        return;
+      }
       setConfirmOpen(false);
-      window.location.assign("/login");
-    } catch {
-      setError("خروج انجام نشد. اتصال را بررسی و دوباره تلاش کنید.");
+      window.location.replace("/login");
     } finally {
       setLoading(false);
     }
   }
 
   const dialog = (
-    <>
-    {error ? <p role="alert">{error}</p> : null}
     <LogoutConfirmDialog
       open={confirmOpen}
       loading={loading}
@@ -99,7 +131,6 @@ export function LogoutButton({
         void logout();
       }}
     />
-    </>
   );
 
   if (tone === "danger") {

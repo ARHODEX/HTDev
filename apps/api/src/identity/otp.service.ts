@@ -5,11 +5,14 @@ import {
   HttpStatus,
   Injectable,
 } from "@nestjs/common";
-import { OtpChannel, OtpPurpose } from "@zharfa/database";
+import { OtpChannel, OtpPurpose, Prisma } from "@zharfa/database";
 import { PrismaService } from "../prisma/prisma.service";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_LENGTH = 6;
+const OTP_DAILY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const OTP_DAILY_LIMIT = 10;
+
 
 function hashOtp(code: string, pepper: string): string {
   return createHash("sha256")
@@ -82,6 +85,13 @@ export class OtpService {
           retryAfter: Math.ceil((resendAvailableAt.getTime() - now.getTime()) / 1000),
         }, HttpStatus.TOO_MANY_REQUESTS);
       }
+      const daily = await tx.otpChallenge.count({ where: {
+        channel: input.channel, destinationNormalized: input.destinationNormalized,
+        createdAt: { gt: new Date(now.getTime() - OTP_DAILY_WINDOW_MS) },
+      } });
+      if (daily >= OTP_DAILY_LIMIT) throw new HttpException({
+        code: "OTP_DAILY_LIMIT", message: "سقف ارسال کد تأیید در ۲۴ ساعت گذشته تکمیل شده است.",
+      }, HttpStatus.TOO_MANY_REQUESTS);
       const code = this.generateCode();
       const expiresAt = new Date(now.getTime() + OTP_TTL_MS);
       await tx.otpChallenge.updateMany({

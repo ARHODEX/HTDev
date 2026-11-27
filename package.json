@@ -47,6 +47,12 @@
       "prisma",
       "esbuild",
       "msgpackr-extract"
-    ]
+    ],
+    "overrides": {
+      "next@15.5.29>postcss": "8.5.32",
+      "@nestjs/platform-express@11.2.8>multer": "2.5.0",
+      "effect@3.21.0": "3.22.1",
+      "@prisma/config@6.19.3>deepmerge-ts": "8.0.0"
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { boundedResearchHttp } from "./research/bounded-research-http";
 import {
   BadRequestException,
   Injectable,
@@ -293,15 +294,13 @@ export class CompetitorIntelligenceService {
         // re-fetch raw only for link extraction when home ok.
         if (home.ok) {
           try {
-            const res = await fetch(c.homepageUrl, {
-              redirect: "manual",
-              signal: AbortSignal.timeout(10_000),
-              headers: {
-                Accept: "text/html",
-                "User-Agent":
-                  "DXCodeAIStudioBot/1.0 (+https://dxcode.ir; research; respectful)",
+            const res = await boundedResearchHttp(
+              c.homepageUrl,
+              {
+                maxBytes: 400_000,
+                timeoutMs: 10_000,
               },
-            });
+            );
             if (res.ok) {
               const html = (await res.text()).slice(0, 400_000);
               const links = extractCandidateLinks(html, new URL(c.homepageUrl));

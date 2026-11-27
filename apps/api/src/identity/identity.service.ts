@@ -87,8 +87,8 @@ export class IdentityService {
       phone: string;
       challengeId: string;
       code: string;
-      username?: string;
       displayName?: string;
+      username?: string;
       email?: string;
     },
     meta: { userAgent?: string | null; ipAddress?: string | null },
@@ -116,82 +116,10 @@ export class IdentityService {
     }
 
 
-    let user = await this.prisma.user.findUnique({ where: { phone } });
-    const username = input.username?.trim();
-    const displayName = input.displayName?.trim();
-    const emailInput = input.email?.trim().toLowerCase();
-    // New student register: name + username + phone (email optional / synthetic).
-    // Legacy clients may still send username + email.
-    const registration =
-      !user && username && (displayName || emailInput)
-        ? {
-            username,
-            displayName: displayName || username,
-            email: emailInput || `${phone}@students.local`,
-          }
-        : null;
-    if (!user && !registration) {
-      throw new ConflictException(
-        "برای ساخت حساب، نام، نام کاربری و شماره را در فرم ثبت‌نام وارد کنید.",
-      );
-    }
-    if (registration) {
-      const duplicate = await this.prisma.user.findFirst({
-        where: {
-          OR: [
-            { usernameNormalized: registration.username.toLowerCase() },
-            { email: registration.email },
-          ],
-        },
-        select: { id: true },
-      });
-      if (duplicate) {
-        throw new ConflictException(
-          emailInput
-            ? "این نام کاربری یا ایمیل قبلاً استفاده شده است."
-            : "این نام کاربری قبلاً استفاده شده است.",
-        );
-      }
-    }
-
-
-    let isNewUser = false;
-    if (!user) {
-      if (!registration) {
-        throw new ConflictException(
-          "برای ساخت حساب، نام، نام کاربری و شماره را در فرم ثبت‌نام وارد کنید.",
-        );
-      }
-      const normalizedUsername = registration.username.toLowerCase();
-      try {
-        user = await this.prisma.user.create({
-          data: {
-            username: registration.username,
-            usernameNormalized: normalizedUsername,
-            email: registration.email,
-            phone,
-            displayName: registration.displayName,
-            role: UserRole.STUDENT,
-            phoneVerifiedAt: new Date(),
-          },
-        });
-        isNewUser = true;
-      } catch (error) {
-        if (
-          !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-          error.code !== "P2002"
-        ) {
-          throw error;
-        }
-        user = await this.prisma.user.findUnique({ where: { phone } });
-        if (!user) throw error;
-      }
-    } else if (!user.phoneVerifiedAt) {
-      user = await this.prisma.user.update({
-        where: { id: user.id },
-        data: { phoneVerifiedAt: new Date() },
-      });
-    }
+    const { user, isNewUser } = await this.resolveVerifiedAccount(phone, input).catch(error => {
+      if (error instanceof ConflictException) throw error;
+      throw new ServiceUnavailableException({ code: "OTP_ACCOUNT_UNAVAILABLE" });
+    });
 
     if (isNewUser) {
       try {
@@ -218,6 +146,79 @@ export class IdentityService {
       sessionToken: session.rawToken,
       expiresAt: session.expiresAt,
     };
+  }
+
+  private async resolveVerifiedAccount(phone: string, input: { displayName?: string; username?: string; email?: string }) {
+    let user = await this.prisma.user.findUnique({ where: { phone } });
+    const username = input.username?.trim();
+    const email = input.email?.trim().toLowerCase();
+    const registration =
+      !user && username && (input.displayName?.trim() || email)
+        ? { username, displayName: input.displayName?.trim() || username, email: email || `${phone}@students.local` } : null;
+    if (!user && !registration) {
+      throw new ConflictException(
+        { code: "OTP_PROFILE_REQUIRED", message: "برای ساخت حساب، نام و نام کاربری را در فرم ثبت‌نام وارد کنید و کد جدید بگیرید." },
+      );
+    }
+    if (registration) {
+      const duplicate = await this.prisma.user.findFirst({
+        where: {
+          OR: [
+            { usernameNormalized: registration.username.toLowerCase() },
+            { email: registration.email },
+          ],
+        },
+        select: { id: true },
+      });
+      if (duplicate) {
+        throw new ConflictException(
+          { code: "OTP_PROFILE_CONFLICT", message: "این نام کاربری یا ایمیل قبلاً استفاده شده است. مشخصات را تغییر دهید و کد جدید بگیرید." },
+        );
+      }
+    }
+
+
+    let isNewUser = false;
+    if (!user) {
+      if (!registration) {
+        throw new ConflictException(
+          { code: "OTP_PROFILE_REQUIRED", message: "برای ساخت حساب، نام و نام کاربری را در فرم ثبت‌نام وارد کنید و کد جدید بگیرید." },
+        );
+      }
+      const normalizedUsername = registration.username.toLowerCase();
+      try {
+        user = await this.prisma.user.create({
+          data: {
+            username: registration.username,
+            usernameNormalized: normalizedUsername,
+            email: registration.email,
+            phone,
+            displayName: registration.displayName,
+            role: UserRole.STUDENT,
+            phoneVerifiedAt: new Date(),
+          },
+        });
+        isNewUser = true;
+      } catch (error) {
+        if (
+          !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+          error.code !== "P2002"
+        ) {
+          throw error;
+        }
+        user = await this.prisma.user.findUnique({ where: { phone } });
+        if (!user) throw new ConflictException({
+          code: "OTP_PROFILE_CONFLICT", message: "این نام کاربری یا ایمیل قبلاً استفاده شده است. مشخصات را تغییر دهید و کد جدید بگیرید.",
+        });
+      }
+    } else if (!user.phoneVerifiedAt) {
+      user = await this.prisma.user.update({
+        where: { id: user.id },
+        data: { phoneVerifiedAt: new Date() },
+      });
+    }
+
+    return { user, isNewUser };
   }
 
   async logout(rawToken: string | null | undefined): Promise<void> {

@@ -32,7 +32,46 @@ export default function UserDropdown() {
 
   const handleLogout = () => {
     startTransition(async () => {
-      await fetch("/api/auth/logout", { method: "POST" });
+      let response: Response;
+      let payload: unknown;
+
+      try {
+        response = await fetch("/admin/api/auth/logout", {
+          method: "POST",
+          cache: "no-store",
+          redirect: "error",
+          signal: AbortSignal.timeout(10000),
+        });
+
+        payload = await response.json();
+      } catch {
+        window.alert(
+          "ارتباط با سرویس خروج برقرار نشد؛ وضعیت نشست تأیید نشده است.",
+        );
+        return;
+      }
+
+      const data =
+        typeof payload === "object" && payload !== null
+          ? payload as Record<string, unknown>
+          : {};
+
+      if (
+        response.status === 503 &&
+        data.ok === false &&
+        data.localSessionCleared === true &&
+        data.serverSessionRevoked === false
+      ) {
+        window.alert(
+          "خروج از مرورگر انجام شد، اما ابطال نشست در سرور تأیید نشد.",
+        );
+      } else if (
+        !response.ok ||
+        data.ok !== true
+      ) {
+        window.alert("خروج ناموفق بود. دوباره تلاش کنید.");
+        return;
+      }
       // Leave basePath `/admin` → storefront login on :3000
       window.location.assign("/login");
     });

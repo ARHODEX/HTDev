@@ -1,3 +1,4 @@
+import { verifyInternalToken } from "./internal-token";
 import {
   Body,
   Controller,
@@ -44,7 +45,7 @@ export class SecurityIngestController {
     @Body() body: IngestProbeDto,
   ) {
     const expected = process.env.INTERNAL_SECURITY_TOKEN?.trim();
-    if (!expected || token !== expected) {
+    if (!verifyInternalToken(token, expected)) {
       throw new UnauthorizedException();
     }
     if (!this.security.isSuspiciousPath(body.path)) {

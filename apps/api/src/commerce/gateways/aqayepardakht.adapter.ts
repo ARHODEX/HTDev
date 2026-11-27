@@ -109,8 +109,8 @@ export class AqayePardakhtAdapter implements PaymentGatewayAdapter {
         reason: result.message,
         raw: result.raw,
       };
-    } catch {
-      this.logger.error("AqayePardakht create transport failed");
+    } catch (err) {
+      this.logger.error("AqayePardakht create failed");
       return {
         ok: false,
         outcomeUnknown: true,
@@ -166,8 +166,8 @@ export class AqayePardakhtAdapter implements PaymentGatewayAdapter {
         reason: result.message,
         raw: result.raw,
       };
-    } catch {
-      this.logger.error("AqayePardakht verify transport failed");
+    } catch (err) {
+      this.logger.error("AqayePardakht verify failed");
       return {
         ok: false,
         outcomeUnknown: true,

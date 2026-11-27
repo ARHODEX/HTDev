@@ -1,3 +1,4 @@
+import { afterEach as streamingAfterEach } from "vitest";
 import { mkdtemp, rm, symlink, writeFile, mkdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -168,7 +169,7 @@ describe("VideoUploadService integration", () => {
       lessonId: "lessonA",
       filename: "clip.mp4",
       contentType: "video/mp4",
-      bytes: mp4Fixture(),
+      absoluteSourcePath: await createStreamingFixture(),
     });
     expect(dto.status).toBe(VideoAssetStatus.UPLOADED);
     expect(dto).not.toHaveProperty("masterObjectKey");
@@ -186,7 +187,7 @@ describe("VideoUploadService integration", () => {
         instructorProfileId: "profileX",
         userId: "userX",
         courseId: "courseA",
-        bytes: mp4Fixture(),
+        absoluteSourcePath: await createStreamingFixture(),
         filename: "clip.mp4",
         contentType: "video/mp4",
       }),
@@ -199,7 +200,7 @@ describe("VideoUploadService integration", () => {
       instructorProfileId: "profileA",
       userId: "userA",
       courseId: "courseA",
-      bytes: mp4Fixture(),
+      absoluteSourcePath: await createStreamingFixture(),
       filename: "clip.mp4",
       contentType: "video/mp4",
     });
@@ -217,7 +218,7 @@ describe("VideoUploadService integration", () => {
       instructorProfileId: "profileA",
       userId: "userA",
       courseId: "courseA",
-      bytes: mp4Fixture(),
+      absoluteSourcePath: await createStreamingFixture(),
       filename: "clip.mp4",
       contentType: "video/mp4",
     });
@@ -262,7 +263,7 @@ describe("VideoUploadService integration", () => {
         instructorProfileId: "profileA",
         userId: "userA",
         courseId: "courseA",
-        bytes: mp4Fixture(200),
+        absoluteSourcePath: await createStreamingFixture(200),
         filename: "a.mp4",
         contentType: "video/mp4",
       }),
@@ -270,7 +271,7 @@ describe("VideoUploadService integration", () => {
         instructorProfileId: "profileA",
         userId: "userA",
         courseId: "courseA",
-        bytes: mp4Fixture(220),
+        absoluteSourcePath: await createStreamingFixture(220),
         filename: "b.mp4",
         contentType: "video/mp4",
       }),
@@ -293,7 +294,7 @@ describe("VideoUploadService integration", () => {
       userId: "userA",
       courseId: "courseA",
       lessonId: "lessonA",
-      bytes: mp4Fixture(),
+      absoluteSourcePath: await createStreamingFixture(),
       filename: "clip.mp4",
       contentType: "video/mp4",
     });
@@ -301,4 +302,58 @@ describe("VideoUploadService integration", () => {
     const row = [...state.assets.values()][0]!;
     expect(row.status).toBe(VideoAssetStatus.UPLOADED);
   });
+});
+
+
+async function createStreamingFixture(
+  size = 128,
+): Promise<string> {
+  const fs = await import("node:fs/promises");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const crypto = await import("node:crypto");
+
+  if (!streamFixtureRoot) {
+    streamFixtureRoot = await fs.mkdtemp(
+      path.join(
+        os.tmpdir(),
+        "dxcode-stream-integration-",
+      ),
+    );
+  }
+
+  const filename = path.join(
+    streamFixtureRoot,
+    `${crypto.randomUUID()}.upload`,
+  );
+
+  const bytes = Buffer.alloc(
+    Math.max(size, 24),
+  );
+
+  bytes.writeUInt32BE(24, 0);
+  bytes.write("ftyp", 4);
+  bytes.write("isom", 8);
+
+  await fs.writeFile(filename, bytes, {
+    mode: 0o600,
+    flag: "wx",
+  });
+
+  return filename;
+}
+
+let streamFixtureRoot: string | undefined;
+
+streamingAfterEach(async () => {
+  if (streamFixtureRoot) {
+    const fs = await import("node:fs/promises");
+
+    await fs.rm(streamFixtureRoot, {
+      recursive: true,
+      force: true,
+    });
+
+    streamFixtureRoot = undefined;
+  }
 });

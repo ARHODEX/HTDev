@@ -1,5 +1,11 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  writeFile,
+  lstat,
+  realpath,
+} from "node:fs/promises";
 import path from "node:path";
 
 /**
@@ -24,33 +30,77 @@ export class TicketAttachmentStorage {
     );
   }
 
-  private resolveSafe(storageKey: string): string {
+  private async resolveSafe(
+    storageKey: string,
+  ): Promise<string> {
     if (
+      typeof storageKey !== "string" ||
       !storageKey ||
+      storageKey.length > 1024 ||
       storageKey.includes("..") ||
       storageKey.startsWith("/") ||
       storageKey.includes("\\") ||
-      !storageKey.startsWith("tickets/")
+      /[\x00-\x1f\x7f]/.test(storageKey) ||
+      !storageKey.startsWith("tickets/") ||
+      storageKey.split("/").some(
+        (part) => !part || part === "." || part.length > 255,
+      )
     ) {
       throw new NotFoundException("پیوست یافت نشد.");
     }
+
     const root = path.resolve(this.root());
-    const full = path.resolve(root, storageKey);
-    if (!full.startsWith(root + path.sep) && full !== root) {
+
+    await mkdir(root, { recursive: true });
+
+    const realRoot = await realpath(root);
+
+    const full = path.resolve(
+      realRoot,
+      storageKey,
+    );
+
+    if (!full.startsWith(realRoot + path.sep)) {
       throw new NotFoundException("پیوست یافت نشد.");
     }
+
+    let current = full;
+
+    while (current.startsWith(realRoot + path.sep)) {
+      try {
+        const info = await lstat(current);
+
+        if (info.isSymbolicLink()) {
+          throw new NotFoundException("پیوست یافت نشد.");
+        }
+      } catch (error) {
+        if (
+          (error as NodeJS.ErrnoException)?.code !== "ENOENT"
+        ) {
+          throw error;
+        }
+      }
+
+      current = path.dirname(current);
+    }
+
     return full;
   }
 
   async put(storageKey: string, bytes: Buffer): Promise<void> {
-    const full = this.resolveSafe(storageKey);
+    const full = await this.resolveSafe(storageKey);
     await mkdir(path.dirname(full), { recursive: true });
-    await writeFile(full, bytes, { flag: "wx" });
+    const verified = await this.resolveSafe(storageKey);
+
+    await writeFile(verified, bytes, {
+      flag: "wx",
+      mode: 0o600,
+    });
     this.logger.debug(`stored attachment ${storageKey} (${bytes.length} B)`);
   }
 
   async get(storageKey: string): Promise<Buffer> {
-    const full = this.resolveSafe(storageKey);
+    const full = await this.resolveSafe(storageKey);
     try {
       return await readFile(full);
     } catch {

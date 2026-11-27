@@ -14,7 +14,10 @@ const MASTER_KINDS: Record<string, VideoMasterKind> = {
   "video/mp4": {
     contentType: "video/mp4",
     ext: "mp4",
-    check: (bytes) => bytes.subarray(0, 32).includes(Buffer.from("ftyp")),
+    check: (bytes) =>
+      bytes.length >= 16 &&
+      bytes.readUInt32BE(0) >= 16 &&
+      bytes.subarray(4, 8).equals(Buffer.from("ftyp")),
   },
   "video/webm": {
     contentType: "video/webm",
@@ -46,28 +49,60 @@ export function resolveVideoMasterKind(input: {
   return null;
 }
 
+export function assertVideoMasterFileHeader(input: {
+  contentType?: string | null;
+  filename?: string | null;
+  header: Buffer;
+  byteSize: number;
+}): VideoMasterKind {
+  const kind = resolveVideoMasterKind(input);
+
+  if (!kind) {
+    throw new BadRequestException(
+      "نوع فایل ویدیو مجاز نیست.",
+    );
+  }
+
+  if (
+    !Number.isSafeInteger(input.byteSize) ||
+    input.byteSize <= 0 ||
+    input.byteSize > VIDEO_MASTER_MAX_BYTES ||
+    input.header.length > input.byteSize
+  ) {
+    throw new BadRequestException(
+      "حجم ویدیو باید بین یک بایت و ۱۵۰ مگابایت باشد.",
+    );
+  }
+
+  if (!kind.check(input.header)) {
+    throw new BadRequestException(
+      "محتوای فایل با نوع ویدیو هم‌خوان نیست.",
+    );
+  }
+
+  if (
+    kind.ext === "mp4" &&
+    input.header.readUInt32BE(0) > input.byteSize
+  ) {
+    throw new BadRequestException(
+      "ساختار اولیه فایل MP4 نامعتبر است.",
+    );
+  }
+
+  return kind;
+}
+
 export function assertVideoMasterPayload(input: {
   contentType?: string | null;
   filename?: string | null;
   bytes: Buffer;
 }): VideoMasterKind {
-  const kind = resolveVideoMasterKind(input);
-  if (!kind) {
-    throw new BadRequestException(
-      "فقط فایل mp4، webm یا ogg پذیرفته می‌شود.",
-    );
-  }
-  if (input.bytes.length <= 0 || input.bytes.length > VIDEO_MASTER_MAX_BYTES) {
-    throw new BadRequestException(
-      "حجم ویدیو باید بین یک بایت و ۱۵۰ مگابایت باشد.",
-    );
-  }
-  if (!kind.check(input.bytes)) {
-    throw new BadRequestException(
-      "محتوای فایل با نوع ویدیو هم‌خوان نیست.",
-    );
-  }
-  return kind;
+  return assertVideoMasterFileHeader({
+    contentType: input.contentType,
+    filename: input.filename,
+    header: input.bytes.subarray(0, 64),
+    byteSize: input.bytes.length,
+  });
 }
 
 /** Display-only original name — never used as a storage path segment. */

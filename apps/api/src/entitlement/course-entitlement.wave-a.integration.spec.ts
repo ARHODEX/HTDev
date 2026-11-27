@@ -624,6 +624,92 @@ describe("Wave A refund entitlement (DB integration)", () => {
     await prisma.course.delete({ where: { id: course.id } });
   });
 
+  it("Concurrent duplicate refunds create exactly one access event", async () => {
+    const course = await prisma.course.create({
+      data: {
+        slug: `${prefix}duplicate-refund`,
+        title: "Concurrent Refund Test",
+        publicationStatus: CoursePublicationStatus.PUBLISHED,
+        offerKind: CourseOfferKind.PAID,
+        priceToman: 10000,
+        publishedAt: new Date(),
+      },
+    });
+
+    try {
+      const order = await prisma.order.create({
+        data: {
+          userId: studentId,
+          courseId: course.id,
+          listPriceToman: 10000,
+          amountToman: 10000,
+          status: OrderStatus.PAID,
+          paidAt: new Date(),
+        },
+      });
+
+      await prisma.$transaction(async (db) => {
+        await entitlement.activatePaidEnrollment(db, {
+          userId: studentId,
+          courseId: course.id,
+          orderId: order.id,
+        });
+      });
+
+      await prisma.order.update({
+        where: { id: order.id },
+        data: { status: OrderStatus.REFUNDED },
+      });
+
+      const results = await Promise.all([
+        entitlement.applyRefundAccessRevocation({
+          orderId: order.id,
+          actorId: ownerId,
+        }),
+        entitlement.applyRefundAccessRevocation({
+          orderId: order.id,
+          actorId: ownerId,
+        }),
+      ]);
+
+      expect(
+        results.filter((r) => r.performed),
+      ).toHaveLength(1);
+
+      expect(
+        results.filter((r) => r.skippedReason === "already_applied"),
+      ).toHaveLength(1);
+
+      expect(await prisma.refundAccessEvent.count({
+        where: { orderId: order.id },
+      })).toBe(1);
+
+      const access = await entitlement.evaluateAccess(
+        studentId,
+        course.id,
+        CourseOfferKind.PAID,
+      );
+
+      expect(access.entitled).toBe(false);
+    } finally {
+      await prisma.refundAccessEvent.deleteMany({
+        where: { courseId: course.id },
+      });
+
+      await prisma.enrollment.deleteMany({
+        where: { courseId: course.id },
+      });
+
+      await prisma.order.deleteMany({
+        where: { courseId: course.id },
+      });
+
+      await prisma.course.delete({
+        where: { id: course.id },
+      });
+    }
+  });
+
   it("16. FREE DX VOD enrollment remains functional", async () => {
     await prisma.$transaction(async (db) => {
       await entitlement.activateFreeEnrollment(db, {
