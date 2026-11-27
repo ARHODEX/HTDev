@@ -125,6 +125,8 @@ export class VodMigrationService {
         offerKind: lesson.course.offerKind,
         reviewStatus: lesson.reviewStatus,
         playbackProvider: lesson.playbackProvider,
+        expectedProvider: lesson.course.offerKind === "FREE" ? "DX_VOD" : "SPOTPLAYER",
+        routingMismatch: lesson.playbackProvider !== (lesson.course.offerKind === "FREE" ? "DX_VOD" : "SPOTPLAYER"),
         legacyVideoAsset: lesson.videoAsset,
         legacyFileExists: fileExists,
         legacyByteSize: byteSize,

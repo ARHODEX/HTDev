@@ -296,10 +296,8 @@ export class PlaybackAuthzService {
     });
     if (paid) return;
 
-    const enrollment = await this.prisma.enrollment.findUnique({
-      where: { userId_courseId: { userId, courseId: course.id } },
-    });
-    if (enrollment) return;
+    // Paid lessons require an authoritative paid order, matching DX VOD.
+    // A stale enrollment left by a historical refund must not grant playback.
 
     throw new ForbiddenException("دسترسی به پخش این دوره را ندارید.");
   }

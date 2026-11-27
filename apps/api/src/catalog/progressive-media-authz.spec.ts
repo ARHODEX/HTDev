@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CourseOfferKind,
   CoursePublicationStatus,
-  LessonReviewStatus,
   OrderStatus,
   UserRole,
 } from "@zharfa/database";

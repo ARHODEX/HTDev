@@ -14,3 +14,5 @@ if (process.env.NODE_ENV !== "production") {
 
 export { PrismaClient };
 export * from "@prisma/client";
+export { correlationId, currentCorrelationId, withCorrelation, recordOperationalIncident, operationalTelemetry } from "./operational-diagnostics";
+export { licenseOrderIsPaid, saveProvisionedLicense, REFUND_LICENSE_REVIEW, claimLicenseProvisioning, PROVISIONING_REVIEW, safeProvisioningRetry } from "./license-entitlement";

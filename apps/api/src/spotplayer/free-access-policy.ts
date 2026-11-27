@@ -16,6 +16,7 @@ export function shouldEnqueueSpotPlayerForCourse(input: {
   );
 }
 
-/** @deprecated Prefer shouldEnqueueSpotPlayerForCourse — same rule for FREE + PAID. */
-export const shouldEnqueueSpotPlayerForFreeCourse =
-  shouldEnqueueSpotPlayerForCourse;
+/** New free enrollments use DX VOD even when a legacy mapping exists. */
+export function shouldEnqueueSpotPlayerForFreeCourse(_input: {
+  mappingEnabled: boolean; spotPlayerCourseId: string | null | undefined;
+}): boolean { return false; }
