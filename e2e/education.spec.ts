@@ -494,7 +494,7 @@ test('B04-ADM-002 OWNER recovers a detail read and cancels an isolated order', a
   await expect(page.getByRole('heading',{name:course.title,level:1})).toBeVisible();
   await page.request.get('http://127.0.0.1:4012/__e2e__/fault',{params:{path}});
   await page.reload();
-  await expect(page.getByRole('alert')).toContainText('دریافت جزئیات سفارش ممکن نشد.');
+  await expect(page.getByRole('alert').filter({has: page.getByRole('heading', {name: 'دریافت جزئیات سفارش ممکن نشد.'})})).toBeVisible();
   await expect(page.getByRole('radiogroup',{name:'وضعیت بعدی سفارش'})).toHaveCount(0);
   await page.request.get('http://127.0.0.1:4012/__e2e__/fault');
   await page.getByRole('link',{name:'تلاش دوباره'}).click();
@@ -539,7 +539,8 @@ test('P0 authentication journeys persist a single account and a revocable browse
       expect((await me.json()).user.id === account.id).toBe(true);
       await page.getByRole('button',{name:'خروج از حساب',exact:true}).click();
       await page.getByRole('button',{name:'خروج',exact:true}).click();
-      await expect(page).toHaveURL(/\/login/);
+      await page.waitForURL(/\/login$/, {waitUntil:'load'});
+      await expect(page.getByLabel('شماره موبایل',{exact:true})).toBeVisible();
       expect((await page.request.get('/api/auth/me')).status()).toBe(401);
       expect(await db.session.count({where:{userId:account.id, revokedAt:null}})).toBe(0);
     }
