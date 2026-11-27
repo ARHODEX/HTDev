@@ -73,3 +73,5 @@ No tracked CDN provider, published proxy CIDR allowlist, or real-IP header contr
 5. Roll back application and Nginx configuration together to the previous compatible release; keep the protected secret file until all compatible processes stop. Preserve database records and durable `IN_PROGRESS` provisioning claims. Do not reset unknown outcomes, delete keys, or roll back financial data. If edge identity is disabled, expect shared socket-based limits and monitor rejection rates.
 
 Local Nginx execution and deployed CDN/proxy behavior remain **NOT VERIFIED**. No live server was edited.
+
+The tracked production Compose file publishes Web on 127.0.0.1:3000 and API on 127.0.0.1:4000. The upstreams in conf.d/dxcode-http.conf use those same addresses. Before rollout, confirm the actual Compose project, port mappings, enabled virtual hosts, upstream destinations and CDN-origin restrictions with the operator. Inspect selected port bindings with docker compose port rather than dumping resolved environment values. These repository defaults do not establish the live topology.

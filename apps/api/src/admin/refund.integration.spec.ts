@@ -2,6 +2,7 @@ import { entitlementForPrisma } from "../entitlement/test-entitlement";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { OrderStatus, saveProvisionedLicense, REFUND_LICENSE_REVIEW } from "@zharfa/database";
 import { PrismaService } from "../prisma/prisma.service";
+import { AuditService } from "./audit.service";
 import { AdminService } from "./admin.service";
 import { SpotPlayerService } from "../spotplayer/spotplayer.service";
 
@@ -49,5 +50,16 @@ describe("refund access boundaries (real database)", () => {
     expect(await prisma.enrollment.count({ where: { userId, courseId, revokedAt: null } })).toBe(1);
     await Promise.all(orders.slice(1).map(order => admin.updateOrderStatus(userId, order.id, OrderStatus.REFUNDED)));
     expect(await prisma.enrollment.count({ where: { userId, courseId, revokedAt: null } })).toBe(0);
+  });
+  it("preserves a pending payment during repeated manual cancellation attempts", async () => {
+    const order = await prisma.order.create({ data: { userId, courseId, status: "AWAITING_GATEWAY", listPriceToman: 100, amountToman: 100 } });
+    await prisma.paymentTransaction.create({ data: {
+      orderId: order.id, provider: "ZARINPAL", status: "CREATED", amountToman: 100, idempotencyKey: order.id,
+    } });
+    const admin = new AdminService(prisma, new AuditService(prisma), {} as never, {} as never, entitlementForPrisma(prisma), {} as never);
+    expect(await admin.getOrder(order.id)).toMatchObject({paymentUnderReview: true, allowedNextStatuses: []});
+    await Promise.all([OrderStatus.CANCELED, OrderStatus.PAID].map(status =>
+      expect(admin.updateOrderStatus(userId, order.id, status)).rejects.toMatchObject({status: 409})));
+    expect((await prisma.order.findUniqueOrThrow({where: {id: order.id}})).status).toBe("AWAITING_GATEWAY");
   });
 });

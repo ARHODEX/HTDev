@@ -1042,6 +1042,8 @@ export async function fetchAdminWithdrawals(query?: {
 }
 
 export type AdminOrderDetail = {
+  paymentUnderReview: boolean;
+  canRetryLicense: boolean;
   id: string;
   status: string;
   paymentProvider: string | null;
@@ -1137,12 +1139,50 @@ export type AdminOrderDetail = {
   }>;
 };
 
-export async function fetchAdminOrder(
-  id: string,
-): Promise<AdminOrderDetail | null> {
-  return adminFetch<AdminOrderDetail>(
-    `/admin/orders/${encodeURIComponent(id)}`,
-  );
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function hasFields(value: unknown, strings: string[], nullable: string[] = []) {
+  return record(value) && strings.every(key => typeof value[key] === "string") &&
+    nullable.every(key => value[key] === null || typeof value[key] === "string");
+}
+
+function completeOrder(value: Record<string, unknown>, id: string): boolean {
+  return value.id === id && typeof value.paymentUnderReview === "boolean" && typeof value.canRetryLicense === "boolean" &&
+    hasFields(value, ["status", "amountLabel", "createdAt", "updatedAt"], ["paymentProvider", "couponCode", "paidAt"]) &&
+    typeof value.amountToman === "number" &&
+    hasFields(value.user, ["id", "username", "displayName"], ["phone", "email"]) &&
+    hasFields(value.course, ["id", "slug", "title", "offerKind"]) &&
+    Array.isArray(value.allowedNextStatuses) && value.allowedNextStatuses.every(s => typeof s === "string") &&
+    Array.isArray(value.licenses) && value.licenses.every(l => record(l) && typeof l.attemptCount === "number" &&
+      hasFields(l, ["id", "status", "accessSource", "createdAt", "updatedAt"], ["lastError", "licenseKey", "licenseUrl", "spotPlayerLicenseId", "lastAttemptAt", "provisionedAt"])) &&
+    Array.isArray(value.payments) && value.payments.every(t => hasFields(t,
+      ["id", "provider", "status", "amountLabel", "createdAt"], ["verifiedAt", "failureReason", "gatewayRefId"]));
+}
+
+export async function fetchAdminOrder(id: string) {
+  const token = await getSessionToken();
+  if (!token) return { kind: "guest" } as const;
+  const signal = AbortSignal.timeout(8000);
+  try {
+    const response = await fetch(`${apiBaseUrl()}/admin/orders/${encodeURIComponent(id)}`, {
+      headers: { Authorization: `Bearer ${token}`, "x-session-token": token },
+      cache: "no-store", signal,
+    });
+    if (response.status === 401) return { kind: "expired" } as const;
+    if (response.status === 403) return { kind: "forbidden" } as const;
+    if (response.status === 404) return { kind: "missing" } as const;
+    if (!response.ok) return { kind: "unavailable" } as const;
+    const value: unknown = await response.json();
+    if (!record(value)) return { kind: "invalid" } as const;
+    if (!completeOrder(value, id)) return { kind: "partial" } as const;
+    return { kind: "ready", order: value as AdminOrderDetail } as const;
+  } catch (error) {
+    if (signal.aborted) return { kind: "timeout" } as const;
+    if (error instanceof SyntaxError) return { kind: "invalid" } as const;
+    return { kind: "unavailable" } as const;
+  }
 }
 
 export type AdminCustomerListItem = {

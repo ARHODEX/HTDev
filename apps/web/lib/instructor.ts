@@ -11,6 +11,7 @@ async function instructorFetch<T>(path: string): Promise<T | null> {
         "x-session-token": token,
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return null;
     return (await res.json()) as T;
@@ -83,4 +84,12 @@ export async function fetchInstructorWallet() {
       settlementDays: number;
     };
   }>("/instructor/me/wallet");
+}
+
+export function fetchInstructorCurriculum(id: string) {
+  return instructorFetch<{
+    id: string;
+    title: string;
+    draftEditor: Array<{id: string; title: string; canEdit: boolean}>;
+  }>("/instructor/me/courses/" + encodeURIComponent(id));
 }

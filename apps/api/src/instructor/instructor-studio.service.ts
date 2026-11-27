@@ -125,6 +125,7 @@ export class InstructorStudioService {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
       include: {
+        lessons: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { id: true, title: true, reviewStatus: true, submittedByProfileId: true } },
         modules: {
           orderBy: { sortOrder: "asc" },
           include: {
@@ -134,7 +135,12 @@ export class InstructorStudioService {
       },
     });
     if (!course) throw new NotFoundException();
-    return course;
+    const { lessons, ...curriculum } = course;
+    return { ...curriculum, draftEditor: lessons.map(lesson => ({
+      id: lesson.id, title: lesson.title,
+      canEdit: lesson.submittedByProfileId === instructorProfileId &&
+        (lesson.reviewStatus === "DRAFT" || lesson.reviewStatus === "REJECTED"),
+    })) };
   }
 
   async listBankAccounts(instructorProfileId: string) {

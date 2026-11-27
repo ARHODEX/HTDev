@@ -1,3 +1,5 @@
+import { canRetryProvisioning } from "../spotplayer/provisioning-logic";
+import { safeProvisioningRetry } from "@zharfa/database";
 import {
   BadRequestException,
   ConflictException,
@@ -78,6 +80,10 @@ function normalizeHandle(raw: string | null | undefined): string | null {
 }
 
 /** Admin may also force-confirm offline payment → PAID. */
+const unresolvedPayment: Prisma.PaymentTransactionWhereInput = {
+  status: { in: ["CREATED", "REDIRECTED", "CALLBACK_RECEIVED"] },
+};
+
 function canAdminTransitionOrder(from: OrderStatus, to: OrderStatus): boolean {
   if (canTransitionOrder(from, to)) return true;
   if (
@@ -1858,6 +1864,7 @@ export class AdminService {
     const order = await this.prisma.order.findUnique({
       where: { id },
       include: {
+        _count: { select: { transactions: { where: unresolvedPayment } } },
         user: {
           select: {
             id: true,
@@ -1920,7 +1927,8 @@ export class AdminService {
     });
     if (!order) throw new NotFoundException("سفارش یافت نشد.");
 
-    const allowedNext = Object.values(OrderStatus).filter(
+    const paymentUnderReview = order._count.transactions > 0;
+    const allowedNext = paymentUnderReview ? [] : Object.values(OrderStatus).filter(
       (to) => to !== order.status && canAdminTransitionOrder(order.status, to),
     );
 
@@ -1938,7 +1946,11 @@ export class AdminService {
       }),
     ]);
 
+    const license = order.spotPlayerLicenses[0];
     return {
+      paymentUnderReview,
+      canRetryLicense: order.status === OrderStatus.PAID && (!license ||
+        (canRetryProvisioning(license.status) && safeProvisioningRetry(license.lastError))),
       id: order.id,
       status: order.status,
       paymentProvider: order.paymentProvider,
@@ -2059,6 +2071,9 @@ export class AdminService {
     await this.prisma.$transaction(async (db) => {
       const entitlementLock = `checkout:${order.userId}:${order.courseId}`;
       await db.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${entitlementLock}, 0))`;
+      if (await db.paymentTransaction.findFirst({ where: { orderId: id, ...unresolvedPayment }, select: { id: true } })) {
+        throw new ConflictException("تا تعیین نتیجهٔ تراکنش، تغییر دستی وضعیت سفارش ممکن نیست.");
+      }
       const changed = await db.order.updateMany({
         where: { id, status: order.status },
         data: {

@@ -16,7 +16,7 @@ export class ApplicationExceptionFilter implements ExceptionFilter {
     const body = typeof raw === "string" ? { message: raw } : raw as Record<string, unknown> | null;
     // Explicitly allow safe public fields only; never serialize the exception or request body.
     const code = typeof body?.code === "string" && /^[A-Z0-9_]{1,80}$/.test(body.code) ? body.code : status >= 500 ? "SERVICE_UNAVAILABLE" : `HTTP_${status}`;
-    const message = code === "OTP_SESSION_FAILED" ? "نشست ورود ایجاد نشد. برای تلاش مجدد کد جدید دریافت کنید." : status >= 500
+    const message = code === "OTP_ACCOUNT_UNAVAILABLE" ? "بررسی حساب کامل نشد. برای تلاش مجدد کد جدید بگیرید." : code === "OTP_SESSION_FAILED" ? "نشست ورود ایجاد نشد. برای تلاش مجدد کد جدید دریافت کنید." : status >= 500
       ? "انجام درخواست موقتاً امکان‌پذیر نیست. دوباره تلاش کنید."
       : body?.message ?? "درخواست معتبر نیست.";
     const operation = `${request.method} ${request.route?.path ?? "unknown"}`;

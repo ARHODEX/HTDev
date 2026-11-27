@@ -5,7 +5,7 @@ import {
   HttpStatus,
   Injectable,
 } from "@nestjs/common";
-import { OtpChannel, OtpPurpose, Prisma } from "@zharfa/database";
+import { OtpChannel, OtpPurpose } from "@zharfa/database";
 import { PrismaService } from "../prisma/prisma.service";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -62,7 +62,7 @@ export class OtpService {
     // Serialize issuance across API processes, including the first request for a phone.
     // The lock lives only for this transaction; no provider call holds a DB lock.
     return this.prisma.$transaction(async (tx) => {
-      const lockKey = `${input.channel}:${input.purpose}:${input.destinationNormalized}`;
+      const lockKey = `${input.channel}:${input.destinationNormalized}`;
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
       const now = new Date();
       const recent = await tx.otpChallenge.findFirst({

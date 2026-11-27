@@ -20,8 +20,8 @@ const test = base.extend<Fixtures>({
     try { await use(course); } finally { await db.course.delete({where:{id:course.id}}); }
   },
 });
-async function requestCode(page: Page, phone: string) {
-  await page.goto('/login');
+async function requestCode(page: Page, phone: string, loginUrl = '/login') {
+  await page.goto(loginUrl);
   await page.getByLabel('شماره موبایل',{exact:true}).fill(phone);
   await page.getByRole('button',{name:'دریافت کد تأیید',exact:true}).click();
   await expect(page.getByLabel('کد تأیید',{exact:true})).toBeVisible();
@@ -80,9 +80,22 @@ test('AUTH-011 expired challenge restores accurately',async({page,student,db})=>
   await expect(page.getByRole('button',{name:'تأیید و ورود'})).toBeDisabled();
 });
 test('AUTH-018 changing phone clears verification and preserves backend cooldown',async({page,student})=>{
+  let releaseStatus!: () => void;
+  const delayedStatus = new Promise<void>(resolve => { releaseStatus = resolve; });
+  await page.route('**/api/auth/otp/status', async route => {
+    const response = await route.fetch();
+    await delayedStatus;
+    await route.fulfill({ response });
+  });
+  const pendingStatus = page.waitForRequest('**/api/auth/otp/status');
   await requestCode(page,student.phone);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await pendingStatus;
   await page.getByRole('button',{name:'تغییر شماره موبایل'}).click();
   await expect(page.getByLabel('شماره موبایل',{exact:true})).toBeVisible();
+  const restored = page.waitForResponse('**/api/auth/otp/status');
+  releaseStatus();
+  await restored;
   await page.getByRole('button',{name:'دریافت کد تأیید'}).click();
   await expect(page.getByText('برای دریافت کد جدید کمی صبر کنید.',{exact:true})).toBeVisible();
 });
@@ -268,8 +281,11 @@ test('EDU-023 payment failure page follows authoritative stored status',async({p
 test('EDU-020/021 real encrypted local video plays and revoked access is denied',async({page,student,course,db},info)=>{
   const {lesson}=await createVodFixture(db,course.id);
   expect((await page.request.get(`/api/catalog/courses/${course.slug}/lessons/${lesson.id}/playback`)).ok()).toBe(false);
-  await login(page,student.phone);
-  await page.goto(`/courses/${course.slug}`);
+  const coursePath = `/courses/${course.slug}`;
+  await requestCode(page, student.phone, '/login?next=' + encodeURIComponent(coursePath));
+  await page.getByLabel('کد تأیید',{exact:true}).fill('123456');
+  await page.getByRole('button',{name:'تأیید و ورود',exact:true}).click();
+  await expect(page).toHaveURL(new URL(coursePath, 'http://localhost:3012').href);
   await page.getByRole('button',{name:'ثبت‌نام در دوره',exact:true}).click();
   await expect.poll(()=>db.enrollment.count({where:{userId:student.id,courseId:course.id}})).toBe(1);
   await page.reload();
@@ -402,4 +418,130 @@ test('EDU-025 BFF failure is searchable by its public correlation ID',async({pag
   expect(incident.metadata).toMatchObject({service:'api',requestId:body.requestId});
   expect(JSON.stringify(incident.metadata)).not.toContain(student.phone);
   await db.activityLog.deleteMany({where:{entityId:body.requestId}});
+});
+
+test('B04-ADM-001 OWNER pages through filtered order history',async({page,student,course,db})=>{
+  await db.user.update({where:{id:student.id},data:{role:'OWNER'}});
+  await db.order.createMany({data:Array.from({length:31},()=>({courseId:course.id,userId:student.id,status:'FAILED' as const,listPriceToman:100,amountToman:100}))});
+  await login(page,student.phone);
+  await page.goto('/admin/orders?status=FAILED&q='+student.username);
+  const first=await page.locator('tbody tr').first().innerText();
+  await page.getByRole('link',{name:'صفحهٔ بعد'}).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.locator('tbody tr')).toHaveCount(1);
+  expect(await page.locator('tbody tr').innerText()).not.toEqual(first);
+  await page.getByRole('link',{name:'صفحهٔ قبل'}).click();
+  await expect(page.locator('tbody tr')).toHaveCount(30);
+});
+
+test('B04-A11Y-001 login keyboard and responsive layout',async({page},info)=>{
+  const {default:AxeBuilder}=await import('@axe-core/playwright');
+  await page.goto('/login');
+  for(const width of [320,375,390,768,1024,1440]){
+    await page.setViewportSize({width,height:850});
+    await expect(page.getByLabel('شماره موبایل',{exact:true})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await page.screenshot({path:info.outputPath('login-'+width+'.png')});
+  }
+  const audit=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+  expect(audit.violations.map(({id,nodes})=>({id,targets:nodes.map(n=>n.target)}))).toEqual([]);
+});
+
+test('B04-INS-001 assigned draft has a Persian status and no public destination',async({page,student,course,db})=>{
+  await login(page,student.phone);
+  await db.user.update({where:{id:student.id},data:{role:'INSTRUCTOR'}});
+  const profile=await db.instructorProfile.create({data:{userId:student.id,publicName:'مدرس آزمایشی',status:'ACTIVE'}});
+  await db.courseInstructor.create({data:{instructorProfileId:profile.id,courseId:course.id}});
+  await db.course.update({where:{id:course.id},data:{publicationStatus:'DRAFT'}});
+  await page.goto('/instructor/courses');
+  const row=page.getByRole('row').filter({hasText:course.title});
+  await expect(row).toContainText('پیش‌نویس');
+  await expect(row.locator('a[href^="/courses/"]')).toHaveCount(0);
+  await db.course.update({where:{id:course.id},data:{publicationStatus:'PUBLISHED'}});
+  await page.reload();
+  await expect(row.getByRole('link', {name:course.title})).toHaveAttribute('href','/courses/'+course.slug);
+  await row.getByRole('link', {name:'جلسه‌های دوره'}).click();
+  await page.getByLabel('عنوان جلسه').fill('جلسهٔ آزمایشی');
+  await page.getByRole('button', {name:'ایجاد پیش‌نویس'}).click();
+  const edit = page.locator('li').filter({has: page.getByRole('button', {name:'ذخیرهٔ عنوان'})});
+  await edit.getByLabel('عنوان جلسه').fill('عنوان ویرایش‌شده');
+  await edit.getByRole('button', {name:'ذخیرهٔ عنوان'}).click();
+  await expect(edit.getByRole('status')).toHaveText('عنوان جلسه ذخیره شد.');
+  await page.reload();
+  await expect(edit.getByLabel('عنوان جلسه')).toHaveValue('عنوان ویرایش‌شده');
+  expect(await db.lesson.count({where:{courseId:course.id,title:'عنوان ویرایش‌شده',reviewStatus:'DRAFT'}})).toBe(1);
+});
+
+test('B04-AUTH-002 immediate navigation after sign-in stays on the selected course', async ({page, student, course}) => {
+  await login(page, student.phone);
+  await page.goto('/courses/' + course.slug);
+  await expect(page.getByRole('heading', {name: course.title, exact: true}).first()).toBeVisible();
+  await expect(page).toHaveURL(new RegExp('/courses/' + course.slug + '$'));
+});
+
+test('B04-ADM-002 OWNER recovers a detail read and cancels an isolated order', async ({page, student, course, db}) => {
+  const order = await db.order.create({data:{courseId:course.id,userId:student.id,status:'PENDING',listPriceToman:100,amountToman:100}});
+  await login(page, student.phone);
+  const path = '/admin/orders/' + order.id;
+  expect((await page.request.patch('/api' + path, {data:{status:'CANCELED'},headers:{Origin:'http://localhost:3012'}})).status()).toBe(404);
+  expect((await db.order.findUniqueOrThrow({where:{id:order.id}})).status).toBe('PENDING');
+  await db.user.update({where:{id:student.id},data:{role:'OWNER'}});
+  await page.goto('/admin/orders?q=' + student.username);
+  await page.locator('a[href="' + path + '"]').click();
+  await expect(page.getByRole('heading',{name:'جزئیات سفارش'})).toBeVisible();
+  await page.request.get('http://127.0.0.1:4012/__e2e__/fault',{params:{path}});
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('دریافت جزئیات سفارش ممکن نشد.');
+  await expect(page.getByLabel('تغییر وضعیت سفارش')).toHaveCount(0);
+  await page.request.get('http://127.0.0.1:4012/__e2e__/fault');
+  await page.getByRole('link',{name:'تلاش دوباره'}).click();
+  await page.getByLabel('تغییر وضعیت سفارش').selectOption('CANCELED');
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button',{name:'اعمال وضعیت'}).click();
+  await expect.poll(() => db.activityLog.count({where:{actorId:student.id,entityId:order.id,action:'order.status_update'}})).toBe(1);
+  expect((await db.order.findUniqueOrThrow({where:{id:order.id}})).status).toBe('CANCELED');
+  await page.reload();
+  await expect(page.getByText('لغوشده',{exact:true})).toBeVisible();
+});
+
+test('P0 authentication journeys persist a single account and a revocable browser session', async ({page, db, student}) => {
+  const stamp = Date.now().toString();
+  const newPhone = '098' + stamp.slice(-8);
+  const username = 'p0_' + stamp;
+  try {
+    for (const mode of ['login', 'register'] as const) {
+      const phone = mode === 'register' ? newPhone : student.phone;
+      await page.goto('/' + mode);
+      if (mode === 'register') {
+        await page.getByLabel('نام کاربری', {exact:true}).fill(username);
+        await page.getByLabel('اسم', {exact:true}).fill('دانشجوی آزمایشی');
+      }
+      await page.getByLabel('شماره موبایل', {exact:true}).fill(phone);
+      await page.getByRole('button', {name:'دریافت کد تأیید', exact:true}).click();
+      await page.getByLabel('کد تأیید', {exact:true}).fill('123456');
+      const verify = page.waitForResponse(r => r.url().endsWith('/api/auth/otp/verify'));
+      await page.getByRole('button', {name:'تأیید و ورود', exact:true}).click();
+      expect((await verify).status()).toBe(200);
+      await expect(page).toHaveURL(/\/dashboard$/);
+      const account = await db.user.findUniqueOrThrow({where:{phone}});
+      expect(await db.user.count({where:{phone}})).toBe(1);
+      expect(await db.session.count({where:{userId:account.id, revokedAt:null, expiresAt:{gt:new Date()}}})).toBe(1);
+      const cookie = (await page.context().cookies()).find(c => c.name === 'zharfa_session');
+      expect(Boolean(cookie?.httpOnly && cookie.sameSite === 'Lax' && cookie.path === '/')).toBe(true);
+      if (process.env.E2E_PRODUCTION_WEB === '1') expect(cookie?.secure).toBe(true);
+      await page.reload();
+      await expect(page).toHaveURL(/\/dashboard$/);
+      const me = await page.request.get('/api/auth/me');
+      expect(me.status()).toBe(200);
+      expect((await me.json()).user.id === account.id).toBe(true);
+      await page.getByRole('button',{name:'خروج از حساب',exact:true}).click();
+      await page.getByRole('button',{name:'خروج',exact:true}).click();
+      await expect(page).toHaveURL(/\/login/);
+      expect((await page.request.get('/api/auth/me')).status()).toBe(401);
+      expect(await db.session.count({where:{userId:account.id, revokedAt:null}})).toBe(0);
+    }
+  } finally {
+    await db.user.deleteMany({where:{username}});
+    await db.otpChallenge.deleteMany({where:{destinationNormalized:newPhone}});
+  }
 });

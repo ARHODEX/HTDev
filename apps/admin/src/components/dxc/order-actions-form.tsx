@@ -69,7 +69,7 @@ export function OrderActionsForm({
     isOwner,
   );
   const canRetryLicense = retryAvailable && can("spotplayer.retry");
-  const [nextStatus, setNextStatus] = useState(allowedNextStatuses[0] ?? "");
+  const [nextStatus, setNextStatus] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -77,7 +77,7 @@ export function OrderActionsForm({
 
   useEffect(() => {
     const next = allowedOrderTransitions(possibleStatuses, permissions, isOwner);
-    setNextStatus((prev) => (next.includes(prev) ? prev : (next[0] ?? "")));
+    setNextStatus((prev) => (next.includes(prev) ? prev : ""));
   }, [possibleStatuses, permissions, isOwner]);
 
   const confirm = useMemo(

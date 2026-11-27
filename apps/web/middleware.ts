@@ -6,6 +6,7 @@ import {
   isAdminRbacV1Enabled,
 } from "./lib/admin-rbac";
 import { OWNER_MARKER_COOKIE } from "./lib/owner-marker";
+import { safeNextPath } from "./lib/safe-path";
 import { applySecurityHeaders } from "./lib/security-headers";
 
 const SESSION_COOKIE_NAME = "zharfa_session";
@@ -190,7 +191,12 @@ export async function middleware(request: NextRequest) {
     (pathname === "/login" || pathname === "/register") &&
     (await fetchMeRole(token)) !== null
   ) {
-    const redirect = NextResponse.redirect(new URL("/dashboard", request.url));
+    const destination = new URL(safeNextPath(request.nextUrl.searchParams.get("next")), request.url);
+    if (["/login", "/register"].includes(destination.pathname.replace(/\/$/, ""))) {
+      destination.pathname = "/dashboard";
+      destination.search = "";
+    }
+    const redirect = NextResponse.redirect(destination);
     applySecurityHeaders(redirect.headers, { pathname, isDev, enableHsts });
     return redirect;
   }

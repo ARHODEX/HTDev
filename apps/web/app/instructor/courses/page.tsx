@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Badge, Notice } from "@zharfa/ui";
 import { fetchInstructorCourses } from "../../../lib/instructor";
 
+import { publicationStatusLabel } from "../../../lib/status-labels";
+
 export default async function InstructorCoursesPage() {
   const data = await fetchInstructorCourses();
 
@@ -19,10 +21,10 @@ export default async function InstructorCoursesPage() {
 
       {!data ? (
         <Notice tone="error" title="خطا">
-          دریافت دوره‌ها ممکن نشد.
+          دریافت دوره‌ها ممکن نشد. <Link href="/instructor/courses">تلاش دوباره</Link>
         </Notice>
       ) : data.items.length === 0 ? (
-        <Notice tone="information" title="خالی">
+        <Notice tone="information" title="فهرست دوره‌ها خالی است">
           هنوز دوره‌ای به شما اختصاص داده نشده است.
         </Notice>
       ) : (
@@ -41,23 +43,23 @@ export default async function InstructorCoursesPage() {
               {data.items.map((row) => (
                 <tr key={row.id}>
                   <td>
-                    <Link href={`/courses/${row.course.slug}`}>
+                    <div>
                       <div className="admin-table__primary">
-                        {row.course.title}
+                        {row.course.publicationStatus === "PUBLISHED" ? <Link href={`/courses/${row.course.slug}`}>{row.course.title}</Link> : row.course.title}
                       </div>
                       <div className="admin-table__muted">
-                        {row.isPrimary ? "مدرس اصلی" : "همکار"}
+                        {row.isPrimary ? "مدرس اصلی" : "همکار"} · <Link href={`/instructor/courses/${row.course.id}`}>جلسه‌های دوره</Link>
                       </div>
-                    </Link>
+                    </div>
                   </td>
                   <td>
                     <Badge status="information">
-                      {row.course.publicationStatus}
+                      {publicationStatusLabel(row.course.publicationStatus)}
                     </Badge>
                   </td>
-                  <td>{row.course._count.enrollments}</td>
-                  <td>{row.course._count.orders}</td>
-                  <td>{row.course._count.tickets}</td>
+                  <td>{row.course._count.enrollments.toLocaleString("fa-IR")}</td>
+                  <td>{row.course._count.orders.toLocaleString("fa-IR")}</td>
+                  <td>{row.course._count.tickets.toLocaleString("fa-IR")}</td>
                 </tr>
               ))}
             </tbody>

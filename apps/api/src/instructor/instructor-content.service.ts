@@ -128,8 +128,17 @@ export class InstructorContentService {
       );
     }
 
+    if (input.title !== undefined && input.title.trim().length < 2) {
+      throw new BadRequestException("عنوان جلسه الزامی است.");
+    }
+    if (input.moduleId != null) {
+      const chapter = await this.prisma.curriculumModule.findFirst({
+        where: { id: input.moduleId, courseId: lesson.courseId }, select: { id: true },
+      });
+      if (!chapter) throw new BadRequestException("فصل متعلق به این دوره نیست.");
+    }
     return this.prisma.lesson.update({
-      where: { id: lessonId },
+      where: { id: lessonId, reviewStatus: { in: INSTRUCTOR_EDITABLE }, submittedByProfileId: instructorProfileId },
       data: {
         title: input.title?.trim() || undefined,
         summary:
@@ -182,7 +191,7 @@ export class InstructorContentService {
     }
 
     return this.prisma.lesson.update({
-      where: { id: lessonId },
+      where: { id: lessonId, reviewStatus: { in: INSTRUCTOR_EDITABLE }, submittedByProfileId: instructorProfileId },
       data: {
         reviewStatus: LessonReviewStatus.SUBMITTED,
         submittedAt: new Date(),

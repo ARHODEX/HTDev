@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { otpUpstream } from "../../../../../lib/otp-proxy";
+import { otpContractFailure, otpUpstream } from "../../../../../lib/otp-proxy";
 import { assertSameOrigin } from "../../../../../lib/csrf";
 import {
   OWNER_MARKER_COOKIE,
@@ -16,25 +16,37 @@ export async function POST(request: Request) {
 
   const result = await otpUpstream(request, "verify");
   if (result.error) return result.error;
-  const { upstream, data } = result;
+  const { upstream, data, requestId } = result;
   if (!upstream.ok) {
-    return NextResponse.json(data, { status: upstream.status, headers: { "Cache-Control": "no-store" } });
+    const id = typeof data?.requestId === "string" ? data.requestId : requestId;
+    const error = data && typeof data === "object" && !Array.isArray(data)
+      ? { code: data.code, message: data.message, statusCode: upstream.status, retryable: data.retryable, requestId: id }
+      : { code: "OTP_VERIFY_FAILED", message: "تأیید درخواست ممکن نشد.", requestId: id };
+    return NextResponse.json(error, {
+      status: upstream.status, headers: { "Cache-Control": "no-store", "X-Request-ID": id },
+    });
   }
 
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return otpContractFailure(requestId, "OTP_VERIFY_RESPONSE_INVALID");
+  }
   const sessionToken =
     upstream.headers.get("x-session-token") ||
     (typeof data.sessionToken === "string" ? data.sessionToken : null);
   if (!sessionToken) {
-    return NextResponse.json(
-      { message: "نشست برقرار نشد." },
-      { status: 502 },
-    );
+    return otpContractFailure(requestId, "OTP_SESSION_MISSING");
+  }
+  const expires = typeof data.expiresAt === "string" ? new Date(data.expiresAt) : null;
+  if (!data.user || typeof data.user.id !== "string" || !data.user.id ||
+      !["STUDENT", "INSTRUCTOR", "OWNER"].includes(data.user.role) ||
+      !expires || !(expires.getTime() > Date.now())) {
+    return otpContractFailure(requestId, "OTP_VERIFY_RESPONSE_INVALID");
   }
 
-  const response = NextResponse.json({ user: data.user });
-  const cookieOptions = sessionCookieOptions(
-    data.expiresAt ? new Date(data.expiresAt as string) : undefined,
-  );
+  const response = NextResponse.json({ user: data.user }, {
+    headers: { "Cache-Control": "no-store", "X-Request-ID": requestId },
+  });
+  const cookieOptions = sessionCookieOptions(expires);
   response.cookies.set(SESSION_COOKIE_NAME, sessionToken, cookieOptions);
 
   const role = (data.user as { role?: string } | undefined)?.role;

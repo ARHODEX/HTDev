@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
 import { AuthShell } from "./auth-shell";
@@ -20,7 +20,6 @@ type FieldKey = "displayName" | "username" | "phone" | "code";
 const USERNAME_RE = /^[a-zA-Z][a-zA-Z0-9_-]{2,31}$/;
 
 export function PhoneOtpAuth({ mode }: Props) {
-  const router = useRouter();
   const search = useSearchParams();
   const next = safeNextPath(search.get("next"), "/dashboard");
   const [step, setStep] = useState<Step>("phone");
@@ -44,6 +43,7 @@ export function PhoneOtpAuth({ mode }: Props) {
   const storageKey = `dxcode:otp:${mode}`;
   const resendSeconds = timing ? otpSeconds(timing.resendAvailableAt, timing.serverTime, elapsed) : 0;
   const expired = timing ? otpSeconds(timing.expiresAt, timing.serverTime, elapsed) === 0 : false;
+  const challengeRevision = useRef(0);
   const focusedChallenge = useRef("");
   useEffect(() => {
     if (step === "code" && challengeId && !loading && !checking && valid && !expired && focusedChallenge.current !== challengeId) {
@@ -71,6 +71,7 @@ export function PhoneOtpAuth({ mode }: Props) {
     async function restore() {
       if (restoring || busy.current) return;
       restoring = true;
+      const revision = challengeRevision.current;
       try {
         const raw = sessionStorage.getItem(storageKey);
         if (!raw) return;
@@ -85,9 +86,9 @@ export function PhoneOtpAuth({ mode }: Props) {
         const result = await authFetch<OtpTiming & { valid: boolean }>("/api/auth/otp/status", {
           method: "POST", body: JSON.stringify({ phone: saved.phone, challengeId: saved.challengeId }),
         });
-        if (!cancelled) { applyTiming(result, started); setValid(result.valid); }
+        if (!cancelled && revision === challengeRevision.current) { applyTiming(result, started); setValid(result.valid); }
       } catch (failure) {
-        if (!cancelled) {
+        if (!cancelled && revision === challengeRevision.current) {
           setValid(false);
           setRequestId(failure instanceof ApiError ? failure.details.requestId ?? null : null);
           setError(failure instanceof ApiError ? failure.message : AUTH_COPY.statusUnavailable);
@@ -111,10 +112,12 @@ export function PhoneOtpAuth({ mode }: Props) {
   }
 
   function saveChallenge(id: string, normalizedPhone: string) {
+    challengeRevision.current++;
     try { sessionStorage.setItem(storageKey, JSON.stringify({ challengeId: id, phone: normalizedPhone, username, displayName })); } catch { /* Storage may be disabled; backend limits still apply. */ }
   }
 
   function clearChallenge() {
+    challengeRevision.current++;
     try { sessionStorage.removeItem(storageKey); } catch { /* Storage may be disabled. */ }
   }
 
@@ -213,11 +216,10 @@ export function PhoneOtpAuth({ mode }: Props) {
       });
       clearChallenge();
       announceChange();
-      router.replace(next);
-      router.refresh();
+      window.location.replace(next);
     } catch (verifyError) {
       setRequestId(verifyError instanceof ApiError ? verifyError.details.requestId ?? null : null);
-      if (verifyError instanceof ApiError && ["OTP_EXPIRED", "OTP_ATTEMPTS_EXHAUSTED", "OTP_SESSION_INVALID", "OTP_SESSION_FAILED"].includes(verifyError.details.code ?? "")) setValid(false);
+      if (verifyError instanceof ApiError && ["OTP_EXPIRED", "OTP_ATTEMPTS_EXHAUSTED", "OTP_SESSION_INVALID", "OTP_SESSION_FAILED", "OTP_VERIFY_RESPONSE_INVALID", "OTP_SESSION_MISSING", "OTP_ACCOUNT_UNAVAILABLE", "OTP_PROFILE_CONFLICT", "OTP_PROFILE_REQUIRED"].includes(verifyError.details.code ?? "")) setValid(false);
       setError(
         verifyError instanceof ApiError
           ? verifyError.message

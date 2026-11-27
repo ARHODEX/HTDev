@@ -1,6 +1,34 @@
 # Testing
 
-## Current Batch 03 — 2026-11-27
+## P0 authentication incident — affected deployment awaiting evidence
+
+The reported SMS-delivered login and registration failures remain open. Affected Web/API release IDs, verify status/code/request ID and cookie acceptance are unavailable. Local tests exercise the real BFF, Nest identity and PostgreSQL session persistence with controlled messaging. Verification consumes the challenge before resolving the account and creating the session; subsequent failures require a new challenge.
+
+Four upstream response-contract cases failed before the BFF correction. Missing session token, null/empty success payload and an unusable authenticated-user/expiry response now return 502 plus a correlation ID and no cookie. Controlled account-store and session-store failures after consumption yield distinct 503 codes. Incorrect, expired and consumed codes retain their rejection behavior. The isolated database reported all 38 tracked migrations current.
+
+The focused local Chromium auth suite passed 12 checks. The P0 HTTPS journey separately checks login and new registration, one account per number, a live database session, cookie flags, refreshed authenticated identity and server-side logout revocation. It can be repeated after building Web and API with E2E_PRODUCTION_WEB=1, the isolated service URLs and Playwright's Chromium project filtered to “P0 authentication journeys”. Real SMS delivery, deployed TLS/Nginx and production database and Redis configuration require separate evidence.
+
+## Current Batch 04 verification
+
+Final local gates passed: 559 regressions (354 API, 20 worker, 185 web), 62 desktop/mobile Chromium checks and two targeted WebKit checks (encrypted playback and immediate navigation). Workspace typecheck, lint and production builds passed. PostgreSQL and Redis used isolated local test settings.
+
+SEC-004 compares the production pnpm advisory report before and after the targeted dependency updates. The new browser checks B04-ADM-001 and B04-INS-001 exercise filtered OWNER order pagination and instructor draft/public links against isolated PostgreSQL. B04-A11Y-001 checks the login layout at 320, 375, 390, 768, 1024 and 1440 CSS pixels and runs axe WCAG A/AA rules on the rendered desktop-width login page. Coverage is limited to those routes and states.
+
+To exercise the protected playback test under WebKit, install Playwright WebKit and set E2E_WEBKIT=1 with the same isolated database and Redis settings used for Chromium. Run playwright test --project=webkit --grep 'real encrypted'. For real-device follow-up, enroll a test account in a free course with an approved video, open the lesson in iOS Safari, play, pause, rotate, enter and exit fullscreen, and close the dialog. With VoiceOver enabled, repeat by navigating named controls and verify focus returns to the lesson trigger. Device/assistive-technology acceptance remains NOT VERIFIED.
+
+| Scenario | Result | Executed evidence and remaining limit |
+|---|---|---|
+| SEC-004 | PASS | Frozen install and production dependency audit verified six advisories removed. One high Prisma tooling advisory remains. |
+| B04-ADM-001 | PASS | Chromium desktop and mobile emulation, isolated PostgreSQL and Redis. A search and FAILED status filter retained 31 fixture orders across forward and backward navigation. Order detail mutations are outside this check. |
+| B04-INS-001 | PASS | Same environment. An assigned draft displayed its Persian status without a public link. After publication, reloading exposed its public link. The instructor then created and renamed a private draft and verified its persisted title after reload. |
+| B04-A11Y-001 | PASS | Chromium desktop and mobile emulation captured login at six widths, checked horizontal overflow and ran axe on the final width. Screen-reader operation and other screens require separate checks. |
+| B04-INS-002 | PASS | Two PostgreSQL instructor assignments. A different instructor cannot edit the draft. Its author cannot move it to a foreign chapter or submit without private media. An allowed chapter/title edit persists. |
+| B04-AUTH-002 | PASS | Immediate navigation from sign-in to dashboard to course succeeded in WebKit and Chromium. WebKit additionally played real encrypted media via the sign-in return URL. Physical devices remain NOT VERIFIED. |
+| B04-FIN-001 | PASS | PostgreSQL rejected concurrent manual PAID and CANCELED transitions on an order with an unresolved gateway attempt. The stored order remained AWAITING_GATEWAY. |
+| B04-READ-001 | PASS | Web reader tests distinguish missing session, 401, 403, 404, 503, timeout, malformed JSON and incomplete payloads. The existing admin perimeter intentionally conceals routes from non-OWNERs. These transport tests do not establish that every failure reaches the reader through a live proxy. |
+| B04-ADM-002 | PASS | Desktop/mobile Chromium. Student mutation was concealed and left the order unchanged. OWNER opened a filtered list result, recovered from an injected 503, confirmed cancellation, and verified the refreshed status, database row and actor audit record. |
+
+## Historical Batch 03 — 2026-11-27
 
 Final regression gate: **PASS — 548 tests** (352 API / 81 files, 20 Worker / 6 files, 176 Web / 26 files). Workspace typecheck **PASS** (8 tasks), genuine lint **PASS** (5 tasks), production builds **PASS** (5 tasks). Existing Web image/unused-disable and CSS compatibility warnings remain; API/Worker lint use zero-warning gates. Tests used isolated PostgreSQL `dxcode_auth_test_20261127` and temporary Redis port 6391. No production data touched.
 

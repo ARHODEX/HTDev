@@ -194,8 +194,7 @@ export class CommerceService {
         if (!currentPrice.ok) throw new ConflictException({ code: "COUPON_UNAVAILABLE", message: currentPrice.reason });
         if (!currentPrice.amountToman.equals(amount)) throw new ConflictException({ code: "PRICE_CHANGED", message: "مبلغ سفارش تغییر کرده است. صفحه را تازه کنید و مبلغ جدید را بررسی کنید." });
       }
-      return db.order.create({
-      data: {
+      return reserveCheckoutOrder(db, {
         userId,
         courseId: course.id,
         couponId,
@@ -206,15 +205,8 @@ export class CommerceService {
         currency: "IRT",
         status: OrderStatus.PENDING,
         paymentProvider: gateway.provider,
-      }),
-      {
-        isolationLevel:
-          Prisma.TransactionIsolationLevel.ReadCommitted,
-        maxWait: 5000,
-        timeout: 10000,
-      },
       });
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 5000, timeout: 10000 });
 
     const callbackUrl = this.callbackUrl(gateway.provider, order.id);
     const adapter = this.gateways.getAdapter(gateway.provider);

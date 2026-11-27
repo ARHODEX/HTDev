@@ -73,6 +73,23 @@ describe("identity HTTP lifecycle (controlled messaging, real database/session)"
     expect(response.status).toBe(401);
     expect(response.body.code).toBe("OTP_SESSION_INVALID");
   });
+  it("distinguishes a failed account read after OTP consumption from a failed session write", async () => {
+    await prisma.otpChallenge.updateMany({ where: { destinationNormalized: phone }, data: { createdAt: new Date(Date.now() - 120_000) } });
+    const http = app.getHttpServer();
+    const issued = await request(http).post("/identity/otp/request").send({phone});
+    expect(issued.status).toBe(200);
+    const accountStore = app.get(IdentityService) as unknown as { resolveVerifiedAccount: () => Promise<unknown> };
+    const read = vi.spyOn(accountStore, "resolveVerifiedAccount").mockRejectedValueOnce(new Error("controlled account lookup failure"));
+    try {
+      const failed = await request(http).post("/identity/otp/verify").send({
+        phone, challengeId: issued.body.challengeId, code: deliveredCode,
+      });
+      expect(failed.status).toBe(503);
+      expect(failed.body).toMatchObject({code: "OTP_ACCOUNT_UNAVAILABLE", requestId: expect.any(String)});
+      expect(failed.headers["set-cookie"]).toBeUndefined();
+      expect((await prisma.otpChallenge.findUniqueOrThrow({where: {id: issued.body.challengeId}})).consumedAt).not.toBeNull();
+    } finally { read.mockRestore(); }
+  });
   it("keeps OTP consumed when session creation fails and provides safe new-code recovery", async () => {
     await prisma.otpChallenge.updateMany({ where: { destinationNormalized: phone }, data: { createdAt: new Date(Date.now() - 120_000) } });
     const issued = await request(app.getHttpServer()).post("/identity/otp/request").send({ phone });

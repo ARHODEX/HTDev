@@ -14,27 +14,27 @@ export function OrderActionsForm({
   status,
   allowedNextStatuses: possibleStatuses,
   canRetryLicense: retryAvailable,
+  paymentUnderReview,
 }: {
   orderId: string;
   status: string;
   allowedNextStatuses: string[];
+  paymentUnderReview: boolean;
   canRetryLicense: boolean;
 }) {
   const router = useRouter();
   const { can, permissions, isOwner } = useAdminAccess();
   const allowedNextStatuses = allowedOrderTransitions(possibleStatuses, permissions, isOwner);
   const canRetryLicense = retryAvailable && can("spotplayer.retry");
-  const [nextStatus, setNextStatus] = useState(allowedNextStatuses[0] ?? "");
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => setInteractive(true), []);
+  const [nextStatus, setNextStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<"status" | "license" | null>(null);
 
-  useEffect(() => {
-    setNextStatus(allowedNextStatuses[0] ?? "");
-  }, [possibleStatuses, permissions, isOwner]);
-
   async function updateStatus() {
-    if (!allowedNextStatuses.includes(nextStatus)) return;
+    if (busy || !allowedNextStatuses.includes(nextStatus)) return;
     if (nextStatus === "REFUNDED") {
       const ok = window.confirm(
         "بازپرداخت اداری: وضعیت سفارش REFUNDED می‌شود، دسترسی داخلی طبق Wave A لغو می‌شود، و دفترکل جبران می‌شود. این عمل اثبات برگشت پول از درگاه نیست. ادامه می‌دهید؟",
@@ -45,7 +45,7 @@ export function OrderActionsForm({
         "تأیید دستی پرداخت فقط وقتی مجاز است که شواهد درگاه دارید. ادامه؟",
       );
       if (!ok) return;
-    }
+    } else if (!window.confirm(`وضعیت سفارش به «${orderStatusLabel(nextStatus)}» تغییر کند؟`)) return;
     setBusy("status");
     setError(null);
     setNote(null);
@@ -56,7 +56,7 @@ export function OrderActionsForm({
       });
       setNote(
         nextStatus === "PAID"
-          ? "پرداخت تأیید شد و صف صدور لایسنس آغاز شد."
+          ? "وضعیت سفارش به پرداخت‌شده تغییر کرد. وضعیت صدور لایسنس را بررسی کنید."
           : nextStatus === "REFUNDED"
             ? "بازپرداخت اداری ثبت شد. تأیید مالی درگاه هنوز موجود نیست؛ تطبیق اسپات‌پلیر را جداگانه بررسی کنید."
             : `وضعیت به «${orderStatusLabel(nextStatus)}» به‌روز شد.`,
@@ -108,8 +108,9 @@ export function OrderActionsForm({
               className="z-field__control"
               value={nextStatus}
               onChange={(e) => setNextStatus(e.target.value)}
-              disabled={busy !== null}
+              disabled={!interactive || busy !== null}
             >
+              <option value="">وضعیت جدید را انتخاب کنید</option>
               {allowedNextStatuses.map((s) => (
                 <option key={s} value={s}>
                   {orderStatusLabel(s)}
@@ -127,6 +128,8 @@ export function OrderActionsForm({
             {nextStatus === "PAID" ? "تأیید پرداخت" : "اعمال وضعیت"}
           </Button>
         </div>
+      ) : paymentUnderReview ? (
+        <p className="admin-page__hint">تا تعیین نتیجهٔ تراکنش، تغییر دستی وضعیت سفارش ممکن نیست.</p>
       ) : (
         <p className="admin-page__hint">
           برای وضعیت فعلی ({orderStatusLabel(status)}) انتقال مجازی در دسترس نیست.
@@ -143,7 +146,7 @@ export function OrderActionsForm({
             type="button"
             variant="secondary"
             loading={busy === "license"}
-            disabled={busy !== null}
+            disabled={!interactive || busy !== null}
             onClick={() => void retryLicense()}
           >
             تأیید / صدور مجدد لایسنس

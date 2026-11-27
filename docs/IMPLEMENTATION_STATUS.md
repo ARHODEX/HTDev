@@ -2,7 +2,28 @@
 
 Living ledger for the Zharfa / EDU personal education platform. Update in place; do not regenerate from scratch.
 
-## Current: educational maturity Batch 03 — 2026-11-27
+## Current Batch 04 — implementation in progress
+
+Production-tree audit fell from seven findings to one. The lockfile retains Next 15.5.29 and Prisma 6.19.3. Nest platform-express 11.2.12 supplies Multer 2.5.0 upstream. Two narrow parent-specific resolutions replace PostCSS and Effect within their existing majors.
+
+| Parent path | Before → after | Advisories and minimum patches | DXCode exposure |
+|---|---|---|---|
+| Web → Next → PostCSS | 8.4.31 → 8.5.23 | GHSA-qx2v-qp2m-jg93 (8.5.10), GHSA-6g55-p6wh-862q (8.5.12), GHSA-r28c-9q8g-f849 (8.5.18), GHSA-fxqj-rqcc-2cmp (8.5.23) | Build-time CSS processing. Next's latest 15.x release still pins the affected version. |
+| API → Nest platform-express → Multer | 2.4.0 → 2.5.0 | GHSA-q7qp-rjg7-q26m (2.5.0) | Multipart upload request processing, including ticket and media uploads. |
+| Database → Prisma client → Prisma CLI → Prisma config → Effect | 3.21.0 → 3.22.1 | GHSA-7589-6fvf-x4pw (3.22.1) | Config tooling during generation and migrations. No user-authored schema template input identified. |
+| Same Prisma CLI/config path → deepmerge-ts | 7.1.5 remains | GHSA-ggr8-5vv4-36mx (8.0.0) | **High, unresolved.** Recursive object merging can exhaust the stack. Configuration originates from the repository and deployment tooling. No public request path to Prisma configuration merging was identified. Restrict build and migration inputs to reviewed configuration. Reassess a supported Prisma upgrade and migration compatibility before release. |
+
+The API and Worker runtime Dockerfiles copy the builder pnpm store, which contains Prisma configuration tooling and deepmerge-ts 7.1.5. The Compose migration profile explicitly runs that tooling from the API builder. The Web runner copies standalone output. Tracked mounts target data volumes rather than Prisma configuration. Docker was unavailable locally, so built and deployed image contents and live mount overrides require operator inspection. Keep GHSA-ggr8-5vv4-36mx under release risk review.
+
+The tracked Compose publishes loopback ports 3000 and 4000 and tracked Nginx upstreams match. Operators must confirm effective host bindings, selected virtual hosts and CDN origin trust on the live host. Deployment and provider behavior remain unverified.
+
+The instructor portal now connects the assigned-course list to private lesson draft creation and title editing. Redirect after OTP verification has one navigation owner, and authenticated middleware uses the validated return path. The OWNER order form requires an explicit transition and confirmation. Upstream order read failures offer a safe GET retry. The API uses its existing provisioning rules to decide license retry availability and rejects manual transitions for unresolved transactions under the checkout lock. Unauthorized non-OWNERs retain the platform's concealed admin response.
+
+Next slice: connect private media upload and submit-for-review to the instructor draft editor. Verify the rejected → revised → resubmitted and claimed → approved paths with two assigned identities and an OWNER. Then continue student account/session and support attachment workflows. External provider revocation, real iOS, historical media cutovers, remote CI and live topology retain their previous evidence boundaries.
+
+Earlier Batch 04 evidence: 548 regressions and 58 Chromium checks passed before this continuation. The initial WebKit playback check passed through the course return URL; an immediate second navigation after dashboard sign-in failed. Current results are in TESTING.md.
+
+## Historical Batch 03 — 2026-11-27
 
 Implemented on `codex/education-auth-maturity`, preserving earlier uncommitted work. No push, merge, deployment, production data change, or schema migration. Final executed gates and the 50-row acceptance matrix are in [TESTING.md](./TESTING.md). Older limitations below describe their dated batches, not current behavior.
 

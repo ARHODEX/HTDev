@@ -1,0 +1,3578 @@
+{
+ "scope": "Execution inventory. A surface level describes the whole entry. Verified or blocked operations have independent evidence and scope. A PASS is limited to the named operation and environment. Modules and production integrations require separate evidence.",
+ "surfaces": [
+  {
+   "route": "/cart",
+   "source": "apps/web/app/(site)/cart/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "redirect"
+   ],
+   "imports": [
+    "next/navigation"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/courses/[slug]",
+   "source": "apps/web/app/(site)/courses/[slug]/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchCheckoutOptions",
+    "fetchCourse",
+    "fetchCourseTracks",
+    "fetchCourses",
+    "fetchCurrentUser",
+    "fetchRelatedArticles",
+    "notFound"
+   ],
+   "imports": [
+    "next",
+    "next/link",
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../../components/course-description",
+    "../../../../components/article-card",
+    "../../../../components/course-sticky-bar",
+    "../../../../components/course-syllabus",
+    "../../../../components/course-free-enrollment",
+    "../../../../components/course-waitlist-form",
+    "../../../../components/course-purchase-note-body",
+    "../../../../components/disinab",
+    "../../../../components/course-track-timeline",
+    "../../../../components/disinab-course-carousel",
+    "../../../../lib/catalog",
+    "../../../../lib/site-url",
+    "../../../../lib/commerce",
+    "../../../../lib/enrollment",
+    "../../../../lib/seo",
+    "../../../../lib/session",
+    "../../../../lib/structured-data",
+    "../../../../lib/track-display"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/courses/[slug]/purchase",
+   "source": "apps/web/app/(site)/courses/[slug]/purchase/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchCheckoutOptions",
+    "fetchCurrentUser",
+    "notFound",
+    "redirect"
+   ],
+   "imports": [
+    "next",
+    "next/link",
+    "next/navigation",
+    "../../../../../components/checkout-form",
+    "../../../../../lib/commerce",
+    "../../../../../lib/seo",
+    "../../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/courses",
+   "source": "apps/web/app/(site)/courses/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchCatalogCategories",
+    "fetchCourses",
+    "fetchCurrentUser",
+    "fetchTopics"
+   ],
+   "imports": [
+    "next",
+    "next/link",
+    "../../../lib/catalog-query",
+    "../../../components/catalog-filters",
+    "../../../components/course-card-link",
+    "../../../components/disinab",
+    "../../../lib/catalog",
+    "../../../lib/seo",
+    "../../../lib/enrollment",
+    "../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/dashboard/access",
+   "source": "apps/web/app/(site)/dashboard/access/page.tsx",
+   "kind": "page",
+   "audience": "student",
+   "data_calls": [
+    "redirect"
+   ],
+   "imports": [
+    "next/navigation"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/dashboard/account",
+   "source": "apps/web/app/(site)/dashboard/account/page.tsx",
+   "kind": "page",
+   "audience": "student",
+   "data_calls": [
+    "fetchCurrentUser"
+   ],
+   "imports": [
+    "../../../../components/account-profile-settings",
+    "../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/dashboard/notifications",
+   "source": "apps/web/app/(site)/dashboard/notifications/page.tsx",
+   "kind": "page",
+   "audience": "student",
+   "data_calls": [
+    "redirect"
+   ],
+   "imports": [
+    "next/navigation"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/dashboard/orders",
+   "source": "apps/web/app/(site)/dashboard/orders/page.tsx",
+   "kind": "page",
+   "audience": "student",
+   "data_calls": [
+    "fetchCurrentUser",
+    "fetchMyOrders",
+    "redirect"
+   ],
+   "imports": [
+    "next/navigation",
+    "next/link",
+    "@zharfa/ui",
+    "../../../../components/disinab",
+    "../../../../lib/commerce",
+    "../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/dashboard",
+   "source": "apps/web/app/(site)/dashboard/page.tsx",
+   "kind": "page",
+   "audience": "student",
+   "data_calls": [
+    "fetchCurrentUser",
+    "fetchMyRelevantTracks",
+    "fetchMySpotAccess",
+    "fetchMyTickets",
+    "fetchNotifications",
+    "redirect"
+   ],
+   "imports": [
+    "next/link",
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../components/disinab",
+    "../../../components/course-track-timeline",
+    "../../../components/id-card",
+    "../../../components/license-key",
+    "../../../lib/enrollment",
+    "../../../lib/my-tracks",
+    "../../../lib/notifications",
+    "../../../lib/session",
+    "../../../lib/track-display",
+    "../../../lib/spotplayer",
+    "../../../lib/tickets"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/dashboard/tickets/[id]",
+   "source": "apps/web/app/(site)/dashboard/tickets/[id]/page.tsx",
+   "kind": "page",
+   "audience": "student",
+   "data_calls": [
+    "fetchCurrentUser",
+    "fetchTicket",
+    "redirect"
+   ],
+   "imports": [
+    "next/link",
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../../../components/disinab",
+    "../../../../../components/ticket-thread",
+    "../../../../../lib/session",
+    "../../../../../lib/tickets"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/dashboard/tickets/new",
+   "source": "apps/web/app/(site)/dashboard/tickets/new/page.tsx",
+   "kind": "page",
+   "audience": "student",
+   "data_calls": [
+    "fetchCurrentUser",
+    "fetchMySpotAccess",
+    "redirect"
+   ],
+   "imports": [
+    "next/link",
+    "next/navigation",
+    "../../../../../components/disinab",
+    "../../../../../components/ticket-create-form",
+    "../../../../../lib/session",
+    "../../../../../lib/spotplayer"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/dashboard/tickets",
+   "source": "apps/web/app/(site)/dashboard/tickets/page.tsx",
+   "kind": "page",
+   "audience": "student",
+   "data_calls": [
+    "fetchCurrentUser",
+    "fetchMyTickets",
+    "redirect"
+   ],
+   "imports": [
+    "next/link",
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../../components/disinab",
+    "../../../../lib/tickets",
+    "../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/dashboard/tracks",
+   "source": "apps/web/app/(site)/dashboard/tracks/page.tsx",
+   "kind": "page",
+   "audience": "student",
+   "data_calls": [
+    "fetchCurrentUser",
+    "fetchMyRelevantTracks",
+    "redirect"
+   ],
+   "imports": [
+    "next/link",
+    "next/navigation",
+    "../../../../components/course-track-timeline",
+    "../../../../components/disinab",
+    "../../../../lib/enrollment",
+    "../../../../lib/my-tracks",
+    "../../../../lib/track-progress",
+    "../../../../lib/session",
+    "../../../../lib/track-display"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/design-system",
+   "source": "apps/web/app/(site)/design-system/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [],
+   "imports": [
+    "react",
+    "@zharfa/ui",
+    "../../../components/dxcode-logo",
+    "../../../components/dxcode-wordmark"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/internal-missing",
+   "source": "apps/web/app/(site)/internal-missing/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "notFound"
+   ],
+   "imports": [
+    "next/navigation"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/journal/[slug]",
+   "source": "apps/web/app/(site)/journal/[slug]/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchArticle",
+    "fetchArticles",
+    "notFound"
+   ],
+   "imports": [
+    "next",
+    "next/link",
+    "next/navigation",
+    "../../../../components/article-body",
+    "../../../../components/article-card",
+    "../../../../components/article-share-link",
+    "../../../../components/disinab-article-carousel",
+    "../../../../components/disinab",
+    "../../../../lib/article-markdown",
+    "../../../../lib/catalog",
+    "../../../../lib/instructor-display",
+    "../../../../lib/seo",
+    "../../../../lib/site-url",
+    "../../../../lib/structured-data"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/journal",
+   "source": "apps/web/app/(site)/journal/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchArticles"
+   ],
+   "imports": [
+    "next",
+    "next/link",
+    "../../../components/article-card",
+    "../../../components/disinab",
+    "../../../lib/catalog",
+    "../../../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/login",
+   "source": "apps/web/app/(site)/login/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [],
+   "imports": [
+    "react",
+    "../../../components/auth-shell",
+    "../../../components/phone-otp-auth"
+   ],
+   "status": "NOT VERIFIED",
+   "acceptance": [
+    "B04-A11Y-001",
+    "AUTH-001 through AUTH-025"
+   ],
+   "purpose": "Sign in with a phone verification code",
+   "actions": [
+    "request code",
+    "verify",
+    "resend",
+    "change phone"
+   ],
+   "states": [
+    "request",
+    "verification",
+    "expired",
+    "read failure",
+    "validation error"
+   ],
+   "verified_scenarios": {
+    "B04-A11Y-001": {
+     "result": "PASS",
+     "environment": "Playwright Chromium desktop and mobile emulation, isolated PostgreSQL/Redis",
+     "scope": "See docs/TESTING.md for scenario limits"
+    },
+    "B04-AUTH-002": {
+     "scope": "Fresh authenticated navigation followed immediately by a second course navigation",
+     "environment": "WebKit and Chromium with PostgreSQL and Redis",
+     "result": "PASS",
+     "level": "VERIFIED"
+    }
+   },
+   "capability_level": "INSPECTED"
+  },
+  {
+   "route": "/maintenance",
+   "source": "apps/web/app/(site)/maintenance/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [],
+   "imports": [
+    "next",
+    "@zharfa/ui",
+    "../../../components/brand-text",
+    "../../../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/",
+   "source": "apps/web/app/(site)/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchArticles",
+    "fetchCourses",
+    "fetchCurrentUser",
+    "fetchHomeAnnouncement",
+    "fetchPaths"
+   ],
+   "imports": [
+    "next",
+    "next/link",
+    "react",
+    "../../components/article-card",
+    "../../components/course-card-link",
+    "../../components/disinab",
+    "../../components/dxcode-logo",
+    "../../components/home-announcement",
+    "../../lib/catalog",
+    "../../lib/seo",
+    "../../lib/enrollment",
+    "../../lib/session",
+    "../../lib/structured-data"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/paths/[slug]/[step]",
+   "source": "apps/web/app/(site)/paths/[slug]/[step]/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchCourse",
+    "fetchCurrentUser",
+    "fetchPath",
+    "fetchPathStep",
+    "notFound"
+   ],
+   "imports": [
+    "next",
+    "next/link",
+    "next/navigation",
+    "react",
+    "../../../../../components/article-body",
+    "../../../../../components/course-card-link",
+    "../../../../../components/disinab",
+    "../../../../../lib/catalog",
+    "../../../../../lib/article-markdown",
+    "../../../../../lib/instructor-display",
+    "../../../../../lib/seo",
+    "../../../../../lib/enrollment",
+    "../../../../../lib/session",
+    "../../../../../lib/site-url"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/paths/[slug]",
+   "source": "apps/web/app/(site)/paths/[slug]/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchPath",
+    "notFound"
+   ],
+   "imports": [
+    "next",
+    "next/link",
+    "next/navigation",
+    "../../../../components/article-body",
+    "../../../../components/path-roadmap",
+    "../../../../components/disinab",
+    "../../../../lib/catalog",
+    "../../../../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/paths",
+   "source": "apps/web/app/(site)/paths/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchPaths",
+    "fetchPathsPageCms"
+   ],
+   "imports": [
+    "next",
+    "react",
+    "next/link",
+    "../../../components/disinab",
+    "../../../lib/catalog",
+    "../../../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/payments/failure",
+   "source": "apps/web/app/(site)/payments/failure/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchCurrentUser",
+    "fetchMyOrder",
+    "redirect"
+   ],
+   "imports": [
+    "next/link",
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../../components/disinab",
+    "../../../../lib/commerce",
+    "../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/payments/pending",
+   "source": "apps/web/app/(site)/payments/pending/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchCurrentUser",
+    "fetchMyOrder",
+    "redirect"
+   ],
+   "imports": [
+    "next/link",
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../../components/pending-redirect",
+    "../../../../components/payment-recheck",
+    "../../../../lib/commerce",
+    "../../../../lib/safe-path",
+    "../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/payments/success",
+   "source": "apps/web/app/(site)/payments/success/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchCurrentUser",
+    "fetchMyOrder",
+    "fetchMySpotAccess"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../../components/disinab",
+    "../../../../components/payment-license",
+    "../../../../lib/commerce",
+    "../../../../lib/session",
+    "../../../../lib/spotplayer",
+    "../../../../lib/track-display"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/register",
+   "source": "apps/web/app/(site)/register/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [],
+   "imports": [
+    "react",
+    "../../../components/auth-shell",
+    "../../../components/phone-otp-auth"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/topics/[slug]",
+   "source": "apps/web/app/(site)/topics/[slug]/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchTopic",
+    "notFound"
+   ],
+   "imports": [
+    "next",
+    "next/link",
+    "next/navigation",
+    "../../../../components/article-body",
+    "../../../../components/article-card",
+    "../../../../components/course-card-link",
+    "../../../../components/disinab",
+    "../../../../lib/catalog",
+    "../../../../lib/seo",
+    "../../../../lib/site-url",
+    "../../../../lib/structured-data"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/topics",
+   "source": "apps/web/app/(site)/topics/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "fetchTopics"
+   ],
+   "imports": [
+    "next",
+    "next/link",
+    "../../../components/disinab",
+    "../../../lib/catalog",
+    "../../../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/account",
+   "source": "apps/web/app/admin/account/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "requireOwner"
+   ],
+   "imports": [
+    "../../../components/account-profile-settings",
+    "../../../components/admin/require-owner"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/activity",
+   "source": "apps/web/app/admin/activity/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminActivity",
+    "fetchOperationalDiagnostics"
+   ],
+   "imports": [
+    "@zharfa/ui",
+    "next/link",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/analytics/courses",
+   "source": "apps/web/app/admin/analytics/courses/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminCoursePerformance"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../../components/admin/admin-workspace-tabs",
+    "../../../../components/admin/course-performance-export",
+    "../../../../lib/admin",
+    "../../../../lib/status-labels"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/analytics/realtime",
+   "source": "apps/web/app/admin/analytics/realtime/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminRealtime"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../../components/admin/admin-workspace-tabs",
+    "../../../../components/admin/realtime-refresh",
+    "../../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/analytics/revenue",
+   "source": "apps/web/app/admin/analytics/revenue/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminRevenueAnalytics"
+   ],
+   "imports": [
+    "next/link",
+    "react",
+    "@zharfa/ui",
+    "../../../../components/admin/charts",
+    "../../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/analytics/traffic",
+   "source": "apps/web/app/admin/analytics/traffic/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminTraffic"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../../components/admin/admin-workspace-tabs",
+    "../../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/categories/[id]",
+   "source": "apps/web/app/admin/categories/[id]/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminCategories",
+    "notFound"
+   ],
+   "imports": [
+    "next/navigation",
+    "../../../../components/admin/category-editor-form",
+    "../../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/categories/new",
+   "source": "apps/web/app/admin/categories/new/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [],
+   "imports": [
+    "../../../../components/admin/category-editor-form"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/categories",
+   "source": "apps/web/app/admin/categories/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminCategories"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/cms",
+   "source": "apps/web/app/admin/cms/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminFooterCms",
+    "fetchAdminHomeCms",
+    "fetchAdminPathsCms"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../components/admin/course-notes-editor",
+    "../../../components/admin/footer-cms-editor-form",
+    "../../../components/admin/home-cms-editor-form",
+    "../../../components/admin/paths-cms-editor-form",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/coupons/[id]",
+   "source": "apps/web/app/admin/coupons/[id]/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminCoupons",
+    "notFound"
+   ],
+   "imports": [
+    "next/navigation",
+    "../../../../components/admin/coupon-editor-form",
+    "../../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/coupons/new",
+   "source": "apps/web/app/admin/coupons/new/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [],
+   "imports": [
+    "../../../../components/admin/coupon-editor-form"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/coupons",
+   "source": "apps/web/app/admin/coupons/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminCoupons"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/courses/[id]",
+   "source": "apps/web/app/admin/courses/[id]/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminCategories",
+    "fetchAdminCourse",
+    "fetchAdminInstructorOptions"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../../components/admin/course-editor-form",
+    "../../../../components/admin/course-notes-editor",
+    "../../../../components/admin/course-workspace-tabs",
+    "../../../../components/admin/curriculum-editor",
+    "../../../../lib/admin",
+    "../../../../lib/admin-topic-options"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/courses/new",
+   "source": "apps/web/app/admin/courses/new/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminCategories",
+    "fetchAdminInstructorOptions"
+   ],
+   "imports": [
+    "../../../../components/admin/course-editor-form",
+    "../../../../lib/admin",
+    "../../../../lib/admin-topic-options"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/courses",
+   "source": "apps/web/app/admin/courses/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminCourses"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../lib/admin",
+    "../../../lib/status-labels"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/customers/[id]",
+   "source": "apps/web/app/admin/customers/[id]/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminCustomer",
+    "notFound"
+   ],
+   "imports": [
+    "next/link",
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../../components/admin/admin-workspace-tabs",
+    "../../../../components/admin/customer-editor-form",
+    "../../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/customers",
+   "source": "apps/web/app/admin/customers/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminCustomers"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../components/admin/customers-export-button",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/instructor-sessions",
+   "source": "apps/web/app/admin/instructor-sessions/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchInstructorSessionQueue"
+   ],
+   "imports": [
+    "@zharfa/ui",
+    "../../../components/admin/instructor-session-review-actions",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/instructors/[id]",
+   "source": "apps/web/app/admin/instructors/[id]/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminInstructor"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../../components/admin/instructor-withdrawal-actions",
+    "../../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/instructors",
+   "source": "apps/web/app/admin/instructors/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminInstructors"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../components/admin/instructor-create-form",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/integrations",
+   "source": "apps/web/app/admin/integrations/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [],
+   "imports": [
+    "react",
+    "@zharfa/ui",
+    "../../../lib/api-client"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/journal/[id]",
+   "source": "apps/web/app/admin/journal/[id]/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminArticle",
+    "notFound"
+   ],
+   "imports": [
+    "next/link",
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../../components/admin/admin-workspace-tabs",
+    "../../../../components/admin/article-editor-form",
+    "../../../../lib/admin",
+    "../../../../lib/admin-topic-options"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/journal/automation",
+   "source": "apps/web/app/admin/journal/automation/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchContentAutomationKeywords",
+    "fetchContentAutomationStatus"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../../lib/admin",
+    "../../../../components/admin/content-automation-run-form"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/journal/new",
+   "source": "apps/web/app/admin/journal/new/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [],
+   "imports": [
+    "../../../../components/admin/admin-workspace-tabs",
+    "../../../../components/admin/article-editor-form",
+    "../../../../lib/admin-topic-options"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/journal",
+   "source": "apps/web/app/admin/journal/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminArticles"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/orders/[id]",
+   "source": "apps/web/app/admin/orders/[id]/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminOrder",
+    "notFound"
+   ],
+   "imports": [
+    "next/link",
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../../components/admin/order-actions-form",
+    "../../../../lib/admin",
+    "../../../../lib/commerce-shared",
+    "../../../../lib/spotplayer-shared"
+   ],
+   "status": "NOT VERIFIED",
+   "purpose": "Inspect an order, apply allowed status transitions, and request license recovery.",
+   "permissions": "OWNER through the admin API",
+   "data_source": "AdminController.orders/:id → AdminService.getOrder → PostgreSQL",
+   "actions": [
+    "read order and license history",
+    "PATCH order status",
+    "POST retry-license"
+   ],
+   "states": [
+    "loaded",
+    "missing order",
+    "allowed transitions",
+    "terminal order",
+    "busy",
+    "mutation error",
+    "mutation success"
+   ],
+   "next_verification": "External gateway and provider reconciliation, and operator recovery after failed post-commit side effects.",
+   "capability_level": "TESTED",
+   "correction": "Reason-specific bounded order reads, recovery, backend retry eligibility and unresolved-payment transition guard.",
+   "verified_scenarios": {
+    "B04-FIN-001": {
+     "scope": "Open gateway transaction prevents manual financial changes, including concurrent requests.",
+     "environment": "Isolated PostgreSQL",
+     "result": "PASS",
+     "level": "VERIFIED"
+    },
+    "B04-READ-001": {
+     "scope": "Bounded read maps session, access, missing, timeout and response integrity independently.",
+     "environment": "Vitest Web fetch adapter",
+     "result": "PASS",
+     "level": "VERIFIED"
+    },
+    "B04-ADM-002": {
+     "level": "VERIFIED",
+     "result": "PASS",
+     "environment": "PostgreSQL/Redis, Chromium desktop/mobile",
+     "scope": "Authorized cancellation, audit, persisted refresh, unauthorized mutation rejection and recovery from 503"
+    }
+   }
+  },
+  {
+   "route": "/admin/orders",
+   "source": "apps/web/app/admin/orders/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminOrders"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../lib/admin",
+    "../../../lib/commerce-shared",
+    "../../../lib/spotplayer-shared"
+   ],
+   "status": "NOT VERIFIED",
+   "purpose": "Find orders by state, license state or search text and open order details.",
+   "permissions": "OwnerGuard on admin API",
+   "data_source": "AdminService.listOrders, PostgreSQL Order and SpotPlayerLicense",
+   "actions": [
+    "search",
+    "filter",
+    "previous/next page",
+    "view order"
+   ],
+   "states": [
+    "loaded",
+    "empty",
+    "no match",
+    "read failure",
+    "page out of range"
+   ],
+   "correction": "API pagination exposed with retained filters",
+   "acceptance": "B04-ADM-001",
+   "verified_scenarios": {
+    "B04-ADM-001": {
+     "result": "PASS",
+     "environment": "Playwright Chromium desktop and mobile emulation, isolated PostgreSQL/Redis",
+     "scope": "See docs/TESTING.md for scenario limits"
+    }
+   },
+   "capability_level": "INSPECTED"
+  },
+  {
+   "route": "/admin",
+   "source": "apps/web/app/admin/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminAnalytics"
+   ],
+   "imports": [
+    "next/link",
+    "react",
+    "@zharfa/ui",
+    "../../components/admin/charts",
+    "../../components/admin/live-badge",
+    "../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/paths/[pathId]",
+   "source": "apps/web/app/admin/paths/[pathId]/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminPath",
+    "notFound"
+   ],
+   "imports": [
+    "next/link",
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../../components/admin/admin-workspace-tabs",
+    "../../../../components/admin/path-editor-form",
+    "../../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/paths/[pathId]/steps/[stepId]",
+   "source": "apps/web/app/admin/paths/[pathId]/steps/[stepId]/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminCourseOptions",
+    "fetchAdminPathStep",
+    "notFound"
+   ],
+   "imports": [
+    "next/link",
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../../../../components/admin/path-step-editor-form",
+    "../../../../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/paths/[pathId]/steps/new",
+   "source": "apps/web/app/admin/paths/[pathId]/steps/new/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminCourseOptions",
+    "fetchAdminPath",
+    "notFound"
+   ],
+   "imports": [
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../../../../components/admin/path-step-editor-form",
+    "../../../../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/paths/new",
+   "source": "apps/web/app/admin/paths/new/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [],
+   "imports": [
+    "../../../../components/admin/admin-workspace-tabs",
+    "../../../../components/admin/path-editor-form"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/paths",
+   "source": "apps/web/app/admin/paths/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminPaths"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/payments",
+   "source": "apps/web/app/admin/payments/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminGateways"
+   ],
+   "imports": [
+    "@zharfa/ui",
+    "../../../components/admin/payment-gateway-form",
+    "../../../lib/commerce-shared",
+    "../../../lib/admin",
+    "../../../lib/status-labels"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/security",
+   "source": "apps/web/app/admin/security/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminSecurity"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/seo/google",
+   "source": "apps/web/app/admin/seo/google/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [],
+   "imports": [
+    "next/link",
+    "react",
+    "@zharfa/ui",
+    "../../../../lib/api-client"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/seo",
+   "source": "apps/web/app/admin/seo/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/link",
+    "next/headers",
+    "../../../lib/auth-constants"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/settings",
+   "source": "apps/web/app/admin/settings/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [],
+   "imports": [
+    "../../../components/admin/settings/system-settings-center"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/spotplayer",
+   "source": "apps/web/app/admin/spotplayer/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminLicenses",
+    "fetchSpotDiagnostics",
+    "fetchSpotMappings"
+   ],
+   "imports": [
+    "@zharfa/ui",
+    "../../../components/spotplayer-admin-form",
+    "../../../lib/spotplayer",
+    "../../../lib/status-labels"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/tickets",
+   "source": "apps/web/app/admin/tickets/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminTickets"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../lib/tickets",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/topics/[id]",
+   "source": "apps/web/app/admin/topics/[id]/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminArticles",
+    "fetchAdminCourses",
+    "fetchAdminTopic",
+    "fetchAdminTopics",
+    "notFound"
+   ],
+   "imports": [
+    "next/navigation",
+    "@zharfa/ui",
+    "../../../../components/admin/topic-editor-form",
+    "../../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/topics/new",
+   "source": "apps/web/app/admin/topics/new/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminArticles",
+    "fetchAdminCourses",
+    "fetchAdminTopics"
+   ],
+   "imports": [
+    "@zharfa/ui",
+    "../../../../components/admin/topic-editor-form",
+    "../../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/topics",
+   "source": "apps/web/app/admin/topics/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminTopics"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin/vod-ops",
+   "source": "apps/web/app/admin/vod-ops/page.tsx",
+   "kind": "page",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminVodOpsCourse",
+    "fetchAdminVodOpsEvents",
+    "fetchAdminVodOpsOverview"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../components/admin/realtime-refresh",
+    "../../../lib/admin"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/forbidden",
+   "source": "apps/web/app/forbidden/page.tsx",
+   "kind": "page",
+   "audience": "public or session-dependent",
+   "data_calls": [
+    "notFound"
+   ],
+   "imports": [
+    "next/navigation"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/instructor/courses",
+   "source": "apps/web/app/instructor/courses/page.tsx",
+   "kind": "page",
+   "audience": "instructor",
+   "data_calls": [
+    "fetchInstructorCourses"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../../lib/instructor"
+   ],
+   "status": "NOT VERIFIED",
+   "purpose": "Inspect courses assigned to the signed-in instructor.",
+   "permissions": "Authenticated active instructor",
+   "data_source": "Instructor API course assignments",
+   "actions": [
+    "view published course",
+    "retry read"
+   ],
+   "states": [
+    "assigned",
+    "empty",
+    "read failure",
+    "draft",
+    "published"
+   ],
+   "correction": "Unpublished courses no longer link to unavailable public details",
+   "acceptance": "B04-INS-001",
+   "verified_scenarios": {
+    "B04-INS-001": {
+     "result": "PASS",
+     "environment": "Playwright Chromium desktop and mobile emulation, isolated PostgreSQL/Redis",
+     "scope": "See docs/TESTING.md for scenario limits"
+    }
+   },
+   "capability_level": "INSPECTED"
+  },
+  {
+   "route": "/instructor",
+   "source": "apps/web/app/instructor/page.tsx",
+   "kind": "page",
+   "audience": "instructor",
+   "data_calls": [
+    "fetchInstructorOverview"
+   ],
+   "imports": [
+    "next/link",
+    "@zharfa/ui",
+    "../../components/disinab",
+    "../../lib/admin",
+    "../../lib/instructor"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/instructor/wallet",
+   "source": "apps/web/app/instructor/wallet/page.tsx",
+   "kind": "page",
+   "audience": "instructor",
+   "data_calls": [
+    "fetchInstructorWallet"
+   ],
+   "imports": [
+    "@zharfa/ui",
+    "../../../components/disinab",
+    "../../../lib/admin",
+    "../../../lib/instructor"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/instructor/withdrawals",
+   "source": "apps/web/app/instructor/withdrawals/page.tsx",
+   "kind": "page",
+   "audience": "instructor",
+   "data_calls": [
+    "fetchInstructorWallet"
+   ],
+   "imports": [
+    "@zharfa/ui",
+    "../../../lib/instructor"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/dashboard",
+   "source": "apps/web/app/(site)/dashboard/layout.tsx",
+   "kind": "layout",
+   "audience": "student",
+   "data_calls": [
+    "fetchCurrentUser",
+    "notFound",
+    "redirect"
+   ],
+   "imports": [
+    "next",
+    "next/headers",
+    "next/navigation",
+    "../../../components/dashboard-account-menu",
+    "../../../lib/seo",
+    "../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/design-system",
+   "source": "apps/web/app/(site)/design-system/layout.tsx",
+   "kind": "layout",
+   "audience": "public or session-dependent",
+   "data_calls": [],
+   "imports": [
+    "next",
+    "../../../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/",
+   "source": "apps/web/app/(site)/layout.tsx",
+   "kind": "layout",
+   "audience": "public or session-dependent",
+   "data_calls": [],
+   "imports": [
+    "react",
+    "../../components/analytics-beacon",
+    "../../components/site-chrome"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/login",
+   "source": "apps/web/app/(site)/login/layout.tsx",
+   "kind": "layout",
+   "audience": "public or session-dependent",
+   "data_calls": [],
+   "imports": [
+    "next",
+    "../../../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/payments",
+   "source": "apps/web/app/(site)/payments/layout.tsx",
+   "kind": "layout",
+   "audience": "public or session-dependent",
+   "data_calls": [],
+   "imports": [
+    "next",
+    "../../../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/recover",
+   "source": "apps/web/app/(site)/recover/layout.tsx",
+   "kind": "layout",
+   "audience": "public or session-dependent",
+   "data_calls": [],
+   "imports": [
+    "next",
+    "../../../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/register",
+   "source": "apps/web/app/(site)/register/layout.tsx",
+   "kind": "layout",
+   "audience": "public or session-dependent",
+   "data_calls": [],
+   "imports": [
+    "next",
+    "../../../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/admin",
+   "source": "apps/web/app/admin/layout.tsx",
+   "kind": "layout",
+   "audience": "OWNER",
+   "data_calls": [
+    "fetchAdminNavBadges",
+    "requireOwner"
+   ],
+   "imports": [
+    "next",
+    "../../components/admin/admin-shell",
+    "../../components/admin/require-owner",
+    "../../components/site-header",
+    "../../lib/admin",
+    "../../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/instructor",
+   "source": "apps/web/app/instructor/layout.tsx",
+   "kind": "layout",
+   "audience": "instructor",
+   "data_calls": [
+    "requireInstructor"
+   ],
+   "imports": [
+    "next",
+    "../../components/instructor/instructor-shell",
+    "../../components/admin/require-instructor",
+    "../../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/",
+   "source": "apps/web/app/layout.tsx",
+   "kind": "layout",
+   "audience": "public or session-dependent",
+   "data_calls": [],
+   "imports": [
+    "next",
+    "next/font/local",
+    "next/script",
+    "../lib/seo"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/articles/[id]",
+   "source": "apps/web/app/api/admin/articles/[id]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/articles",
+   "source": "apps/web/app/api/admin/articles/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/cache/purge",
+   "source": "apps/web/app/api/admin/cache/purge/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetchCurrentUser"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../../lib/csrf",
+    "../../../../../lib/session",
+    "../../../../../lib/site-cache"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/categories/[id]",
+   "source": "apps/web/app/api/admin/categories/[id]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/categories",
+   "source": "apps/web/app/api/admin/categories/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/cms/course-notes/[id]",
+   "source": "apps/web/app/api/admin/cms/course-notes/[id]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/cms/course-notes",
+   "source": "apps/web/app/api/admin/cms/course-notes/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/cms/footer",
+   "source": "apps/web/app/api/admin/cms/footer/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/cms/home",
+   "source": "apps/web/app/api/admin/cms/home/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/cms/paths",
+   "source": "apps/web/app/api/admin/cms/paths/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/content-automation/run",
+   "source": "apps/web/app/api/admin/content-automation/run/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/coupons/[id]",
+   "source": "apps/web/app/api/admin/coupons/[id]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/coupons",
+   "source": "apps/web/app/api/admin/coupons/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/courses/[id]/lessons",
+   "source": "apps/web/app/api/admin/courses/[id]/lessons/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/courses/[id]/modules",
+   "source": "apps/web/app/api/admin/courses/[id]/modules/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/courses/[id]",
+   "source": "apps/web/app/api/admin/courses/[id]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/courses",
+   "source": "apps/web/app/api/admin/courses/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/customers/[id]",
+   "source": "apps/web/app/api/admin/customers/[id]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/instructor-sessions/[id]/claim",
+   "source": "apps/web/app/api/admin/instructor-sessions/[id]/claim/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/instructor-sessions/[id]/review",
+   "source": "apps/web/app/api/admin/instructor-sessions/[id]/review/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/instructor-sessions",
+   "source": "apps/web/app/api/admin/instructor-sessions/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/instructors/[id]",
+   "source": "apps/web/app/api/admin/instructors/[id]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/instructors/assignments",
+   "source": "apps/web/app/api/admin/instructors/assignments/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/instructors/options",
+   "source": "apps/web/app/api/admin/instructors/options/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/instructors",
+   "source": "apps/web/app/api/admin/instructors/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/instructors/withdrawals/[id]/approve",
+   "source": "apps/web/app/api/admin/instructors/withdrawals/[id]/approve/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/instructors/withdrawals/[id]/mark-paid",
+   "source": "apps/web/app/api/admin/instructors/withdrawals/[id]/mark-paid/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/instructors/withdrawals/[id]/reject",
+   "source": "apps/web/app/api/admin/instructors/withdrawals/[id]/reject/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/integrations",
+   "source": "apps/web/app/api/admin/integrations/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/integrations/test",
+   "source": "apps/web/app/api/admin/integrations/test/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/lessons/[id]",
+   "source": "apps/web/app/api/admin/lessons/[id]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/modules/[id]",
+   "source": "apps/web/app/api/admin/modules/[id]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/orders/[id]/retry-license",
+   "source": "apps/web/app/api/admin/orders/[id]/retry-license/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/orders/[id]",
+   "source": "apps/web/app/api/admin/orders/[id]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/paths/[pathId]",
+   "source": "apps/web/app/api/admin/paths/[pathId]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/paths/[pathId]/steps/[stepId]",
+   "source": "apps/web/app/api/admin/paths/[pathId]/steps/[stepId]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/paths/[pathId]/steps",
+   "source": "apps/web/app/api/admin/paths/[pathId]/steps/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/paths",
+   "source": "apps/web/app/api/admin/paths/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/payments/gateways",
+   "source": "apps/web/app/api/admin/payments/gateways/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/headers",
+    "next/server",
+    "../../../../../lib/auth-constants"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/security/events",
+   "source": "apps/web/app/api/admin/security/events/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/security/summary",
+   "source": "apps/web/app/api/admin/security/summary/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/seo/ai-status",
+   "source": "apps/web/app/api/admin/seo/ai-status/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/seo/analyze",
+   "source": "apps/web/app/api/admin/seo/analyze/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/seo/content-audit",
+   "source": "apps/web/app/api/admin/seo/content-audit/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/seo/decision",
+   "source": "apps/web/app/api/admin/seo/decision/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/seo/google/status",
+   "source": "apps/web/app/api/admin/seo/google/status/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/seo/overview",
+   "source": "apps/web/app/api/admin/seo/overview/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/seo/suggest",
+   "source": "apps/web/app/api/admin/seo/suggest/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/settings/audit",
+   "source": "apps/web/app/api/admin/settings/audit/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/settings/entries",
+   "source": "apps/web/app/api/admin/settings/entries/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/settings",
+   "source": "apps/web/app/api/admin/settings/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/settings/test",
+   "source": "apps/web/app/api/admin/settings/test/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/topic-relations/[relationId]",
+   "source": "apps/web/app/api/admin/topic-relations/[relationId]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/topics/[id]/relations",
+   "source": "apps/web/app/api/admin/topics/[id]/relations/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/topics/[id]",
+   "source": "apps/web/app/api/admin/topics/[id]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/topics",
+   "source": "apps/web/app/api/admin/topics/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/uploads/image",
+   "source": "apps/web/app/api/admin/uploads/image/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "node:crypto",
+    "next/headers",
+    "next/server",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/csrf",
+    "../../../../../lib/media-storage"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/uploads/lesson-video",
+   "source": "apps/web/app/api/admin/uploads/lesson-video/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "node:crypto",
+    "next/headers",
+    "next/server",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/csrf",
+    "../../../../../lib/media-duration",
+    "../../../../../lib/media-storage"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/uploads/library",
+   "source": "apps/web/app/api/admin/uploads/library/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch",
+    "requireOwner"
+   ],
+   "imports": [
+    "next/headers",
+    "next/server",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/media-storage"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/vod-migration/inventory",
+   "source": "apps/web/app/api/admin/vod-migration/inventory/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/vod-ops/alerts",
+   "source": "apps/web/app/api/admin/vod-ops/alerts/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/vod-ops/courses/[id]",
+   "source": "apps/web/app/api/admin/vod-ops/courses/[id]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/vod-ops/events",
+   "source": "apps/web/app/api/admin/vod-ops/events/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/headers",
+    "next/server",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/csrf"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/admin/vod-ops/overview",
+   "source": "apps/web/app/api/admin/vod-ops/overview/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/admin-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/analytics/events",
+   "source": "apps/web/app/api/analytics/events/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "next/headers",
+    "../../../../lib/auth-constants"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/auth/logout",
+   "source": "apps/web/app/api/auth/logout/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "next/headers",
+    "../../../../lib/auth-constants",
+    "../../../../lib/csrf",
+    "../../../../lib/owner-marker",
+    "../../../../lib/session-cookie"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/auth/me",
+   "source": "apps/web/app/api/auth/me/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch",
+    "fetchCurrentUser"
+   ],
+   "imports": [
+    "next/headers",
+    "next/server",
+    "../../../../lib/auth-constants",
+    "../../../../lib/csrf",
+    "../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/auth/otp/request",
+   "source": "apps/web/app/api/auth/otp/request/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "next/server",
+    "../../../../../lib/otp-proxy",
+    "../../../../../lib/csrf"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/auth/otp/status",
+   "source": "apps/web/app/api/auth/otp/status/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "next/server",
+    "../../../../../lib/otp-proxy",
+    "../../../../../lib/csrf"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/auth/otp/verify",
+   "source": "apps/web/app/api/auth/otp/verify/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "next/server",
+    "../../../../../lib/otp-proxy",
+    "../../../../../lib/csrf",
+    "../../../../../lib/owner-marker",
+    "../../../../../lib/session-cookie"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/catalog/courses/[slug]/free-zip-manifest",
+   "source": "apps/web/app/api/catalog/courses/[slug]/free-zip-manifest/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/headers",
+    "next/server",
+    "../../../../../../lib/auth-constants"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/catalog/courses/[slug]/lessons/[lessonId]/playback",
+   "source": "apps/web/app/api/catalog/courses/[slug]/lessons/[lessonId]/playback/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/headers",
+    "next/server",
+    "../../../../../../../../lib/auth-constants"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/commerce/checkout/start",
+   "source": "apps/web/app/api/commerce/checkout/start/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "next/headers",
+    "node:crypto",
+    "@zharfa/config/client-ip",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/csrf"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/commerce/coupons/validate",
+   "source": "apps/web/app/api/commerce/coupons/validate/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "next/headers",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/csrf"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/commerce/orders/[id]/recheck",
+   "source": "apps/web/app/api/commerce/orders/[id]/recheck/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "next/headers",
+    "node:crypto",
+    "@zharfa/config/client-ip",
+    "../../../../../../lib/auth-constants",
+    "../../../../../../lib/csrf"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/courses/[slug]/download",
+   "source": "apps/web/app/api/courses/[slug]/download/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch",
+    "fetchCurrentUser",
+    "redirect"
+   ],
+   "imports": [
+    "node:fs",
+    "node:fs/promises",
+    "node:path",
+    "node:stream",
+    "next/headers",
+    "next/server",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/media-storage",
+    "../../../../../lib/media-path",
+    "../../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/courses/[slug]/waitlist",
+   "source": "apps/web/app/api/courses/[slug]/waitlist/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/csrf"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/health",
+   "source": "apps/web/app/api/health/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "next/server"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/instructor/me/bank-accounts",
+   "source": "apps/web/app/api/instructor/me/bank-accounts/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/instructor-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/instructor/me/courses",
+   "source": "apps/web/app/api/instructor/me/courses/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/instructor-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/instructor/me/overview",
+   "source": "apps/web/app/api/instructor/me/overview/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/instructor-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/instructor/me/video-assets/[assetId]/process",
+   "source": "apps/web/app/api/instructor/me/video-assets/[assetId]/process/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../lib/instructor-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/instructor/me/video-jobs/[jobId]/cancel",
+   "source": "apps/web/app/api/instructor/me/video-jobs/[jobId]/cancel/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../lib/instructor-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/instructor/me/video-jobs/[jobId]",
+   "source": "apps/web/app/api/instructor/me/video-jobs/[jobId]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../lib/instructor-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/instructor/me/wallet",
+   "source": "apps/web/app/api/instructor/me/wallet/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/instructor-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/instructor/me/withdrawals",
+   "source": "apps/web/app/api/instructor/me/withdrawals/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../lib/instructor-proxy"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/instructor/uploads/video-master",
+   "source": "apps/web/app/api/instructor/uploads/video-master/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/headers",
+    "next/server",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/csrf"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/internal/revalidate",
+   "source": "apps/web/app/api/internal/revalidate/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "next/server",
+    "../../../../lib/cache-tags",
+    "../../../../lib/site-cache"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/notifications/read-all",
+   "source": "apps/web/app/api/notifications/read-all/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../lib/auth-constants",
+    "../../../../lib/csrf",
+    "../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/notifications",
+   "source": "apps/web/app/api/notifications/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "../../../lib/auth-constants",
+    "../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/spotplayer/access/free",
+   "source": "apps/web/app/api/spotplayer/access/free/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/csrf",
+    "../../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/spotplayer/admin/config",
+   "source": "apps/web/app/api/spotplayer/admin/config/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/csrf",
+    "../../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/spotplayer/admin/mappings",
+   "source": "apps/web/app/api/spotplayer/admin/mappings/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/csrf",
+    "../../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/tickets/[id]/reply",
+   "source": "apps/web/app/api/tickets/[id]/reply/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/csrf",
+    "../../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/tickets/[id]/status",
+   "source": "apps/web/app/api/tickets/[id]/status/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../../lib/auth-constants",
+    "../../../../../lib/csrf",
+    "../../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/tickets/admin",
+   "source": "apps/web/app/api/tickets/admin/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../lib/auth-constants",
+    "../../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/tickets",
+   "source": "apps/web/app/api/tickets/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "next/server",
+    "../../../lib/auth-constants",
+    "../../../lib/csrf",
+    "../../../lib/session"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/delivery/review/sessions/[sessionId]/keys/[keyId]",
+   "source": "apps/web/app/api/vod/delivery/review/sessions/[sessionId]/keys/[keyId]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../../../lib/vod/bff-media-handler"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/delivery/review/sessions/[sessionId]/media/[variant]/[segment]",
+   "source": "apps/web/app/api/vod/delivery/review/sessions/[sessionId]/media/[variant]/[segment]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../../../../lib/vod/bff-media-handler",
+    "../../../../../../../../../../lib/vod/bff-errors",
+    "../../../../../../../../../../lib/vod/media-path"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/delivery/review/sessions/[sessionId]/media/[variant]/index.m3u8",
+   "source": "apps/web/app/api/vod/delivery/review/sessions/[sessionId]/media/[variant]/index.m3u8/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../../../../lib/vod/bff-media-handler",
+    "../../../../../../../../../../lib/vod/bff-errors",
+    "../../../../../../../../../../lib/vod/media-path"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/delivery/review/sessions/[sessionId]/media/master.m3u8",
+   "source": "apps/web/app/api/vod/delivery/review/sessions/[sessionId]/media/master.m3u8/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../../../lib/vod/bff-media-handler"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/delivery/sessions/[sessionId]/keys/[keyId]",
+   "source": "apps/web/app/api/vod/delivery/sessions/[sessionId]/keys/[keyId]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../../lib/vod/bff-media-handler"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/delivery/sessions/[sessionId]/media/[variant]/[segment]",
+   "source": "apps/web/app/api/vod/delivery/sessions/[sessionId]/media/[variant]/[segment]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../../../lib/vod/bff-media-handler",
+    "../../../../../../../../../lib/vod/bff-errors",
+    "../../../../../../../../../lib/vod/media-path"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/delivery/sessions/[sessionId]/media/[variant]/index.m3u8",
+   "source": "apps/web/app/api/vod/delivery/sessions/[sessionId]/media/[variant]/index.m3u8/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../../../lib/vod/bff-media-handler",
+    "../../../../../../../../../lib/vod/media-path",
+    "../../../../../../../../../lib/vod/bff-errors"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/delivery/sessions/[sessionId]/media/master.m3u8",
+   "source": "apps/web/app/api/vod/delivery/sessions/[sessionId]/media/master.m3u8/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [],
+   "imports": [
+    "../../../../../../../../lib/vod/bff-media-handler"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/playback-context",
+   "source": "apps/web/app/api/vod/playback-context/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "requireAppSession"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../lib/vod/bff-auth",
+    "../../../../lib/vod/bff-errors",
+    "../../../../lib/vod/nest-client",
+    "../../../../lib/vod/session-ops"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/playback-sessions/[sessionId]/renew",
+   "source": "apps/web/app/api/vod/playback-sessions/[sessionId]/renew/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetchRenewStatus",
+    "requireAppSession",
+    "requireSameOrigin"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../../../lib/vod/bff-auth",
+    "../../../../../../lib/vod/bff-errors",
+    "../../../../../../lib/vod/credential-store",
+    "../../../../../../lib/vod/nest-client",
+    "../../../../../../lib/vod/session-ops",
+    "../../../../../../lib/vod/credential-crypto",
+    "../../../../../../lib/vod/renew-reconcile"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/playback-sessions/[sessionId]/revoke",
+   "source": "apps/web/app/api/vod/playback-sessions/[sessionId]/revoke/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "requireAppSession",
+    "requireSameOrigin"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../../../lib/vod/bff-auth",
+    "../../../../../../lib/vod/bff-errors",
+    "../../../../../../lib/vod/credential-store",
+    "../../../../../../lib/vod/nest-client",
+    "../../../../../../lib/vod/session-ops"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/playback-sessions/[sessionId]/validate",
+   "source": "apps/web/app/api/vod/playback-sessions/[sessionId]/validate/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "requireAppSession",
+    "requireSameOrigin"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../../../lib/vod/bff-auth",
+    "../../../../../../lib/vod/bff-errors",
+    "../../../../../../lib/vod/credential-store",
+    "../../../../../../lib/vod/nest-client",
+    "../../../../../../lib/vod/session-ops",
+    "../../../../../../lib/vod/credential-crypto"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/playback-sessions",
+   "source": "apps/web/app/api/vod/playback-sessions/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "requireAppSession",
+    "requireSameOrigin"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../lib/vod/bff-auth",
+    "../../../../lib/vod/bff-errors",
+    "../../../../lib/vod/credential-store",
+    "../../../../lib/vod/nest-client",
+    "../../../../lib/vod/session-ops"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/progress/courses/[courseId]/summary",
+   "source": "apps/web/app/api/vod/progress/courses/[courseId]/summary/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "requireAppSession"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../../../../lib/vod/bff-auth",
+    "../../../../../../../lib/vod/bff-errors",
+    "../../../../../../../lib/vod/nest-client",
+    "../../../../../../../lib/vod/session-ops"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/api/vod/progress/lessons/[lessonId]",
+   "source": "apps/web/app/api/vod/progress/lessons/[lessonId]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "requireAppSession",
+    "requireSameOrigin"
+   ],
+   "imports": [
+    "next/server",
+    "../../../../../../lib/vod/bff-auth",
+    "../../../../../../lib/vod/bff-errors",
+    "../../../../../../lib/vod/credential-store",
+    "../../../../../../lib/vod/nest-client",
+    "../../../../../../lib/vod/session-ops"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/media/[...asset]",
+   "source": "apps/web/app/media/[...asset]/route.ts",
+   "kind": "route",
+   "audience": "verify upstream guard",
+   "data_calls": [
+    "fetch"
+   ],
+   "imports": [
+    "node:fs",
+    "node:fs/promises",
+    "next/headers",
+    "../../../lib/auth-constants",
+    "../../../lib/media-storage"
+   ],
+   "status": "NOT VERIFIED",
+   "capability_level": "DISCOVERED"
+  },
+  {
+   "route": "/instructor/courses/[id]",
+   "source": "apps/web/app/instructor/courses/[id]/page.tsx",
+   "kind": "page",
+   "audience": "assigned active instructor",
+   "purpose": "Create lesson drafts or rename editable lessons",
+   "data_source": "InstructorContentService and InstructorStudioService through the session-bound API",
+   "states": [
+    "editable draft",
+    "read-only lesson",
+    "pending write",
+    "success",
+    "failure"
+   ],
+   "permissions": "Assigned course, with author ownership for edits",
+   "capability_level": "TESTED",
+   "status": "PASS",
+   "verified_scenarios": {
+    "B04-INS-001": {
+     "scope": "Assigned instructor creates and renames an ungrouped draft; persisted title survives page reload.",
+     "environment": "PostgreSQL + Redis + Chromium desktop/mobile",
+     "result": "PASS",
+     "level": "VERIFIED"
+    },
+    "B04-INS-002": {
+     "scope": "Service boundary for assignment, draft ownership, chapter ownership, persistence and submission without a private master.",
+     "environment": "Two separate instructor profiles, isolated PostgreSQL",
+     "result": "PASS",
+     "level": "VERIFIED"
+    }
+   }
+  },
+  {
+   "route": "/api/instructor/me/lessons",
+   "source": "apps/web/app/api/instructor/me/lessons/route.ts",
+   "kind": "route",
+   "audience": "assigned active instructor",
+   "purpose": "Create lesson drafts or rename editable lessons",
+   "data_source": "InstructorContentService and InstructorStudioService through the session-bound API",
+   "states": [
+    "editable draft",
+    "read-only lesson",
+    "pending write",
+    "success",
+    "failure"
+   ],
+   "permissions": "Assigned course, with author ownership for edits",
+   "capability_level": "TESTED",
+   "status": "PASS",
+   "verified_scenarios": {
+    "B04-INS-001": {
+     "scope": "Assigned instructor creates and renames an ungrouped draft; persisted title survives page reload.",
+     "environment": "PostgreSQL + Redis + Chromium desktop/mobile",
+     "result": "PASS",
+     "level": "VERIFIED"
+    }
+   }
+  },
+  {
+   "route": "/api/instructor/me/lessons/[id]",
+   "source": "apps/web/app/api/instructor/me/lessons/[id]/route.ts",
+   "kind": "route",
+   "audience": "assigned active instructor",
+   "purpose": "Create lesson drafts or rename editable lessons",
+   "data_source": "InstructorContentService and InstructorStudioService through the session-bound API",
+   "states": [
+    "editable draft",
+    "read-only lesson",
+    "pending write",
+    "success",
+    "failure"
+   ],
+   "permissions": "Assigned course, with author ownership for edits",
+   "capability_level": "TESTED",
+   "status": "PASS",
+   "verified_scenarios": {
+    "B04-INS-001": {
+     "scope": "Assigned instructor creates and renames an ungrouped draft; persisted title survives page reload.",
+     "environment": "PostgreSQL + Redis + Chromium desktop/mobile",
+     "result": "PASS",
+     "level": "VERIFIED"
+    }
+   }
+  }
+ ],
+ "api_controllers": [
+  "apps/api/src/admin/admin.controller.ts",
+  "apps/api/src/analytics/analytics.controller.ts",
+  "apps/api/src/catalog/catalog.controller.ts",
+  "apps/api/src/commerce/commerce.controller.ts",
+  "apps/api/src/content-automation/content-automation.controller.ts",
+  "apps/api/src/health.controller.ts",
+  "apps/api/src/identity/identity.controller.ts",
+  "apps/api/src/instructor/instructor-admin.controller.ts",
+  "apps/api/src/instructor/instructor-content.controller.ts",
+  "apps/api/src/instructor/instructor-studio.controller.ts",
+  "apps/api/src/integrations/google-connect.controller.ts",
+  "apps/api/src/integrations/integrations.controller.ts",
+  "apps/api/src/notifications/notifications.controller.ts",
+  "apps/api/src/security/security-ingest.controller.ts",
+  "apps/api/src/security/security.controller.ts",
+  "apps/api/src/seo/seo.controller.ts",
+  "apps/api/src/spotplayer/spotplayer.controller.ts",
+  "apps/api/src/system-config/system-config.controller.ts",
+  "apps/api/src/tickets/tickets.controller.ts",
+  "apps/api/src/vod/delivery/vod-delivery.controller.ts",
+  "apps/api/src/vod/migration/vod-migration.controller.ts",
+  "apps/api/src/vod/ops/vod-ops.controller.ts",
+  "apps/api/src/vod/processing/video-processing.controller.ts",
+  "apps/api/src/vod/progress/playback-progress.controller.ts",
+  "apps/api/src/vod/session/playback-session.controller.ts",
+  "apps/api/src/vod/upload/video-upload.controller.ts"
+ ],
+ "services": [
+  "apps/api/src/admin/admin.service.ts",
+  "apps/api/src/admin/analytics.service.ts",
+  "apps/api/src/admin/audit.service.ts",
+  "apps/api/src/ai/ai-router.service.ts",
+  "apps/api/src/analytics/analytics.service.ts",
+  "apps/api/src/catalog/catalog.service.ts",
+  "apps/api/src/catalog/playback-authz.service.ts",
+  "apps/api/src/commerce/commerce.service.ts",
+  "apps/api/src/commerce/gateways/gateway-registry.service.ts",
+  "apps/api/src/content-automation/content-automation.service.ts",
+  "apps/api/src/identity/identity.service.ts",
+  "apps/api/src/identity/otp.service.ts",
+  "apps/api/src/identity/session.service.ts",
+  "apps/api/src/instructor/instructor-admin.service.ts",
+  "apps/api/src/instructor/instructor-content.service.ts",
+  "apps/api/src/instructor/instructor-finance.service.ts",
+  "apps/api/src/instructor/instructor-studio.service.ts",
+  "apps/api/src/integrations/google-connect.service.ts",
+  "apps/api/src/integrations/integrations.service.ts",
+  "apps/api/src/notifications/notifications.service.ts",
+  "apps/api/src/prisma/prisma.service.ts",
+  "apps/api/src/security/security-events.service.ts",
+  "apps/api/src/seo/seo.service.ts",
+  "apps/api/src/spotplayer/spotplayer.service.ts",
+  "apps/api/src/system-config/system-config.service.ts",
+  "apps/api/src/tickets/tickets.service.ts",
+  "apps/api/src/vod/delivery/vod-delivery-authz.service.ts",
+  "apps/api/src/vod/delivery/vod-delivery.service.ts",
+  "apps/api/src/vod/entitlement/vod-entitlement.service.ts",
+  "apps/api/src/vod/key-authz/content-key-authz.service.ts",
+  "apps/api/src/vod/migration/vod-migration.service.ts",
+  "apps/api/src/vod/ops/vod-ops-alerts.service.ts",
+  "apps/api/src/vod/ops/vod-ops-health.service.ts",
+  "apps/api/src/vod/ops/vod-ops-telemetry.service.ts",
+  "apps/api/src/vod/ops/vod-ops.service.ts",
+  "apps/api/src/vod/processing/video-processing.service.ts",
+  "apps/api/src/vod/progress/playback-progress.service.ts",
+  "apps/api/src/vod/session/playback-session.service.ts",
+  "apps/api/src/vod/upload/video-upload.service.ts"
+ ],
+ "models": [
+  "User",
+  "Session",
+  "OtpChallenge",
+  "Category",
+  "Course",
+  "CoursePurchaseNote",
+  "CourseWaitlistEntry",
+  "CurriculumModule",
+  "Lesson",
+  "LearningPath",
+  "LearningPathStep",
+  "Enrollment",
+  "Coupon",
+  "CouponRedemption",
+  "Order",
+  "PaymentTransaction",
+  "PaymentGatewaySetting",
+  "Ticket",
+  "TicketMessage",
+  "TicketAttachment",
+  "Notification",
+  "NotificationDelivery",
+  "SpotPlayerSetting",
+  "SpotPlayerCourseMapping",
+  "SpotPlayerLicense",
+  "InstructorProfile",
+  "CourseInstructor",
+  "InstructorWallet",
+  "InstructorLedgerEntry",
+  "InstructorBankAccount",
+  "InstructorWithdrawal",
+  "PlatformFinanceSetting",
+  "ActivityLog",
+  "CmsFaqItem",
+  "Article",
+  "Topic",
+  "CourseTopic",
+  "JournalTopic",
+  "TopicRelation",
+  "CmsHomeContent",
+  "CmsPathsContent",
+  "CmsFooterContent",
+  "IntegrationCredential",
+  "SeoSuggestionLog",
+  "SecurityEvent",
+  "AnalyticsSession",
+  "AnalyticsEvent",
+  "VideoAsset",
+  "VideoAssetVersion",
+  "VideoRendition",
+  "VideoContentKey",
+  "VideoProcessingJob",
+  "LessonPlaybackProgress",
+  "PlaybackSession",
+  "VideoSecuritySetting",
+  "VodOpsEvent",
+  "VodOpsAlert",
+  "ContentKeyword",
+  "ContentSource",
+  "ContentAutomationRun",
+  "SystemConfigEntry"
+ ],
+ "workers": [
+  "apps/worker/src/access-provisioning.ts",
+  "apps/worker/src/main.ts",
+  "apps/worker/src/video-transcode/content-key.ts",
+  "apps/worker/src/video-transcode/ffmpeg-hls.ts",
+  "apps/worker/src/video-transcode/ffprobe.ts",
+  "apps/worker/src/video-transcode/ingest-package.ts",
+  "apps/worker/src/video-transcode/ladder.ts",
+  "apps/worker/src/video-transcode/local-storage.ts",
+  "apps/worker/src/video-transcode/process-video-transcode.ts"
+ ],
+ "shared_components": [
+  "packages/ui/src/components/Badge.tsx",
+  "packages/ui/src/components/Button.tsx",
+  "packages/ui/src/components/CourseCard.tsx",
+  "packages/ui/src/components/Dialog.tsx",
+  "packages/ui/src/components/Field.tsx",
+  "packages/ui/src/components/Notice.tsx"
+ ],
+ "navigation": [
+  "apps/web/components/admin/admin-nav-icons.tsx",
+  "apps/web/components/admin/admin-nav-pending.tsx",
+  "apps/web/components/admin/admin-shell.tsx",
+  "apps/web/components/auth-shell.tsx",
+  "apps/web/components/dashboard-account-menu.tsx",
+  "apps/web/components/instructor/instructor-shell.tsx",
+  "apps/web/components/mobile-nav.tsx",
+  "apps/web/components/site-header-nav.tsx"
+ ]
+}

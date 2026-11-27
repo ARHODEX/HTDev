@@ -41,16 +41,7 @@ function licenseLine(license: AdminOrderDetail["licenses"][number] | undefined) 
 
 export function OrderInvoice({ order }: { order: AdminOrderDetail }) {
   const license = order.licenses[0];
-  const canRetryLicense =
-    order.status === "PAID" &&
-    (order.licenses.length === 0 ||
-      order.licenses.some((l) =>
-        ["FAILED", "PENDING", "QUEUED", "IN_PROGRESS"].includes(l.status),
-      ) ||
-      order.licenses.some(
-        (l) => l.status === "SUCCEEDED" && !l.licenseKey,
-      ));
-
+  const canRetryLicense = order.canRetryLicense;
   const listPrice = order.listPriceToman ?? order.amountToman;
   const discount = order.discountToman ?? 0;
   const hasDiscount = discount > 0;
