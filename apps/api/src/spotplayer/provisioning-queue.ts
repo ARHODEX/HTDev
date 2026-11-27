@@ -1,4 +1,5 @@
 import { Queue, type ConnectionOptions } from "bullmq";
+import { currentCorrelationId } from "@zharfa/database";
 import {
   ACCESS_PROVISIONING_JOB,
   ZHARFA_JOBS_QUEUE,
@@ -42,7 +43,7 @@ export async function enqueueAccessProvisioning(
 ): Promise<{ enqueued: boolean; jobId: string }> {
   const queue = getAccessProvisioningQueue();
   try {
-    await queue.add(ACCESS_PROVISIONING_JOB, data, {
+    await queue.add(ACCESS_PROVISIONING_JOB, { ...data, correlationId: data.correlationId ?? currentCorrelationId() }, {
       jobId: data.idempotencyKey,
     });
     return { enqueued: true, jobId: data.idempotencyKey };

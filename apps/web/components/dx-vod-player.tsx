@@ -24,7 +24,7 @@ const STATE_LABEL: Record<DxPlayerUiState, string> = {
   ready: "آماده پخش",
   playing: "در حال پخش",
   paused: "متوقف",
-  buffering: "بافر…",
+  buffering: "در حال دریافت ادامه ویدیو…",
   ended: "پایان",
   error: "خطا",
 };
@@ -68,10 +68,14 @@ export type DxVodPlayerProps =
  * Shared UI + progress lifecycle. Progressive is not AES-HLS — label honesty preserved.
  */
 export function DxVodPlayer(props: DxVodPlayerProps) {
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt(value => value + 1);
   const isProgressive = props.mode === "progressive";
   if (isProgressive) {
     return (
       <ProgressiveAdapter
+        key={attempt}
+        onRetry={retry}
         courseId={props.courseId}
         lessonId={props.lessonId}
         src={props.src}
@@ -82,6 +86,8 @@ export function DxVodPlayer(props: DxVodPlayerProps) {
   }
   return (
     <DxHlsAdapter
+      key={attempt}
+      onRetry={retry}
       courseId={props.courseId}
       lessonId={props.lessonId}
       videoAssetId={props.videoAssetId}
@@ -92,12 +98,14 @@ export function DxVodPlayer(props: DxVodPlayerProps) {
 }
 
 function DxHlsAdapter({
+  onRetry,
   courseId,
   lessonId,
   videoAssetId,
   title,
   onClose,
 }: {
+  onRetry: () => void;
   courseId: string;
   lessonId: string;
   videoAssetId: string;
@@ -218,13 +226,13 @@ function DxHlsAdapter({
 
   if (sessionState.status === "unplayable") {
     return (
-      <PlayerErrorShell message={sessionState.reason} onClose={onClose} />
+      <PlayerErrorShell message={sessionState.reason} onClose={onClose} onRetry={onRetry} />
     );
   }
 
   if (sessionState.status === "error") {
     return (
-      <PlayerErrorShell message={sessionState.message} onClose={onClose} />
+      <PlayerErrorShell message={sessionState.message} onClose={onClose} onRetry={onRetry} />
     );
   }
 
@@ -238,7 +246,8 @@ function DxHlsAdapter({
       diag={diag}
       levels={levels}
       videoRef={videoRef}
-      deliveryLabel="رمزنگاری HLS-AES-128"
+      deliveryLabel="پخش محافظت‌شده"
+      onRetry={onRetry}
       onQualityChange={(value) => {
         const player = attachedRef.current;
         if (!player?.qualityControlsAvailable) return;
@@ -257,12 +266,14 @@ function DxHlsAdapter({
 }
 
 function ProgressiveAdapter({
+  onRetry,
   courseId,
   lessonId,
   src,
   title,
   onClose,
 }: {
+  onRetry: () => void;
   courseId: string;
   lessonId: string;
   src: string;
@@ -320,7 +331,7 @@ function ProgressiveAdapter({
       setUiState(video.paused ? "ready" : "playing");
     const onEnded = () => setUiState("ended");
     const onError = () => {
-      setPlayerError("خطا در پخش رسانه.");
+      setPlayerError(video.error?.code === 2 ? "دریافت ویدیو قطع شد. اتصال اینترنت را بررسی و دوباره تلاش کنید." : "فایل ویدیو در دسترس نیست یا قالب آن پشتیبانی نمی‌شود.");
       setUiState("error");
     };
 
@@ -332,7 +343,7 @@ function ProgressiveAdapter({
     video.addEventListener("error", onError);
     void video.play().catch(() => {
       /* autoplay may be blocked — user can press play */
-      setUiState("ready");
+      if (!video.error) setUiState("ready");
     });
 
     return () => {
@@ -389,7 +400,8 @@ function ProgressiveAdapter({
       diag={null}
       levels={[]}
       videoRef={videoRef}
-      deliveryLabel="پخش پیش‌روندهٔ مجاز"
+      deliveryLabel="پخش ویدیو"
+      onRetry={onRetry}
       onQualityChange={undefined}
     />
   );
@@ -506,13 +518,16 @@ function useProgressLifecycle(input: {
 function PlayerErrorShell({
   message,
   onClose,
+  onRetry,
 }: {
   message: string;
   onClose?: () => void;
+  onRetry?: () => void;
 }) {
   return (
     <div className="dx-vod-player dx-vod-player--error" role="alert">
       <p>{message}</p>
+      {onRetry ? <button type="button" onClick={onRetry}>تلاش مجدد برای پخش</button> : null}
       {onClose ? (
         <button type="button" className="dx-vod-player__close" onClick={onClose}>
           بستن
@@ -523,6 +538,7 @@ function PlayerErrorShell({
 }
 
 function PlayerShell({
+  onRetry,
   title,
   uiState,
   playerError,
@@ -534,6 +550,7 @@ function PlayerShell({
   deliveryLabel,
   onQualityChange,
 }: {
+  onRetry?: () => void;
   title: string;
   uiState: DxPlayerUiState;
   playerError: string | null;
@@ -646,13 +663,14 @@ function PlayerShell({
         </div>
       ) : diag?.support === "native" ? (
         <p className="dx-vod-player__quality-hint" role="note">
-          پخش بومی HLS — انتخاب کیفیت دستی در این مرورگر در دسترس نیست.
+          کیفیت پخش در این مرورگر به‌صورت خودکار تنظیم می‌شود.
         </p>
       ) : null}
       {playerError ? (
-        <p className="dx-vod-player__err" role="alert">
+        <div className="dx-vod-player__err" role="alert">
           {playerError}
-        </p>
+          {onRetry ? <button type="button" onClick={onRetry}>تلاش مجدد برای پخش</button> : null}
+        </div>
       ) : null}
     </div>
   );

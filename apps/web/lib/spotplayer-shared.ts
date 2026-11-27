@@ -86,7 +86,7 @@ export function licenseStatusLabel(status: SpotPlayerLicenseStatus): string {
     case "QUEUED":
       return "در صف";
     case "IN_PROGRESS":
-      return "در حال صدور";
+      return "در حال بررسی صدور";
     case "SUCCEEDED":
       return "صادر شده";
     case "FAILED":

@@ -67,6 +67,7 @@ export const ACCESS_PROVISIONING_JOB = "access-provisioning";
 export const ZHARFA_JOBS_QUEUE = "zharfa-jobs";
 
 export type AccessProvisioningJobData = {
+  correlationId?: string;
   licenseId: string;
   /** Echo for logs/diagnostics; processing keys off licenseId. */
   idempotencyKey: string;
