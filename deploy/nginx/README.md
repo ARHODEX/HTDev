@@ -1,6 +1,6 @@
 # Nginx امن برای DXCode (حالت حداکثری)
 
-پروکسی فقط به `127.0.0.1:3000` (وب) و `127.0.0.1:4000` (API).
+پروکسی فقط به `127.0.0.1:4000` (وب) و `127.0.0.1:4100` (API).
 
 ## Path Traversal
 
@@ -74,4 +74,4 @@ No tracked CDN provider, published proxy CIDR allowlist, or real-IP header contr
 
 Local Nginx execution and deployed CDN/proxy behavior remain **NOT VERIFIED**. No live server was edited.
 
-The tracked production Compose file publishes Web on 127.0.0.1:3000 and API on 127.0.0.1:4000. The upstreams in conf.d/dxcode-http.conf use those same addresses. Before rollout, confirm the actual Compose project, port mappings, enabled virtual hosts, upstream destinations and CDN-origin restrictions with the operator. Inspect selected port bindings with docker compose port rather than dumping resolved environment values. These repository defaults do not establish the live topology.
+The tracked production Compose file publishes Web on 127.0.0.1:4000 and API on 127.0.0.1:4100. The upstreams in conf.d/dxcode-http.conf use those same addresses. Before rollout, confirm the actual Compose project, port mappings, enabled virtual hosts, upstream destinations and CDN-origin restrictions with the operator. Inspect selected port bindings with docker compose port rather than dumping resolved environment values. These repository defaults do not establish the live topology.

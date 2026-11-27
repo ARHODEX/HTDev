@@ -23,6 +23,7 @@ ARG NEXT_PUBLIC_SITE_URL=https://example.com
 ARG NEXT_PUBLIC_API_URL=https://api.example.com
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV ADMIN_INTERNAL_URL=http://admin:3000
 RUN pnpm --filter @zharfa/web build
 
 FROM public.ecr.aws/docker/library/node:20-bookworm-slim AS runner

@@ -18,7 +18,7 @@
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:ps": "docker compose ps",
-    "prod:up": "docker compose -p htdev --env-file .env.production -f docker-compose.prod.yml -f production.override.yml up -d --build",
+    "prod:up": "python3 deploy/release.py deploy",
     "prod:down": "docker compose -p htdev --env-file .env.production -f docker-compose.prod.yml -f production.override.yml down",
     "prod:ps": "docker compose -p htdev --env-file .env.production -f docker-compose.prod.yml -f production.override.yml ps -a",
     "prod:migrate": "docker compose -p htdev --env-file .env.production -f docker-compose.prod.yml -f production.override.yml --profile tools run --rm migrate",

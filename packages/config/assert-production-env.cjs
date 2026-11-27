@@ -50,7 +50,10 @@ function assertProductionEnv(role, env = process.env) {
     errors.push("SPOTPLAYER_MOCK_FAIL must be false in production");
   }
 
-  for (const key of ["SESSION_SECRET", "OTP_PEPPER", "INTERNAL_SECURITY_TOKEN"]) {
+  const secrets = ["SESSION_SECRET"];
+  if (role !== "worker") secrets.push("INTERNAL_SECURITY_TOKEN");
+  if (role === "api") secrets.push("OTP_PEPPER");
+  for (const key of secrets) {
     const raw = (env[key] ?? "").trim();
     if (!raw || WEAK_SECRETS.has(raw) || raw.length < 24) {
       errors.push(

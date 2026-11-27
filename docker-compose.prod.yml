@@ -68,7 +68,7 @@ services:
       - zharfa_prod_vod_packages:/data/vod/packages
       - zharfa_prod_vod_keys:/data/vod/keys
     ports:
-      - "127.0.0.1:4000:4000"
+      - "127.0.0.1:4100:4000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -80,7 +80,7 @@ services:
           "CMD",
           "node",
           "-e",
-          "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+          "fetch('http://127.0.0.1:4000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
         ]
       interval: 15s
       timeout: 5s
@@ -95,9 +95,14 @@ services:
       dockerfile: apps/worker/Dockerfile
     container_name: zharfa-prod-worker
     restart: unless-stopped
-    env_file:
-      - .env.production
     environment:
+      WEB_ORIGIN: ${WEB_ORIGIN:?WEB_ORIGIN required}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET required}
+      VOD_CONTENT_KEY_SECRET: ${VOD_CONTENT_KEY_SECRET:?VOD_CONTENT_KEY_SECRET required}
+      VOD_SESSION_IP_HMAC_SECRET: ${VOD_SESSION_IP_HMAC_SECRET:?VOD_SESSION_IP_HMAC_SECRET required}
+      SPOTPLAYER_API_KEY: ${SPOTPLAYER_API_KEY:-}
+      SPOTPLAYER_CRYPTO_SECRET: ${SPOTPLAYER_CRYPTO_SECRET:-}
+      SPOTPLAYER_LICENSE_ENDPOINT: ${SPOTPLAYER_LICENSE_ENDPOINT:-}
       NODE_ENV: production
       WORKER_HEALTH_PORT: "4001"
       DATABASE_URL: postgresql://${POSTGRES_USER:-zharfa}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-zharfa}?schema=public
@@ -111,7 +116,7 @@ services:
       - zharfa_prod_vod_packages:/data/vod/packages
       - zharfa_prod_vod_keys:/data/vod/keys
     ports:
-      - "127.0.0.1:4001:4001"
+      - "127.0.0.1:4101:4001"
     depends_on:
       postgres:
         condition: service_healthy
@@ -143,18 +148,29 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
     container_name: zharfa-prod-web
     restart: unless-stopped
-    env_file:
-      - .env.production
     environment:
       NODE_ENV: production
       API_INTERNAL_URL: http://api:4000
+      ADMIN_INTERNAL_URL: http://admin:3000
+      API_PUBLIC_URL: ${API_PUBLIC_URL:?API_PUBLIC_URL required}
+      WEB_ORIGIN: ${WEB_ORIGIN:?WEB_ORIGIN required}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET required}
+      INTERNAL_PROXY_SECRET: ${INTERNAL_PROXY_SECRET:?INTERNAL_PROXY_SECRET required}
+      INTERNAL_SECURITY_TOKEN: ${INTERNAL_SECURITY_TOKEN:?INTERNAL_SECURITY_TOKEN required}
+      VOD_BFF_CREDENTIAL_SECRET: ${VOD_BFF_CREDENTIAL_SECRET:?VOD_BFF_CREDENTIAL_SECRET required}
+      REDIS_URL: redis://redis:6379
+      ENABLE_HSTS: ${ENABLE_HSTS:-false}
+      MAINTENANCE_MODE: ${MAINTENANCE_MODE:-false}
+      ADMIN_RBAC_V1: ${ADMIN_RBAC_V1:-false}
       HOSTNAME: 0.0.0.0
       PORT: "3000"
       MEDIA_UPLOAD_DIR: /data/media
     volumes:
       - zharfa_prod_media:/data/media
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:4000:3000"
     depends_on:
       api:
         condition: service_healthy
@@ -179,8 +195,6 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
       target: builder
-    env_file:
-      - .env.production
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-zharfa}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-zharfa}?schema=public
@@ -204,6 +218,8 @@ services:
     restart: unless-stopped
     init: true
     environment:
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET required}
+      ADMIN_RBAC_V1: ${ADMIN_RBAC_V1:-false}
       MEDIA_UPLOAD_DIR: /data/media
       NODE_ENV: production
       HOSTNAME: 0.0.0.0
