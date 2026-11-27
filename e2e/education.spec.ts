@@ -425,11 +425,14 @@ test('B04-ADM-001 OWNER pages through filtered order history',async({page,studen
   await db.order.createMany({data:Array.from({length:31},()=>({courseId:course.id,userId:student.id,status:'FAILED' as const,listPriceToman:100,amountToman:100}))});
   await login(page,student.phone);
   await page.goto('/admin/orders?status=FAILED&pageSize=30&q='+student.username);
-  const first=await page.locator('tbody tr').first().innerText();
+  const first=await page.locator('tbody tr').first().getByRole('link').first().getAttribute('href');
+  expect(first).toBeTruthy();
   await page.getByRole('link',{name:'بعدی',exact:true}).click();
   await expect(page).toHaveURL(/page=2/);
   await expect(page.locator('tbody tr')).toHaveCount(1);
-  expect(await page.locator('tbody tr').innerText()).not.toEqual(first);
+  const second=await page.locator('tbody tr').first().getByRole('link').first().getAttribute('href');
+  expect(second).toBeTruthy();
+  expect(second).not.toEqual(first);
   await page.getByRole('link',{name:'قبلی',exact:true}).click();
   await expect(page.locator('tbody tr')).toHaveCount(30);
 });

@@ -1709,7 +1709,7 @@ export class AdminService {
             take: 1,
           },
         },
-        orderBy,
+        orderBy: [orderBy, { id: sortDir }],
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
