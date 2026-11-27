@@ -61,7 +61,9 @@ describe("AqayePardakhtAdapter", () => {
     }
   });
 
-  it("skips verify when callback status is 0", async () => {
+  it("verifies with the provider even when an untrusted callback says canceled", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ok:true,status:200,text:async()=>JSON.stringify({status:"success",code:"1"})});
+    vi.stubGlobal("fetch", fetchMock);
     process.env.AQAYE_PARDAKHT_PIN = "sandbox";
     const adapter = new AqayePardakhtAdapter();
     const result = await adapter.verifyPayment({
@@ -70,11 +72,11 @@ describe("AqayePardakhtAdapter", () => {
       callbackStatus: "0",
       sandbox: true,
     });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.reason).toMatch(/status=0/);
+    expect(result.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("verifies and keeps tracking/card from callback", async () => {
+  it("uses the verified authority and does not trust callback tracking/card", async () => {
     process.env.AQAYE_PARDAKHT_PIN = "sandbox";
     vi.stubGlobal(
       "fetch",
@@ -96,8 +98,9 @@ describe("AqayePardakhtAdapter", () => {
     });
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.refId).toBe("998877");
-      expect(result.cardPan).toBe("6037-****-1234");
+      expect(result.refId).toBe("TX-77");
+      expect(result.cardPan).toBeNull();
+      expect(JSON.stringify(result.raw)).not.toContain("998877");
       expect(result.alreadyVerified).toBe(false);
     }
   });

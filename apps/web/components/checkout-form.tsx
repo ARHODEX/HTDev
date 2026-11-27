@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Button, Field, Notice } from "@zharfa/ui";
-import { authFetch } from "../lib/api-client";
+import { ApiError, authFetch } from "../lib/api-client";
 import { formatTomanLabel } from "../lib/catalog";
 import type { CheckoutOptions } from "../lib/commerce-shared";
 import { providerLabel } from "../lib/commerce-shared";
@@ -25,6 +25,8 @@ export function CheckoutForm({ options, courseSlug }: Props) {
   const [amountLabel, setAmountLabel] = useState(options.course.priceLabel);
   const [discountNote, setDiscountNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const pendingRequest = useRef(false);
+  const [pendingOrder, setPendingOrder] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const listLabel = useMemo(() => formatTomanLabel(listPrice), [listPrice]);
@@ -72,11 +74,13 @@ export function CheckoutForm({ options, courseSlug }: Props) {
   }
 
   async function onPay() {
+    if (pendingRequest.current || pendingOrder !== null) return;
     setError(null);
     if (!options.purchaseEnabled || !provider) {
       setError("خرید این دوره الان ممکن نیست.");
       return;
     }
+    pendingRequest.current = true;
     setBusy(true);
     try {
       const data = await authFetch<{
@@ -86,6 +90,7 @@ export function CheckoutForm({ options, courseSlug }: Props) {
         method: "POST",
         body: JSON.stringify({
           courseSlug,
+          expectedAmountToman: amountToman,
           couponCode: couponCode.trim() || undefined,
           provider,
         }),
@@ -95,6 +100,9 @@ export function CheckoutForm({ options, courseSlug }: Props) {
       setError(
         err instanceof Error ? err.message : "شروع پرداخت ممکن نشد.",
       );
+      if (err instanceof ApiError && err.details.code === "PAYMENT_UNRESOLVED") setPendingOrder(err.details.orderId ?? "");
+      if (!(err instanceof ApiError) || err.status >= 500) setPendingOrder(err instanceof ApiError ? err.details.orderId ?? "" : "");
+      pendingRequest.current = false;
       setBusy(false);
     }
   }
@@ -201,11 +209,12 @@ export function CheckoutForm({ options, courseSlug }: Props) {
           </Notice>
         ) : null}
 
+        {pendingOrder !== null ? <Button href={pendingOrder ? `/payments/pending?orderId=${encodeURIComponent(pendingOrder)}` : "/dashboard/orders"}>بررسی وضعیت پرداخت</Button> : null}
         <div className="checkout-form__actions">
           <Button
             type="button"
             variant="primary"
-            disabled={!options.purchaseEnabled || busy}
+            disabled={!options.purchaseEnabled || busy || pendingOrder !== null}
             onClick={() => void onPay()}
           >
             {busy ? "در حال انتقال…" : "ادامه به درگاه"}

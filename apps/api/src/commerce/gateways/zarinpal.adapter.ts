@@ -90,14 +90,17 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
     try {
       const res = await fetch(url, {
         method: "POST",
+        signal: AbortSignal.timeout(10_000),
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
         body: JSON.stringify(body),
       });
+      if (!res.ok) throw new Error("Gateway HTTP failure");
       const json = (await res.json()) as ZarinPalRequestResponse;
       const code = json.data?.code;
+      if (typeof code !== "number") throw new Error("Invalid gateway response");
       const authority = json.data?.authority;
       if (code === 100 && authority) {
         return {
@@ -113,10 +116,11 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
         reason: `زرین‌پال درخواست را رد کرد (code=${String(code ?? "unknown")}).`,
         raw: json,
       };
-    } catch (err) {
-      this.logger.error("ZarinPal request failed", err as Error);
+    } catch {
+      this.logger.error("ZarinPal request transport failed");
       return {
         ok: false,
+        outcomeUnknown: true,
         integrationStatus: "IMPLEMENTED",
         reason: "ارتباط با زرین‌پال برقرار نشد.",
       };
@@ -136,19 +140,11 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
       };
     }
 
-    // Browser return alone is never enough — Status=NOK skips verify.
-    if (input.callbackStatus && input.callbackStatus.toUpperCase() !== "OK") {
-      return {
-        ok: false,
-        reason: "پرداخت توسط کاربر لغو شد یا ناموفق بود (Status≠OK).",
-        raw: { Status: input.callbackStatus },
-      };
-    }
-
     const url = `${this.apiBase()}/pg/v4/payment/verify.json`;
     try {
       const res = await fetch(url, {
         method: "POST",
+        signal: AbortSignal.timeout(10_000),
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
@@ -159,10 +155,12 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
           authority: input.authority,
         }),
       });
+      if (!res.ok) throw new Error("Gateway HTTP failure");
       const json = (await res.json()) as ZarinPalVerifyResponse;
       const code = json.data?.code;
+      if (typeof code !== "number") throw new Error("Invalid gateway response");
       // 100 = first successful verify; 101 = already verified (idempotent success).
-      if (code === 100 || code === 101) {
+      if ((code === 100 || code === 101) && json.data?.ref_id) {
         return {
           ok: true,
           alreadyVerified: code === 101,
@@ -173,13 +171,17 @@ export class ZarinPalAdapter implements PaymentGatewayAdapter {
       }
       return {
         ok: false,
+        // A negative verification can precede a delayed payment. Reconcile it;
+        // do not infer a terminal cancellation from a browser-triggered check.
+        outcomeUnknown: true,
         reason: `تأیید زرین‌پال ناموفق بود (code=${String(code ?? "unknown")}).`,
         raw: json,
       };
-    } catch (err) {
-      this.logger.error("ZarinPal verify failed", err as Error);
+    } catch {
+      this.logger.error("ZarinPal verify transport failed");
       return {
         ok: false,
+        outcomeUnknown: true,
         reason: "ارتباط با زرین‌پال برای تأیید برقرار نشد.",
       };
     }

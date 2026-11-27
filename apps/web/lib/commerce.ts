@@ -36,17 +36,18 @@ export async function fetchCheckoutOptions(
   }
 }
 
-export async function fetchMyOrders(): Promise<PublicOrder[]> {
+export async function fetchMyOrders(): Promise<PublicOrder[] | null> {
   try {
     const res = await fetch(`${apiBaseUrl()}/commerce/orders`, {
       headers: await authHeaders(),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const data = (await res.json()) as { items: PublicOrder[] };
-    return data.items;
+    return Array.isArray(data.items) ? data.items : null;
   } catch {
-    return [];
+    return null;
   }
 }
 

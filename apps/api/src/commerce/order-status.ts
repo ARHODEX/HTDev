@@ -1,7 +1,7 @@
 import { OrderStatus, PaymentTransactionStatus } from "@zharfa/database";
 
 const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-  [OrderStatus.PENDING]: [OrderStatus.AWAITING_GATEWAY, OrderStatus.CANCELED],
+  [OrderStatus.PENDING]: [OrderStatus.AWAITING_GATEWAY, OrderStatus.FAILED, OrderStatus.CANCELED],
   [OrderStatus.AWAITING_GATEWAY]: [
     OrderStatus.PAID,
     OrderStatus.FAILED,

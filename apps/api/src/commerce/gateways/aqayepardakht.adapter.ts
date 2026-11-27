@@ -105,13 +105,15 @@ export class AqayePardakhtAdapter implements PaymentGatewayAdapter {
       return {
         ok: false,
         integrationStatus: "IMPLEMENTED",
+        outcomeUnknown: !/^-?\d+$/.test(result.code),
         reason: result.message,
         raw: result.raw,
       };
-    } catch (err) {
-      this.logger.error("AqayePardakht create failed", err as Error);
+    } catch {
+      this.logger.error("AqayePardakht create transport failed");
       return {
         ok: false,
+        outcomeUnknown: true,
         integrationStatus: "IMPLEMENTED",
         reason: "ارتباط با آقای پرداخت برقرار نشد.",
       };
@@ -138,15 +140,6 @@ export class AqayePardakhtAdapter implements PaymentGatewayAdapter {
       };
     }
 
-    // Docs: skip verify when callback status is 0 (failed/cancelled).
-    if (input.callbackStatus != null && String(input.callbackStatus) === "0") {
-      return {
-        ok: false,
-        reason: "پرداخت ناموفق بود (status=0).",
-        raw: { status: input.callbackStatus },
-      };
-    }
-
     try {
       const result = await aqayeVerifyTransaction({
         pin,
@@ -159,28 +152,25 @@ export class AqayePardakhtAdapter implements PaymentGatewayAdapter {
         return {
           ok: true,
           alreadyVerified: result.alreadyVerified,
-          refId: (input.trackingNumber?.trim() || input.authority).trim(),
-          cardPan: input.cardNumber?.trim() || null,
-          raw: {
-            ...(typeof result.raw === "object" && result.raw
-              ? (result.raw as object)
-              : { verify: result.raw }),
-            tracking_number: input.trackingNumber ?? null,
-            cardnumber: input.cardNumber ?? null,
-            bank: input.bank ?? null,
-          },
+          refId: input.authority,
+          cardPan: null,
+          raw: result.raw,
         };
       }
 
       return {
         ok: false,
+        // Without confirmed terminal semantics, a negative check cannot release
+        // this order for another charge while the original may still settle.
+        outcomeUnknown: true,
         reason: result.message,
         raw: result.raw,
       };
-    } catch (err) {
-      this.logger.error("AqayePardakht verify failed", err as Error);
+    } catch {
+      this.logger.error("AqayePardakht verify transport failed");
       return {
         ok: false,
+        outcomeUnknown: true,
         reason: "ارتباط با آقای پرداخت برای تأیید برقرار نشد.",
       };
     }

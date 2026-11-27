@@ -1,5 +1,7 @@
 import {
   IsEnum,
+  IsInt,
+  Min,
   IsOptional,
   IsString,
   MaxLength,
@@ -8,6 +10,11 @@ import {
 import { PaymentProvider } from "@zharfa/database";
 
 export class StartCheckoutDto {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  expectedAmountToman?: number;
+
   @IsString()
   @MinLength(1)
   @MaxLength(120)

@@ -188,9 +188,11 @@ export async function aqayeCreateTransaction(
 
   const res = await fetch(AQAYE_CREATE_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(10_000),
     headers: headers(params.referer),
     body: JSON.stringify(body),
   });
+  if (res.status >= 500) throw new Error("Gateway HTTP failure");
   const json = await readJson(res);
   const status = String(json.status ?? "");
   const transid = typeof json.transid === "string" ? json.transid : "";
@@ -232,6 +234,7 @@ export async function aqayeVerifyTransaction(
 
   const res = await fetch(AQAYE_VERIFY_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(10_000),
     headers: headers(params.referer),
     body: JSON.stringify({
       pin: params.pin.trim(),
@@ -239,6 +242,7 @@ export async function aqayeVerifyTransaction(
       transid: params.transid.trim(),
     }),
   });
+  if (res.status >= 500) throw new Error("Gateway HTTP failure");
   const json = await readJson(res);
   const status = String(json.status ?? "");
   const code = String(json.code ?? "");
