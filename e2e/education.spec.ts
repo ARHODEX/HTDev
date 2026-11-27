@@ -514,7 +514,8 @@ test('P0 authentication journeys persist a single account and a revocable browse
   try {
     for (const mode of ['login', 'register'] as const) {
       const phone = mode === 'register' ? newPhone : student.phone;
-      await page.goto('/' + mode);
+      if (mode === 'login') await page.goto('/login');
+      else await page.getByRole('link', {name:'ساخت حساب با شماره موبایل', exact:true}).click();
       if (mode === 'register') {
         await page.getByLabel('نام کاربری', {exact:true}).fill(username);
         await page.getByLabel('اسم', {exact:true}).fill('دانشجوی آزمایشی');
