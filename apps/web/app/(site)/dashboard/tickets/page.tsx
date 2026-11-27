@@ -39,7 +39,11 @@ export default async function TicketsPage() {
           </div>
         </header>
 
-        {tickets.length === 0 ? (
+        {tickets === null ? (
+          <Notice tone="error" role="alert" title="تیکت‌ها بارگذاری نشدند">
+            دریافت گفتگوهای پشتیبانی ممکن نیست. <Button href="/dashboard/tickets" variant="secondary">تلاش مجدد</Button>
+          </Notice>
+        ) : tickets.length === 0 ? (
           <Notice tone="information" title="تیکتی نیست">
             هنوز گفتگویی باز نشده. برای شروع یک{" "}
             <Link href="/dashboard/tickets/new">تیکت جدید</Link> بسازید.

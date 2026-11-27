@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { catalogQuery } from "../../../lib/catalog-query";
 import { CatalogFilters } from "../../../components/catalog-filters";
 import { CourseCardLink } from "../../../components/course-card-link";
 import { DisinabPlate } from "../../../components/disinab";
 import {
-  fetchCategories,
+  fetchCatalogCategories,
   fetchCourses,
   fetchTopics,
 } from "../../../lib/catalog";
@@ -33,6 +34,8 @@ type SearchParams = Promise<{
   topic?: string;
   offer?: string;
   page?: string;
+  sort?: string;
+  level?: string;
 }>;
 
 export default async function CoursesPage({
@@ -41,20 +44,17 @@ export default async function CoursesPage({
   searchParams: SearchParams;
 }) {
   const sp = await searchParams;
-  const q = sp.q?.trim() || undefined;
-  const category = sp.category?.trim() || undefined;
-  const topic = sp.topic?.trim() || undefined;
-  const offer = sp.offer?.trim() || undefined;
-  const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const { q, category, topic, offer, page, level, sort, invalid } = catalogQuery(sp);
 
-  const [categories, topicsResult, result, user] = await Promise.all([
-    fetchCategories(),
-    fetchTopics({ page: 1, pageSize: 48 }),
-    fetchCourses({ q, category, topic, offer, page, pageSize: 12 }),
+  const [categoryResult, topicsResult, result, user] = await Promise.all([
+    fetchCatalogCategories(),
+    fetchTopics({ page: 1, pageSize: 48, fresh: true }),
+    fetchCourses({ q, category, topic, offer, level, sort, page, pageSize: 12 }),
     fetchCurrentUser(),
   ]);
   const owned = user ? await ownedCourseSlugs() : new Set<string>();
   const topics = topicsResult.items;
+  const categories = categoryResult.items;
 
   const buildHref = (overrides: Record<string, string | undefined>) => {
     const next = new URLSearchParams();
@@ -64,6 +64,8 @@ export default async function CoursesPage({
       topic: topic ?? "",
       offer: offer ?? "",
       page: String(page),
+      level: level ?? "",
+      sort: sort === "catalog" ? "" : sort,
       ...overrides,
     };
     for (const [key, value] of Object.entries(merged)) {
@@ -75,7 +77,7 @@ export default async function CoursesPage({
 
   const chip = (active: boolean) =>
     "catalog-chip" + (active ? " catalog-chip--active" : "");
-  const activeFilters = [category, topic, offer].filter(Boolean).length;
+  const activeFilters = [category, topic, offer, level, sort !== "catalog" ? sort : null].filter(Boolean).length;
   const filtered = Boolean(q || activeFilters);
   const allCount = categories.reduce((n, c) => n + c.courseCount, 0);
   const activeCategory = categories.find((c) => c.slug === category);
@@ -195,6 +197,7 @@ export default async function CoursesPage({
 
   return (
     <div className="catalog catalog-stage disinab-catalog">
+      {categoryResult.unavailable || topicsResult.unavailable ? <p role="status">بخشی از فیلترها بارگذاری نشد. <Link href={buildHref({})}>تلاش مجدد</Link></p> : null}
       <DisinabPlate
         className="disinab-catalog__mast"
         aria-labelledby="catalog-title"
@@ -245,6 +248,12 @@ export default async function CoursesPage({
               ) : null}
               {offer ? <input type="hidden" name="offer" value={offer} /> : null}
               {topic ? <input type="hidden" name="topic" value={topic} /> : null}
+              {level ? <input type="hidden" name="level" value={level} /> : null}
+              <label className="visually-hidden" htmlFor="catalog-sort">مرتب‌سازی</label>
+              <select id="catalog-sort" name="sort" defaultValue={sort} aria-label="مرتب‌سازی">
+                <option value="catalog">ترتیب کاتالوگ</option><option value="newest">جدیدترین</option>
+                <option value="price_asc">ارزان‌ترین</option><option value="price_desc">گران‌ترین</option><option value="title">عنوان دوره</option>
+              </select>
               <button type="submit">بیاب</button>
             </form>
 
@@ -317,7 +326,14 @@ export default async function CoursesPage({
           </div>
         ) : null}
 
-        {result.items.length === 0 ? (
+        {invalid ? <p role="status">بخشی از نشانی جستجو معتبر نبود و اصلاح شد. <Link href={buildHref({})}>مشاهده نشانی اصلاح‌شده</Link></p> : null}
+        {page > result.totalPages ? <p><Link href={buildHref({page:"1"})}>نمایش صفحه اول نتایج</Link></p> : null}
+        {result.unavailable ? (
+          <div role="alert" className="catalog-empty">
+            <p>دوره‌ها بارگذاری نشدند. دوباره تلاش کنید.</p>
+            <Link href={buildHref({})}>تلاش مجدد</Link>
+          </div>
+        ) : result.items.length === 0 ? (
           <p className="catalog-empty">
             دوره‌ای با این فیلترها نیست. یک فیلتر را بردارید یا عبارت جستجو را عوض
             کنید.
