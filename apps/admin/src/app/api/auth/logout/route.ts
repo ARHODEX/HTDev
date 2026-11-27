@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { apiBaseUrl } from "@/lib/auth-constants";
+import { apiBaseUrl } from "../../../../lib/auth-constants";
 import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
-} from "@/lib/session-cookie";
-import { OWNER_MARKER_COOKIE } from "@/lib/owner-marker";
+} from "../../../../lib/session-cookie";
+import { OWNER_MARKER_COOKIE } from "../../../../lib/owner-marker";
 import { cookies } from "next/headers";
-import { assertSameOrigin } from "@/lib/csrf";
+import { assertSameOrigin } from "../../../../lib/csrf";
 
 export async function POST(request: Request) {
   const blocked = assertSameOrigin(request);

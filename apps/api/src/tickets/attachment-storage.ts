@@ -40,6 +40,7 @@ export class TicketAttachmentStorage {
       storageKey.includes("..") ||
       storageKey.startsWith("/") ||
       storageKey.includes("\\") ||
+      // eslint-disable-next-line no-control-regex -- reject ASCII control characters at this boundary
       /[\x00-\x1f\x7f]/.test(storageKey) ||
       !storageKey.startsWith("tickets/") ||
       storageKey.split("/").some(

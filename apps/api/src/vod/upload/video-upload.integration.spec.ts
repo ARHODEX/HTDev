@@ -10,12 +10,6 @@ import {
 import { LocalObjectStorage } from "../storage/local-object-storage";
 import { VideoUploadService } from "./video-upload.service";
 
-function mp4Fixture(size = 128): Buffer {
-  const buf = Buffer.alloc(size, 0);
-  Buffer.from("ftyp").copy(buf, 4);
-  return buf;
-}
-
 type AssetRow = {
   id: string;
   courseId: string;

@@ -73,6 +73,7 @@ export function assertSafeObjectKey(objectKey: string): void {
     objectKey.includes("..") ||
     objectKey.startsWith("/") ||
     objectKey.includes("\\") ||
+    // eslint-disable-next-line no-control-regex -- reject ASCII control characters at this boundary
     /[\x00-\x1f\x7f]/.test(objectKey) ||
     objectKey.split("/").some(
       (segment) =>

@@ -424,13 +424,13 @@ test('B04-ADM-001 OWNER pages through filtered order history',async({page,studen
   await db.user.update({where:{id:student.id},data:{role:'OWNER'}});
   await db.order.createMany({data:Array.from({length:31},()=>({courseId:course.id,userId:student.id,status:'FAILED' as const,listPriceToman:100,amountToman:100}))});
   await login(page,student.phone);
-  await page.goto('/admin/orders?status=FAILED&q='+student.username);
+  await page.goto('/admin/orders?status=FAILED&pageSize=30&q='+student.username);
   const first=await page.locator('tbody tr').first().innerText();
-  await page.getByRole('link',{name:'صفحهٔ بعد'}).click();
+  await page.getByRole('link',{name:'بعدی',exact:true}).click();
   await expect(page).toHaveURL(/page=2/);
   await expect(page.locator('tbody tr')).toHaveCount(1);
   expect(await page.locator('tbody tr').innerText()).not.toEqual(first);
-  await page.getByRole('link',{name:'صفحهٔ قبل'}).click();
+  await page.getByRole('link',{name:'قبلی',exact:true}).click();
   await expect(page.locator('tbody tr')).toHaveCount(30);
 });
 
@@ -487,21 +487,21 @@ test('B04-ADM-002 OWNER recovers a detail read and cancels an isolated order', a
   expect((await db.order.findUniqueOrThrow({where:{id:order.id}})).status).toBe('PENDING');
   await db.user.update({where:{id:student.id},data:{role:'OWNER'}});
   await page.goto('/admin/orders?q=' + student.username);
-  await page.locator('a[href="' + path + '"]').click();
-  await expect(page.getByRole('heading',{name:'جزئیات سفارش'})).toBeVisible();
+  await page.locator('a[href$="/orders/' + order.id + '"]').first().click();
+  await expect(page.getByRole('heading',{name:course.title,level:1})).toBeVisible();
   await page.request.get('http://127.0.0.1:4012/__e2e__/fault',{params:{path}});
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('دریافت جزئیات سفارش ممکن نشد.');
-  await expect(page.getByLabel('تغییر وضعیت سفارش')).toHaveCount(0);
+  await expect(page.getByRole('radiogroup',{name:'وضعیت بعدی سفارش'})).toHaveCount(0);
   await page.request.get('http://127.0.0.1:4012/__e2e__/fault');
   await page.getByRole('link',{name:'تلاش دوباره'}).click();
-  await page.getByLabel('تغییر وضعیت سفارش').selectOption('CANCELED');
-  page.once('dialog', dialog => dialog.accept());
-  await page.getByRole('button',{name:'اعمال وضعیت'}).click();
+  await page.getByRole('radio',{name:'لغوشده'}).click();
+  await page.getByRole('button',{name:'اعمال وضعیت…'}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'لغو سفارش'}).click();
   await expect.poll(() => db.activityLog.count({where:{actorId:student.id,entityId:order.id,action:'order.status_update'}})).toBe(1);
   expect((await db.order.findUniqueOrThrow({where:{id:order.id}})).status).toBe('CANCELED');
   await page.reload();
-  await expect(page.getByText('لغوشده',{exact:true})).toBeVisible();
+  await expect(page.getByText('لغوشده',{exact:true}).first()).toBeVisible();
 });
 
 test('P0 authentication journeys persist a single account and a revocable browser session', async ({page, db, student}) => {

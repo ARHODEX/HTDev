@@ -7,12 +7,6 @@ import {
   VIDEO_MASTER_MAX_BYTES,
 } from "./video-upload.rules";
 
-function mp4Fixture(size = 64): Buffer {
-  const buf = Buffer.alloc(size, 0);
-  Buffer.from("ftyp").copy(buf, 4);
-  return buf;
-}
-
 describe("video-upload.rules", () => {
   it("accepts magic-matched mp4", () => {
     const validMp4 = Buffer.alloc(24);

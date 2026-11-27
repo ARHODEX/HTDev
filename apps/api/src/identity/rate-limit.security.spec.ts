@@ -29,7 +29,7 @@ function setup(bucket = "otp_verify", count = 31) {
     eval: vi.fn().mockResolvedValue(count),
   };
 
-  const state = guard as any;
+  const state = guard as unknown as { redis: typeof redis; redisReady: boolean; maxMemoryBuckets: number; memory: Map<string, unknown> };
   state.redis = redis;
   state.redisReady = true;
 

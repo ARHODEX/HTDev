@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
-import { UserRole } from "@zharfa/database";
+import { UserRole, type User } from "@zharfa/database";
 import { CommerceService } from "../commerce/commerce.service";
 import { TicketsService } from "../tickets/tickets.service";
 
 const actor = {
   id: "test-user-a",
   role: UserRole.STUDENT,
-};
+} as User;
 
 const foreignTicket = {
   id: "test-ticket-b",
@@ -103,9 +103,9 @@ describe("Resource ownership security", () => {
 
     await expect(
       service.replyAsStudent(
-        actor as any,
+        actor,
         foreignTicket.id,
-        { body: "Synthetic security test" } as any,
+        { body: "Synthetic security test" },
       ),
     ).rejects.toMatchObject({ status: 403 });
 
@@ -135,7 +135,7 @@ describe("Resource ownership security", () => {
 
     await expect(
       service.downloadAttachment(
-        actor as any,
+        actor,
         "test-attachment-b",
       ),
     ).rejects.toMatchObject({ status: 403 });
@@ -172,9 +172,9 @@ describe("Resource ownership security", () => {
 
     await expect(
       service.replyAsInstructor(
-        { ...actor, role: UserRole.INSTRUCTOR } as any,
+        { ...actor, role: UserRole.INSTRUCTOR },
         foreignTicket.id,
-        { body: "Synthetic security test" } as any,
+        { body: "Synthetic security test" },
       ),
     ).rejects.toMatchObject({ status: 403 });
 

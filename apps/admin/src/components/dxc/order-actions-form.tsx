@@ -3,7 +3,7 @@
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { allowedOrderTransitions } from "@/lib/admin-rbac";
 import { useRouter } from "@/i18n/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button, Dialog, Notice } from "@/components/dxc/zharfa-ui-shim";
 import { authFetch } from "@/lib/api-client";
 import { orderStatusLabel } from "@/lib/commerce-shared";
@@ -69,16 +69,12 @@ export function OrderActionsForm({
     isOwner,
   );
   const canRetryLicense = retryAvailable && can("spotplayer.retry");
-  const [nextStatus, setNextStatus] = useState("");
+  const [selectedStatus, setNextStatus] = useState("");
+  const nextStatus = allowedNextStatuses.includes(selectedStatus) ? selectedStatus : "";
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<"status" | "license" | null>(null);
-
-  useEffect(() => {
-    const next = allowedOrderTransitions(possibleStatuses, permissions, isOwner);
-    setNextStatus((prev) => (next.includes(prev) ? prev : ""));
-  }, [possibleStatuses, permissions, isOwner]);
 
   const confirm = useMemo(
     () => (nextStatus ? confirmCopy(nextStatus) : null),

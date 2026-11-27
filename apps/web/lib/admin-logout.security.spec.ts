@@ -13,13 +13,13 @@ const mocks = vi.hoisted(() => ({
   setCookie: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({
+vi.mock("../../admin/node_modules/next/headers.js", () => ({
   cookies: async () => ({
     get: mocks.cookie,
   }),
 }));
 
-vi.mock("next/server", () => ({
+vi.mock("../../admin/node_modules/next/server.js", () => ({
   NextResponse: {
     json: (body: unknown, init?: ResponseInit) => {
       const response = Response.json(body, init);
@@ -51,9 +51,6 @@ vi.mock("../../admin/src/lib/owner-marker", () => ({
   OWNER_MARKER_COOKIE: "owner-test-marker",
 }));
 
-vi.mock("../../admin/src/lib/csrf", async () => {
-  return await import("../../admin/src/lib/csrf");
-});
 
 vi.mock("../../admin/src/lib/site-url", () => ({
   siteUrl: () => "https://dxcode.ir",
