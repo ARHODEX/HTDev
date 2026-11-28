@@ -313,7 +313,10 @@ def execute_locked(action):
         source.mkdir()
         archive = directory / "src.tar"
         run("git", "archive", "-o", str(archive), rev)
-        run("tar", "-xf", str(archive), "-C", str(source))
+        run(
+            "tar", "--same-permissions", "--no-same-owner",
+            "-xf", str(archive), "-C", str(source),
+        )
         overlay = directory / "build.json"
         overlay.write_text(json.dumps({"services": {svc: {"image": f"htdev-{svc}:{rev}", "build": {
             "context": str(source), "labels": {"org.opencontainers.image.revision": rev}}} for svc in (*APPS, "migrate")}}))

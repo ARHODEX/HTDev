@@ -29,11 +29,19 @@ COPY packages/config/package.json packages/config/
 COPY packages/database/package.json packages/database/
 COPY apps/worker/package.json apps/worker/
 RUN pnpm install --frozen-lockfile --prod --filter @zharfa/worker...
-RUN --mount=type=bind,from=builder,source=/app/node_modules,target=/generated,ro \
-    set -eu; client="$(readlink -f packages/database/node_modules/@prisma/client)"; \
-    target="$(dirname "$(dirname "$client")")/.prisma"; \
-    src="$(find /generated -type d -path '*/node_modules/.prisma/client' -print -quit)"; \
-    test -f "$src/default.js"; mkdir -p "$target"; cp -a "$src" "$target/client"
+RUN --mount=type=bind,from=builder,source=/app,target=/generated,ro \
+    set -eu; \
+    src_client="$(cd /generated/packages/database && node -p "require.resolve('@prisma/client/package.json')")"; \
+    dst_client="$(cd /app/packages/database && node -p "require.resolve('@prisma/client/package.json')")"; \
+    src="$(dirname "$(dirname "$src_client")")/.prisma/client"; \
+    dst="$(dirname "$(dirname "$dst_client")")/.prisma/client"; \
+    test -f "$src/schema.prisma"; \
+    test -f "$src/index.js"; \
+    rm -rf "$dst"; \
+    mkdir -p "$dst"; \
+    cp -a "$src/." "$dst/"; \
+    cd /app/packages/database; \
+    node -e "const { PrismaClient } = require('@prisma/client'); new PrismaClient(); console.log('PRISMA_RUNTIME_CLIENT_OK')"
 COPY --from=builder /app/packages/database/dist ./packages/database/dist
 COPY --from=builder /app/packages/config ./packages/config
 
@@ -52,7 +60,13 @@ COPY --from=runtime-deps /app/packages ./packages
 COPY --from=builder /app/apps/worker/package.json ./apps/worker/
 COPY --from=builder /app/apps/worker/dist ./apps/worker/dist
 COPY --from=runtime-deps /app/apps/worker/node_modules ./apps/worker/node_modules
+# Keep runtime code root-owned and readable by the unprivileged user.
+RUN chmod -R a+rX /app/packages/config /app/packages/database/dist \
+    && chmod a+r /app/packages/database/package.json \
+        /app/package.json /app/apps/worker/package.json
+
 USER zharfa
 WORKDIR /app/apps/worker
+RUN node -e "require('@zharfa/database'); require('@zharfa/config/assert-production-env'); console.log('NON_ROOT_RUNTIME_IMPORTS_OK')"
 EXPOSE 4001
 CMD ["node", "dist/main.js"]
