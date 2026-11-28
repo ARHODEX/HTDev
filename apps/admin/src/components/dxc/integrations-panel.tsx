@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DxcPanel } from "@/components/dxc/page-kit";
@@ -33,9 +33,12 @@ export function IntegrationsPanel({
     setItems(data);
   }
 
-  useEffect(() => {
+  const [previousInitial, setPreviousInitial] = useState(initial);
+
+  if (previousInitial !== initial) {
+    setPreviousInitial(initial);
     setItems(initial);
-  }, [initial]);
+  }
 
   async function saveOpenAi(event: FormEvent) {
     event.preventDefault();

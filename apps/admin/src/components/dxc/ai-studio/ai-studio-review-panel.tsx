@@ -48,9 +48,29 @@ export function AiStudioReviewPanel() {
   }
 
   useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!canReview) return;
+    let cancelled = false;
+    async function fetchInitial() {
+        try {
+          const res = await authFetch<{ items: PendingItem[] }>(
+            "/api/admin/ai-studio/review/pending",
+          );
+          if (!cancelled) setItems(res.items);
+        } catch (err) {
+          if (!cancelled) setError(err instanceof Error ? err.message : "بارگذاری صف ناموفق بود.");
+        }
+    }
+
+    void fetchInitial().catch((err: unknown) => {
+      if (!cancelled) {
+        setError(err instanceof Error ? err.message : "خطا");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canReview]);
 
   async function openItem(id: string) {
     setBusy(true);

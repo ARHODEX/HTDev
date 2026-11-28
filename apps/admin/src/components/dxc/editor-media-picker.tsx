@@ -75,26 +75,49 @@ export function EditorMediaPicker({
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [libraryQuery, setLibraryQuery] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
-    setTab("upload");
-    setUrl("");
-    setAlt(kind === "video" ? "ویدیو" : "تصویر");
-    setError(null);
-    setBusy(false);
-    setCategoryFilter("all");
-    setLibraryQuery("");
-  }, [open, kind]);
+  const pickerKey = open ? kind : null;
+  const [previousPickerKey, setPreviousPickerKey] =
+    useState<EditorMediaKind | null>(null);
+
+  if (previousPickerKey !== pickerKey) {
+    setPreviousPickerKey(pickerKey);
+
+    if (open) {
+      setTab("upload");
+      setUrl("");
+      setAlt(kind === "video" ? "ویدیو" : "تصویر");
+      setError(null);
+      setBusy(false);
+      setLibrary([]);
+      setCategoryFilter("all");
+      setLibraryQuery("");
+    }
+  }
+
+  const libraryKey =
+    open && tab === "library" ? kind : null;
+
+  const [previousLibraryKey, setPreviousLibraryKey] =
+    useState<EditorMediaKind | null>(null);
+
+  if (previousLibraryKey !== libraryKey) {
+    setPreviousLibraryKey(libraryKey);
+    setLibraryLoading(libraryKey !== null);
+
+    if (libraryKey !== null) {
+      setError(null);
+    }
+  }
 
   useEffect(() => {
     if (!open || tab !== "library") return;
     let cancelled = false;
-    setLibraryLoading(true);
-    setError(null);
+    const controller = new AbortController();
     void (async () => {
       try {
         const res = await fetch(`/api/admin/uploads/library?kind=${kind}`, {
           cache: "no-store",
+          signal: controller.signal,
         });
         const data = (await res.json()) as {
           items?: LibraryItem[];
@@ -123,6 +146,7 @@ export function EditorMediaPicker({
     })();
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [open, tab, kind]);
 

@@ -62,10 +62,25 @@ export function AiStudioResourcePanel({
   }, [loadPath]);
 
   useEffect(() => {
-    void load().catch((e: unknown) =>
-      setError(e instanceof Error ? e.message : "خطا"),
-    );
-  }, [load]);
+    const controller = new AbortController();
+
+    void authFetch<unknown>(loadPath, {
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        const picked = pickRows(data);
+        setRows(picked.rows);
+        setTotal(picked.total);
+      })
+      .catch((e: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(e instanceof Error ? e.message : "خطا");
+        }
+      });
+
+    return () => controller.abort();
+  }, [loadPath]);
 
   async function scan() {
     if (!scanPath) return;

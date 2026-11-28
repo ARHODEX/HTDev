@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DxCodeMark } from "@/components/dxc/dxcode-brand";
 import "./globals.css";
 
@@ -66,12 +67,12 @@ export default function RootNotFound() {
             </header>
 
             <div className="relative border-t border-gray-100 px-6 pt-5 pb-6 sm:px-8 sm:pb-8 dark:border-white/8">
-              <a
+              <Link
                 href="/"
                 className="bg-brand-500 shadow-theme-xs hover:bg-brand-600 inline-flex h-11 w-full items-center justify-center rounded-lg px-5 text-sm font-medium text-white transition"
               >
                 بازگشت به داشبورد
-              </a>
+              </Link>
               <p className="mt-5 text-center text-xs text-gray-400 dark:text-gray-500">
                 <span lang="en" dir="ltr">
                   © {year} DXCode

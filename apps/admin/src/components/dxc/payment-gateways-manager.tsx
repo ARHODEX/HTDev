@@ -28,7 +28,7 @@ import {
   gatewayHealthPresentation,
 } from "@/lib/status-labels";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 type Draft = {
   technicalEnabled: boolean;
@@ -96,9 +96,12 @@ export function PaymentGatewaysManager({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [previousInitial, setPreviousInitial] = useState(initial);
+
+  if (previousInitial !== initial) {
+    setPreviousInitial(initial);
     setItems(initial);
-  }, [initial]);
+  }
 
   function openEdit(g: AdminGateway) {
     setEditing(g);

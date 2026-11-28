@@ -39,9 +39,35 @@ export function AiStudioTopicMapPanel() {
 
   useEffect(() => {
     if (!allowed) return;
-    void load().catch((e: unknown) =>
-      setError(e instanceof Error ? e.message : "خطا"),
-    );
+    let cancelled = false;
+    async function fetchInitial() {
+        const data = await authFetch<Record<string, unknown>>("/api/admin/ai-studio/topic-map");
+        if (Array.isArray(data.items)) {
+          if (!cancelled) setItems(data.items as Row[]);
+          if (!cancelled) setTotal(Number(data.total ?? (data.items as unknown[]).length));
+        } else if (Array.isArray(data.nodes)) {
+          if (!cancelled) setItems(data.nodes as Row[]);
+          if (!cancelled) setTotal((data.nodes as unknown[]).length);
+          if (!cancelled) setExtra(typeof data.scoreDefinition === "string" ? data.scoreDefinition : null);
+        } else if (Array.isArray(data.runs)) {
+          if (!cancelled) setItems(data.runs as Row[]);
+          if (!cancelled) setTotal((data.runs as unknown[]).length);
+          if (!cancelled) setExtra(typeof data.scoreDefinition === "string" ? data.scoreDefinition : null);
+        } else {
+          if (!cancelled) setItems([]);
+          if (!cancelled) setTotal(0);
+        }
+    }
+
+    void fetchInitial().catch((err: unknown) => {
+      if (!cancelled) {
+        setError(err instanceof Error ? err.message : "خطا");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [allowed]);
 
   async function scan() {

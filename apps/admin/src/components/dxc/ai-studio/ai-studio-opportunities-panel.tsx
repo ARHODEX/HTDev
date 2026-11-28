@@ -39,9 +39,23 @@ export function AiStudioOpportunitiesPanel() {
 
   useEffect(() => {
     if (!allowed) return;
-    void load().catch((err: unknown) =>
-      setError(err instanceof Error ? err.message : "بارگذاری ناموفق"),
-    );
+    let cancelled = false;
+    async function fetchInitial() {
+        const data = await authFetch<Opportunity[]>(
+          "/api/admin/ai-studio/opportunities",
+        );
+        if (!cancelled) setRows(data);
+    }
+
+    void fetchInitial().catch((err: unknown) => {
+      if (!cancelled) {
+        setError(err instanceof Error ? err.message : "بارگذاری ناموفق");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [allowed]);
 
   async function discover(e: FormEvent) {

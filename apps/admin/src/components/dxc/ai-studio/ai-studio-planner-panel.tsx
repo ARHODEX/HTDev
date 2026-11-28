@@ -40,11 +40,29 @@ export function AiStudioPlannerPanel() {
   }
 
   useEffect(() => {
-    void load().catch((err) =>
-      setError(err instanceof Error ? err.message : "بارگذاری تقویم ناموفق"),
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!allowed) return;
+    let cancelled = false;
+    async function fetchInitial() {
+        const res = await authFetch<{
+          weekStart: string;
+          policy: string;
+          items: PlanItem[];
+        }>("/api/admin/ai-studio/planner/week");
+        if (!cancelled) setWeekStart(res.weekStart);
+        if (!cancelled) setPolicy(res.policy);
+        if (!cancelled) setItems(res.items);
+    }
+
+    void fetchInitial().catch((err: unknown) => {
+      if (!cancelled) {
+        setError(err instanceof Error ? err.message : "بارگذاری تقویم ناموفق");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [allowed]);
 
   async function generate() {
     if (!allowed) return;

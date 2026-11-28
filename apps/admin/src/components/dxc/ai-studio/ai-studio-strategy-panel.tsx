@@ -42,9 +42,26 @@ export function AiStudioStrategyPanel() {
 
   useEffect(() => {
     if (!allowed) return;
-    void load().catch((e: unknown) =>
-      setError(e instanceof Error ? e.message : "خطا"),
-    );
+    let cancelled = false;
+    async function fetchInitial() {
+        const data = await authFetch<{
+          weekStart: string;
+          items: Proposal[];
+          autoPublish: boolean;
+        }>("/api/admin/ai-studio/strategy/week");
+        if (!cancelled) setItems(data.items);
+        if (!cancelled) setWeekStart(data.weekStart);
+    }
+
+    void fetchInitial().catch((err: unknown) => {
+      if (!cancelled) {
+        setError(err instanceof Error ? err.message : "خطا");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [allowed]);
 
   async function generate() {

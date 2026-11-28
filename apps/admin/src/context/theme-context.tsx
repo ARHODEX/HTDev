@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 
 type ThemeMode = "light" | "dark" | "auto";
 type ResolvedTheme = "light" | "dark";
@@ -15,71 +15,109 @@ type ThemeContextType = {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const [themeMode, setThemeModeState] = useState<ThemeMode>("light");
-  const [theme, setTheme] = useState<ResolvedTheme>("light");
-  const [isInitialized, setIsInitialized] = useState(false);
+const THEME_EVENT = "dxcode:theme-change";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+function readThemeMode(): ThemeMode {
+  try {
+    const saved =
+      localStorage.getItem("theme-mode") ||
+      localStorage.getItem("theme");
+
+    return saved === "dark" || saved === "auto"
+      ? saved
+      : "light";
+  } catch {
+    return "light";
+  }
+}
+
+function subscribeTheme(callback: () => void) {
+  window.addEventListener(THEME_EVENT, callback);
+  window.addEventListener("storage", callback);
+
+  return () => {
+    window.removeEventListener(THEME_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function subscribeSystemTheme(callback: () => void) {
+  const media = window.matchMedia(DARK_QUERY);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+function readSystemTheme(): ResolvedTheme {
+  return window.matchMedia(DARK_QUERY).matches
+    ? "dark"
+    : "light";
+}
+
+function serverTheme(): "light" {
+  return "light";
+}
+
+let volatileMode: ThemeMode | undefined;
+
+function getMode(): ThemeMode {
+  return volatileMode ?? readThemeMode();
+}
+
+export const ThemeProvider: React.FC<{
+  children: React.ReactNode;
+}> = ({ children }) => {
+  const storedMode = useSyncExternalStore<ThemeMode | null>(
+    subscribeTheme,
+    getMode,
+    () => null,
+  );
+
+  const themeMode = storedMode ?? "light";
+
+  const systemTheme = useSyncExternalStore(
+    subscribeSystemTheme,
+    readSystemTheme,
+    serverTheme,
+  );
+
+  const theme = themeMode === "auto"
+    ? systemTheme
+    : themeMode;
 
   useEffect(() => {
-    // This code will only run on the client side
-    const savedMode = localStorage.getItem("theme-mode") as ThemeMode | null;
-    const legacySavedTheme = localStorage.getItem(
-      "theme",
-    ) as ResolvedTheme | null;
-    const initialMode = savedMode || (legacySavedTheme as ThemeMode) || "light";
+    if (storedMode === null) return;
 
-    setThemeModeState(initialMode);
-    setIsInitialized(true);
-  }, []);
+    document.documentElement.classList.toggle(
+      "dark",
+      theme === "dark",
+    );
 
-  useEffect(() => {
-    if (!isInitialized) return;
+    document.documentElement.setAttribute(
+      "data-color-scheme",
+      theme,
+    );
 
-    localStorage.setItem("theme-mode", themeMode);
-
-    if (themeMode === "auto") {
-      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-
-      const handleChange = () => {
-        const resolved = mediaQuery.matches ? "dark" : "light";
-        setTheme(resolved);
-      };
-
-      handleChange();
-
-      mediaQuery.addEventListener("change", handleChange);
-      return () => {
-        mediaQuery.removeEventListener("change", handleChange);
-      };
-    } else {
-      setTheme(themeMode as ResolvedTheme);
-    }
-  }, [themeMode, isInitialized]);
-
-  useEffect(() => {
-    if (isInitialized) {
+    try {
       localStorage.setItem("theme", theme);
-      if (theme === "dark") {
-        document.documentElement.classList.add("dark");
-        document.documentElement.setAttribute("data-color-scheme", "dark");
-      } else {
-        document.documentElement.classList.remove("dark");
-        document.documentElement.setAttribute("data-color-scheme", "light");
-      }
+    } catch {
+      // Storage may be unavailable.
     }
-  }, [theme, isInitialized]);
+  }, [theme, storedMode]);
 
   const setThemeMode = (mode: ThemeMode) => {
-    setThemeModeState(mode);
+    try {
+      localStorage.setItem("theme-mode", mode);
+      volatileMode = undefined;
+    } catch {
+      volatileMode = mode;
+    }
+
+    window.dispatchEvent(new Event(THEME_EVENT));
   };
 
   const toggleTheme = () => {
-    setThemeModeState((prevMode) => {
-      const currentResolved = theme;
-      return currentResolved === "light" ? "dark" : "light";
-    });
+    setThemeMode(theme === "light" ? "dark" : "light");
   };
 
   return (

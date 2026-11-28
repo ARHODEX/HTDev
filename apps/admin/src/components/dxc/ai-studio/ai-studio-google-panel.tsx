@@ -42,9 +42,23 @@ export function AiStudioGooglePanel() {
 
   useEffect(() => {
     if (!allowed) return;
-    void refresh().catch((err: unknown) =>
-      setError(err instanceof Error ? err.message : "بارگذاری ناموفق"),
-    );
+    let cancelled = false;
+    async function fetchInitial() {
+        const data = await authFetch<GoogleStatus>(
+          "/api/admin/ai-studio/google/status",
+        );
+        if (!cancelled) setStatus(data);
+    }
+
+    void fetchInitial().catch((err: unknown) => {
+      if (!cancelled) {
+        setError(err instanceof Error ? err.message : "بارگذاری ناموفق");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [allowed]);
 
   async function syncGsc() {

@@ -40,9 +40,24 @@ export function AiStudioKeywordsPanel() {
   }
 
   useEffect(() => {
-    void load().catch((e) =>
-      setError(e instanceof Error ? e.message : "خطا"),
-    );
+    let cancelled = false;
+    async function fetchInitial() {
+        const data = await authFetch<{ total: number; items: Kw[] }>(
+          `/api/admin/ai-studio/keywords?page=1&pageSize=30`,
+        );
+        if (!cancelled) setItems(data.items);
+        if (!cancelled) setTotal(data.total);
+    }
+
+    void fetchInitial().catch((err: unknown) => {
+      if (!cancelled) {
+        setError(err instanceof Error ? err.message : "خطا");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function ingest(e: FormEvent) {

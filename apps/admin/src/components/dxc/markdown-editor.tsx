@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import {
+import { useLayoutEffect,
   useCallback,
   useId,
   useMemo,
@@ -186,18 +186,21 @@ export function MarkdownEditor({
 }) {
   const autoId = useId();
   const fieldId = id ?? autoId;
-  const apiRef = useRef<TextAreaTextApi | null>(null);
+  const [pickerApi, setPickerApi] =
+    useState<TextAreaTextApi | null>(null);
   const valueRef = useRef(value);
-  valueRef.current = value;
+  useLayoutEffect(() => {
+    valueRef.current = value;
+  }, [value]);
   const [pickerKind, setPickerKind] = useState<EditorMediaKind | null>(null);
   const height = Math.max(360, rows * 24);
 
   const openImage = useCallback((api: TextAreaTextApi) => {
-    apiRef.current = api;
+    setPickerApi(() => api);
     setPickerKind("image");
   }, []);
   const openVideo = useCallback((api: TextAreaTextApi) => {
-    apiRef.current = api;
+    setPickerApi(() => api);
     setPickerKind("video");
   }, []);
 
@@ -206,11 +209,16 @@ export function MarkdownEditor({
     [openImage, openVideo],
   );
 
-  function applyMedia(kind: EditorMediaKind, url: string, alt: string) {
+  function applyMedia(
+    kind: EditorMediaKind,
+    url: string,
+    alt: string,
+    api?: TextAreaTextApi | null,
+  ) {
     const snippet = mediaSnippet(kind, url, alt);
-    if (apiRef.current) {
-      insertSnippet(apiRef.current, snippet);
-      apiRef.current = null;
+    if (api) {
+      insertSnippet(api, snippet);
+      setPickerApi(null);
       return;
     }
     const textarea = document.getElementById(
@@ -312,11 +320,11 @@ export function MarkdownEditor({
         kind={pickerKind ?? "image"}
         onClose={() => {
           setPickerKind(null);
-          apiRef.current = null;
+          setPickerApi(null);
         }}
         onInsert={({ url, alt }) => {
           if (!pickerKind) return;
-          applyMedia(pickerKind, url, alt);
+          applyMedia(pickerKind, url, alt, pickerApi);
         }}
       />
     </div>

@@ -60,9 +60,46 @@ function CourseNotesEditorContent({
     }
   }
 
+  const [previousCourseId, setPreviousCourseId] =
+    useState(courseId);
+
+  if (previousCourseId !== courseId) {
+    setPreviousCourseId(courseId);
+    setBooting(true);
+    setNotes([]);
+    setError(null);
+    setEditingId(null);
+    setDraft(EMPTY);
+  }
+
   useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const controller = new AbortController();
+
+    const qs = courseId
+      ? `?scope=course&courseId=${encodeURIComponent(courseId)}`
+      : "?scope=global";
+
+    void authFetch<CourseNoteRow[]>(
+      `/api/admin/cms/course-notes${qs}`,
+      { signal: controller.signal },
+    )
+      .then((rows) => {
+        if (!controller.signal.aborted) setNotes(rows);
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error
+            ? err.message
+            : "خواندن نکات ناموفق بود.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setBooting(false);
+        }
+      });
+
+    return () => controller.abort();
   }, [courseId]);
 
   function startEdit(note: CourseNoteRow) {

@@ -97,10 +97,14 @@ function SidebarProvider({
     return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open);
   }, [isMobile, setOpen, setOpenMobile]);
 
-  // Close mobile sidebar on route change
-  React.useEffect(() => {
+  // Reset mobile navigation when the route changes.
+  const [previousPathname, setPreviousPathname] =
+    React.useState(pathname);
+
+  if (pathname !== previousPathname) {
+    setPreviousPathname(pathname);
     setOpenMobile(false);
-  }, [pathname]);
+  }
 
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {

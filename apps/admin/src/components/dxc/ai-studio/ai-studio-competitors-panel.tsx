@@ -62,9 +62,25 @@ export function AiStudioCompetitorsPanel() {
 
   useEffect(() => {
     if (!allowed) return;
-    void refresh().catch((err: unknown) =>
-      setError(err instanceof Error ? err.message : "بارگذاری ناموفق"),
-    );
+    let cancelled = false;
+    async function fetchInitial() {
+        const [list, cmp] = await Promise.all([
+          authFetch<Competitor[]>("/api/admin/ai-studio/competitors"),
+          authFetch<Comparison>("/api/admin/ai-studio/competitors/comparison"),
+        ]);
+        if (!cancelled) setRows(list);
+        if (!cancelled) setComparison(cmp);
+    }
+
+    void fetchInitial().catch((err: unknown) => {
+      if (!cancelled) {
+        setError(err instanceof Error ? err.message : "بارگذاری ناموفق");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [allowed]);
 
   async function scanAll() {

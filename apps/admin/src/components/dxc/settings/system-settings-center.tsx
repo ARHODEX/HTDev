@@ -328,26 +328,65 @@ export function SystemSettingsCenter() {
 
   useEffect(() => {
     if (!canRead) return;
-    void load().catch((err) =>
-      setError(err instanceof Error ? err.message : "بارگذاری ناموفق"),
-    );
-  }, [load, canRead]);
+
+    const controller = new AbortController();
+
+    void authFetch<Overview>("/api/admin/settings", {
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (!controller.signal.aborted) setOverview(data);
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error
+            ? err.message
+            : "بارگذاری ناموفق");
+        }
+      });
+
+    return () => controller.abort();
+  }, [canRead]);
+
+  const auditActive = canRead && section === "audit";
+  const [previousAuditActive, setPreviousAuditActive] =
+    useState(false);
+
+  if (previousAuditActive !== auditActive) {
+    setPreviousAuditActive(auditActive);
+    setAuditLoading(auditActive);
+  }
 
   useEffect(() => {
-    if (section !== "audit") return;
-    setAuditLoading(true);
+    if (!auditActive) return;
+
+    const controller = new AbortController();
+
     void authFetch<{ items?: AuditRow[]; rows?: AuditRow[] }>(
       "/api/admin/settings/audit?pageSize=40",
+      { signal: controller.signal },
     )
       .then((data) => {
-        const rows = data.items ?? data.rows ?? (data as unknown as AuditRow[]);
+        if (controller.signal.aborted) return;
+        const rows = data.items ?? data.rows ??
+          (data as unknown as AuditRow[]);
         setAudit(Array.isArray(rows) ? rows : []);
       })
-      .catch((err) =>
-        setError(err instanceof Error ? err.message : "بارگذاری تاریخچه ناموفق"),
-      )
-      .finally(() => setAuditLoading(false));
-  }, [section]);
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error
+            ? err.message
+            : "بارگذاری تاریخچه ناموفق");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setAuditLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [auditActive]);
 
   const categoryNav = useMemo(() => {
     if (!overview) return [];

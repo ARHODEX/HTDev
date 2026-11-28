@@ -60,25 +60,36 @@ export function AiStudioFab() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [actionBusy, setBusy] = useState(false);
+  const [contextPending, setContextPending] = useState(false);
+  const busy = actionBusy || contextPending;
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [actions, setActions] = useState<AssistantAction[]>([]);
   const [policyLine, setPolicyLine] = useState<string | null>(null);
 
+  const contextKey = open && allowed ? pathname : null;
+  const [previousContextKey, setPreviousContextKey] =
+    useState<string | null>(null);
+
+  if (previousContextKey !== contextKey) {
+    setPreviousContextKey(contextKey);
+    setContextPending(contextKey !== null);
+    setError(null);
+  }
+
   useEffect(() => {
     if (!open || !allowed) return;
     const controller = new AbortController();
     const context = readPageContext(pathname);
-    setBusy(true);
-    setError(null);
     authFetch<TurnResponse>("/api/admin/ai-studio/assistant/turn", {
       method: "POST",
       signal: controller.signal,
       body: JSON.stringify({ ...context, message: "" }),
     })
       .then((data) => {
+        if (controller.signal.aborted) return;
         setSuggestions(data.suggestions);
         setActions(data.actions);
         setPolicyLine(policyText(data));
@@ -91,7 +102,7 @@ export function AiStudioFab() {
         setError(err instanceof Error ? err.message : "دستیار در دسترس نیست.");
       })
       .finally(() => {
-        if (!controller.signal.aborted) setBusy(false);
+        if (!controller.signal.aborted) setContextPending(false);
       });
     return () => controller.abort();
   }, [open, allowed, pathname]);

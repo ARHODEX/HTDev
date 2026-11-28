@@ -7,7 +7,7 @@
     "dev:web-only": "next dev --port 3000",
     "build": "next build",
     "start": "next start --port 3000",
-    "lint": "next lint",
+    "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
@@ -31,6 +31,7 @@
     "@types/react-dom": "^19.1.5",
     "eslint": "^9.39.5",
     "eslint-config-next": "15.5.29",
+    "eslint-plugin-react-hooks": "5.2.0",
     "typescript": "^5.8.3",
     "vitest": "^3.2.7"
   }
