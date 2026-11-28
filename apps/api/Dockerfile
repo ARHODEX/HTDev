@@ -33,8 +33,10 @@ RUN --mount=type=bind,from=builder,source=/app,target=/generated,ro \
     set -eu; \
     src_client="$(cd /generated/packages/database && node -p "require.resolve('@prisma/client/package.json')")"; \
     dst_client="$(cd /app/packages/database && node -p "require.resolve('@prisma/client/package.json')")"; \
-    src="$(dirname "$(dirname "$src_client")")/.prisma/client"; \
-    dst="$(dirname "$(dirname "$dst_client")")/.prisma/client"; \
+    src="$(dirname "$(dirname "$(dirname "$src_client")")")/.prisma/client"; \
+    dst="$(dirname "$(dirname "$(dirname "$dst_client")")")/.prisma/client"; \
+    echo "PRISMA_SOURCE=$src"; \
+    echo "PRISMA_DESTINATION=$dst"; \
     test -f "$src/schema.prisma"; \
     test -f "$src/index.js"; \
     rm -rf "$dst"; \
