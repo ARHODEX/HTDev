@@ -2,7 +2,7 @@
 
 **برند عمومی:** DXCode  
 **نام داخلی مونوریپو / پکیج‌ها:** Zharfa / HTDev (`@zharfa/*`)  
-**تاریخ اسنپ‌شات:** ۲۰۲۶-۱۱-۱۸  
+**تاریخ اسنپ‌شات:** ۲۰۲۶-۱۲-۰۱ (بازبینی بعد از بلوغ ادمین، تجارت و امنیت روی `main`)  
 **مخاطب:** مالک محصول، طراح، توسعه‌دهنده، اپراتور
 
 این سند **محصول طراحی‌ و پیاده‌سازی‌شده تا امروز** را از ابتدا تا انتها توصیف می‌کند: چه کسی برای چه کاری می‌آید، چه صفحه‌هایی وجود دارد، چه قوانینی غیرقابل‌تخلف‌اند، و مرز بین «آماده»، «نیازمند اعتبارنامه»، و «طراحی‌شده ولی هنوز کامل نشده» کجاست.
@@ -16,7 +16,9 @@
 | [`IMPLEMENTATION_STATUS.md`](./IMPLEMENTATION_STATUS.md) | وضعیت واقعی فیچرها |
 | [`DEPLOYMENT.md`](./DEPLOYMENT.md) | استقرار |
 | [`SECURITY.md`](../SECURITY.md) | اصول امنیتی |
-| [`admin-v2/`](./admin-v2/) | معماری پیشنهادی پنل ادمین نسل ۲ |
+| [`admin-design/SINGLE_ADMIN.md`](./admin-design/SINGLE_ADMIN.md) | تنها پنل ادمین و نحوهٔ سرو same-origin |
+| [`admin-design/DXCodeGlassTheme.md`](./admin-design/DXCodeGlassTheme.md) | زبان بصری ادمین |
+| [`ai-studio/`](./ai-studio/) | استودیوی هوش مصنوعی محتوا |
 | [`TOPICS.md`](./TOPICS.md) | هاب‌های موضوعی SEO |
 
 ---
@@ -48,45 +50,38 @@
 | نقش | کد | چه می‌کند |
 |-----|-----|-----------|
 | دانشجو | `STUDENT` | ثبت‌نام با موبایل، مرور کاتالوگ، خرید، دسترسی دوره، تیکت، اعلان، پروفایل |
-| مالک | `OWNER` | پنل `/admin` کامل: کاتالوگ، سفارش، مالی، CMS، VOD، امنیت، تنظیمات |
-| مدرس | `INSTRUCTOR` | پورتال `/instructor`: دوره‌های محول‌شده، کیف پول، درخواست تسویه؛ ارسال جلسه برای بازبینی |
+| مالک | `OWNER` | پنل `/admin` کامل: کاتالوگ، سفارش، مالی، CMS، VOD، امنیت، تنظیمات، AI Studio |
+| مدرس | `INSTRUCTOR` | پورتال `/instructor`: دوره‌های محول‌شده، جزئیات دوره، کیف پول، درخواست تسویه؛ ارسال جلسه برای بازبینی |
+| کارکنان ادمین | عضویت `AdminMembership` + نقش | با `ADMIN_RBAC_V1` به `/admin` دسترسی دانه‌ریز می‌گیرند؛ نقش کاربر جدا از `UserRole` است |
 
-جلسه با کوکی HttpOnly به نام `zharfa_session` نگه داشته می‌شود (BFF در Next.js + API NestJS).
+جلسه با کوکی HttpOnly به نام `zharfa_session` روی همان مبدأ فروشگاه (`:3000`) نگه داشته می‌شود. ورود مدیر از `/login` فروشگاه است، بعد `/admin`. بدون سشن مدیر، `/admin` برای بینندهٔ عمومی ۴۰۴ است.
 
 ---
 
 ## ۳. معماری محصول (نمای بالا)
 
 ```
-┌──────────────┐     BFF / cookie      ┌──────────────┐
-│  apps/web    │ ←──────────────────→  │  apps/api    │
-│  Next.js     │                       │  NestJS      │
-│  RTL UI      │                       │  Domain APIs │
-└──────┬───────┘                       └──────┬───────┘
-       │                                      │
-       │                               ┌──────▼───────┐
-       │                               │ Postgres     │
-       │                               │ (Prisma)     │
-       │                               └──────▲───────┘
-       │                                      │
-       │                               ┌──────┴───────┐
-       │                               │ apps/worker  │
-       │                               │ BullMQ       │
-       │                               │ SpotPlayer / │
-       │                               │ VOD / Content│
-       │                               └──────▲───────┘
-       │                                      │
-       └──────── Redis + (اختیاری MinIO) ─────┘
+مرورگر :3000
+   │
+   ├─ فروشگاه / داشبورد / مدرس ── apps/web ── BFF ── apps/api
+   │
+   └─ /admin ── rewrite ── apps/admin (:3100 فقط داخلی)
+                                │
+                         apps/api ── Postgres
+                                │
+                         apps/worker (لایسنس، VOD، محتوا، AI Studio)
+                                │
+                         Redis
 ```
 
 | قطعه | مسئولیت محصولی |
 |------|----------------|
-| `apps/web` | سایت عمومی، داشبورد دانشجو، ادمین، پورتال مدرس، پلیر، سبد |
-| `apps/api` | هویت، کاتالوگ، تجارت، تیکت، اعلان، SpotPlayer، VOD، SEO، CMS، ادمین |
-| `apps/worker` | صف‌ها: provisioning لایسنس، پردازش ویدیو، اتوماسیون ژورنال، نگهداری ops |
+| `apps/web` | سایت عمومی، داشبورد دانشجو، پورتال مدرس، پلیر، سبد، BFF؛ `/admin` را same-origin بازنویسی می‌کند |
+| `apps/admin` | تنها پنل مدیریت (`@zharfa/admin`، Next 16، Tailwind 4، DXCodeGlassTheme). مرورگر همیشه `:3000/admin` را می‌بیند؛ `:3100` فقط هدف داخلی rewrite است |
+| `apps/api` | هویت، کاتالوگ، تجارت، تیکت، اعلان، SpotPlayer، VOD، SEO، CMS، RBAC، AI Studio |
+| `apps/worker` | صف‌ها: provisioning لایسنس، پردازش ویدیو، اتوماسیون ژورنال، AI Studio، نگهداری ops |
 | `packages/database` | مدل دامنه و seed |
-| `packages/ui` | توکن‌ها و کامپوننت‌های پایه (`--zharfa-*`) |
-| سیستم بصری Disinab | صفحات برندمحور عمومی/داشبورد/ادمین با plate تیره navy |
+| `packages/ui` | توکن‌ها و کامپوننت‌های پایه فروشگاه (`--zharfa-*`) |
 
 زیرساخت لوکال: Postgres 16، Redis 7، MinIO (توسعه).
 
@@ -106,7 +101,11 @@
 - بدون کارت‌های جنریک داشبوردی در هیرو، بدون تم بنفش‌روی‌سفید یا cream/terracotta کلیشه‌ای
 - کامپوننت‌ها: `DisinabPlate`, `DisinabMark`, `DisinabBadge`, `DisinabTabs`, `DisinabFacts`, …
 
-سطوحی که با Disinab شکل گرفته‌اند (از جمله): خانه، کاتالوگ، مسیرها، ژورنال، FAQ، قوانین، سبد، تیکت‌ها، هدر/فوتر، منوی موبایل، شل ادمین، ۴۰۴، دیالوگ خروج.
+سطوح Disinab: خانه، کاتالوگ، مسیرها، ژورنال، سبد، تیکت دانشجو، هدر/فوتر، منوی موبایل، ۴۰۴ فروشگاه، دیالوگ خروج.
+
+### زبان بصری ادمین — DXCodeGlassTheme
+
+ادمین دیگر شل Disinab نیست. تنها UI مدیریت، TailAdmin با **DXCodeGlassTheme** است: پلیت شیشه‌ای، هاله نرم برند، light و dark، RTL. منبع: [`DXCodeGlassTheme.md`](./admin-design/DXCodeGlassTheme.md). شل قدیمی `AdminShell` / `disinab-admin` بازنشسته است.
 
 کروم سایت (نام برند، تگ‌لاین، گروه‌های ناوبری فوتر) از CMS دیتابیس (`CmsFooterContent` و صفحات مرتبط) خوانده می‌شود؛ پیش‌فرض کد DXCode است.
 
@@ -123,12 +122,10 @@
 | `/courses/[slug]` | جزئیات دوره، سیلابس، پیش‌نمایش، دوره مرتبط، یادداشت قبل از خرید، JSON-LD |
 | `/paths` · `/paths/[slug]` · `/paths/[slug]/[step]` | نقشه مسیر یادگیری و گام‌ها (محتوای markdown غنی) |
 | `/topics` · `/topics/[slug]` | هاب موضوعی SEO (سلسله‌مراتب تا عمق ۳) |
-| `/journal` · `/journal/[slug]` | مقالات آموزشی |
-| `/faq` | سوالات پرتکرار (CMS) |
-| `/terms` | شرایط استفاده |
+| `/journal` · `/journal/[slug]` | مقالات آموزشی (بلوک FAQ داخل مقاله، نه صفحهٔ مستقل `/faq`) |
 | `/cart` | سبد خرید |
 
-حالت‌های سیستمی: `/maintenance`، صفحات خطا/ممنوع/۴۰۴ با زبان Disinab.
+حالت‌های سیستمی: `/maintenance`، `/unavailable`، صفحات خطا/ممنوع/۴۰۴ با زبان Disinab. صفحهٔ مستقل `/faq` و `/terms` در درخت فعلی فروشگاه نیست؛ FAQ هنوز مدل CMS و بلوک داخل مقاله/گام مسیر است.
 
 ### ۵.۲ هویت
 
@@ -142,9 +139,9 @@
 ### ۵.۳ ارزیابی و خرید
 
 1. دوره `PAID` / `PRE_SALE` → افزودن به سبد / `/courses/[slug]/purchase`
-2. اعمال کوپن (در صورت اعتبار)
+2. اعمال کوپن (ظرفیت کوپن رزرو می‌شود تا مصرف هم‌زمان ظرفیت را دو بار نسوزاند)
 3. انتخاب درگاه: **زرین‌پال** یا **آقای پرداخت**
-4. برگشت به `/payments/pending|success|failure`
+4. برگشت به `/payments/pending|success|failure`؛ وضعیت نامطمئن درگاه در pending می‌ماند تا reconcile شود
 5. وضعیت `PAID` **فقط بعد از verify سمت سرور**؛ رفرش مرورگر به‌تنهایی کافی نیست
 6. دوره `FREE` → ثبت‌نام مستقیم بدون درگاه
 7. دوره `COMING_SOON` → لیست انتظار با موبایل (اعلان تا زمان اتصال درگاه SMS واقعی، عمدتاً console/dev)
@@ -174,7 +171,7 @@
 | مسیر | کار |
 |------|-----|
 | `/instructor` | خانه پورتال |
-| `/instructor/courses` | دوره‌های اختصاص‌یافته |
+| `/instructor/courses` · `/instructor/courses/[id]` | دوره‌های اختصاص‌یافته و جزئیات |
 | `/instructor/wallet` | کیف پول و دفتر کل |
 | `/instructor/withdrawals` | درخواست/پیگیری تسویه |
 
@@ -184,9 +181,9 @@
 
 ---
 
-## ۷. پنل مالک (`/admin`)
+## ۷. پنل مدیریت (`/admin`)
 
-فقط `OWNER`. شل RTL ادمین با زبان Disinab.
+یک پنل: `@zharfa/admin` روی همان مبدأ فروشگاه. دسترسی: `OWNER`، و با پرچم `ADMIN_RBAC_V1` کارکنان دارای عضویت و مجوز. ظاهر: DXCodeGlassTheme. جزئیات استقرار: [`SINGLE_ADMIN.md`](./admin-design/SINGLE_ADMIN.md).
 
 ### ۷.۱ فرماندهی و تحلیل
 
@@ -199,7 +196,9 @@
 | `/admin/analytics/courses` | عملکرد دوره‌ها از دیتابیس (نه ادعاهای ناپایش‌شده engagement) |
 | `/admin/activity` | لاگ فعالیت |
 | `/admin/security` | مرکز رویدادهای امنیتی |
-| `/admin/vod-ops` | عملیات و هشدارهای DX VOD |
+| `/admin/vod-ops` · `/assets` · `/jobs` | عملیات، دارایی و جاب‌های DX VOD |
+| `/admin/vod-migration` | مهاجرت ویدیو |
+| `/admin/ai-studio` | استودیوی محتوا (پشت پرچم `AI_STUDIO_V1`) |
 
 ### ۷.۲ آموزش و کاتالوگ
 
@@ -209,15 +208,17 @@
 | `/admin/categories` | دسته‌های تخت |
 | `/admin/topics` | هاب‌های موضوعی و روابط |
 | `/admin/paths` · گام‌ها | ویرایش مسیر یادگیری و استپ‌ها |
-| `/admin/instructors` · `[id]` | پروفایل مدرس، تخصیص، مالی |
-| `/admin/instructor-sessions` | صف بازبینی جلسات |
+| `/admin/instructors` · `new` · `[id]` | پروفایل مدرس، تخصیص، مالی |
+| `/admin/instructor-sessions` · `[id]` | صف و جزئیات بازبینی جلسات |
 
 ### ۷.۳ فروش و مالی
 
 | مسیر | کار |
 |------|-----|
-| `/admin/orders` · `[id]` | سفارش‌ها |
+| `/admin/orders` · `[id]` | سفارش‌ها (صفحه‌بندی پایدار وقتی مرتب‌سازی برابر است) |
+| `/admin/transactions` | تراکنش‌ها |
 | `/admin/payments` | وضعیت/تنظیم درگاه‌ها |
+| `/admin/settlements` | صف تسویه مدرس |
 | `/admin/coupons` | کوپن‌ها |
 | `/admin/customers` · `[id]` | مشتریان |
 
@@ -225,8 +226,9 @@
 
 | مسیر | کار |
 |------|-----|
-| `/admin/tickets` | تیکت‌ها (جزئیات امروز ممکن است از مسیر داشبورد باز شود) |
-| `/admin/cms` · FAQ | هدر/فوتر/خانه/مسیرها + FAQ |
+| `/admin/tickets` · `[id]` | تیکت و رشتهٔ پیام داخل خود ادمین |
+| `/admin/staff` · `/admin/roles` | کارکنان و نقش‌ها (RBAC) |
+| `/admin/cms` | هدر/فوتر/خانه/مسیرها؛ FAQ همچنان مدل CMS است |
 | `/admin/journal` · `automation` | مقالات و اتوماسیون هفتگی SEO |
 | `/admin/seo` · `seo/google` | پیشنهاد/مرکز سئو و اتصال گوگل |
 | `/admin/spotplayer` | تنظیمات و نگاشت لایسنس SpotPlayer |
@@ -234,7 +236,9 @@
 | `/admin/settings` | مرکز تنظیمات سیستم (env در اولویت؛ سکرت‌های DB رمزشده) |
 | `/admin/account` | حساب مدیر |
 
-نقشه نسل ۲ (هاب alerts/inbox، staff/roles، settlements، …) در [`admin-v2/`](./admin-v2/) طراحی شده؛ بخشی از آن هنوز roadmap است، نه لزوماً همه در UI فعلی.
+زیرشاخه‌های AI Studio (وقتی پرچم روشن است): articles، courses، keywords، research، review، planner، competitors، content-gaps، clusters، cannibalization، internal-links، opportunities، topic-map، seo-intelligence، technical-audit، google، audit، history، strategy، settings.
+
+[`admin-v2/`](./admin-v2/) هنوز سند معماری آن موج است. هاب یکپارچهٔ alerts/inbox در UI فعلی به‌صورت صفحهٔ مستقل دیده نمی‌شود.
 
 ---
 
@@ -287,8 +291,9 @@
 1. مرورگر برگشتی ≠ پرداخت موفق
 2. بدون merchant/PIN معتبر → خرید پولی غیرفعال یا وضعیت `IMPLEMENTED_BUT_CREDENTIALS_REQUIRED`
 3. mock فقط تست؛ در پروداکشن boot رد می‌شود
-4. idempotency روی callback/verify
-5. استرداد در آنالیتیکس به‌عنوان مقدار سفارش علامت می‌خورد، نه لزوماً تأیید درگاه استرداد
+4. idempotency روی callback/verify؛ پاسخ متناقض درگاه رد می‌شود و وضعیت نامطمئن برای reconcile نگه داشته می‌شود
+5. استرداد دسترسی و دفتر مدرس را برمی‌گرداند (`RefundAccessEvent`)؛ مبلغ استرداد در آنالیتیکس مقدار سفارش است، نه لزوماً تأیید تسویهٔ درگاه
+6. پخش دوره فقط با entitlement معتبر (ثبت‌نام/لایسنس) باز می‌شود
 
 درگاه‌های پشتیبانی‌شده: **ZarinPal**، **AqayePardakht**.
 
@@ -317,8 +322,8 @@
 
 آپلود مستر → پردازش/رندیشن HLS → کلید محتوا پیچیده → بازبینی → انتشار → سشن پخش با کنترل امنیتی → پیشرفت تماشا → رویداد/هشدار ops
 
-ادمین: `/admin/vod-ops`  
-اسناد امنیتی و runbook در `docs/security/DX_VOD_*`.
+ادمین: `/admin/vod-ops`، دارایی‌ها، جاب‌ها، و `/admin/vod-migration`.  
+صدور لایسنس و بازیابی پخش قطع‌شده گیت دارند. اسناد امنیتی و runbook در `docs/security/DX_VOD_*`.
 
 اصول: کلید خام به کلاینت لو نمی‌رود؛ MinIO برای پکیج VOD در پروداکشن نباید جایگزین storage خصوصی تعریف‌شده شود مگر تصمیم صریح مالک.
 
@@ -351,7 +356,8 @@
 | CMS خانه/مسیرها/فوتر | متن و ساختار کروم سایت از DB |
 | FAQ | آیتم‌های قابل مدیریت |
 | Journal | `Article` عمومی + ادیتور ادمین |
-| اتوماسیون هفتگی | تا ۳ مقاله/هفته از بانک کلیدواژه (Python / Flutter / Security)، QA gate، انتشار اختیاری با OpenAI یا fallback تحریریه |
+| اتوماسیون هفتگی | تا ۳ مقاله/هفته از بانک کلیدواژه، QA gate، انتشار اختیاری با مدل یا fallback تحریریه |
+| AI Studio | پژوهش، پیش‌نویس مقاله/دوره، بازبینی انسانی، تقویم، شکاف محتوا و ممیزی فنی؛ پیش‌فرض پشت `AI_STUDIO_V1` و بدون انتشار خودکار |
 | SEO suggestions | لاگ پیشنهاد و تصمیم |
 | Analytics داخلی | سشن و رویداد برای ترافیک/realtime (بدون ادعاهای فانل جعلی) |
 
@@ -361,19 +367,19 @@
 
 ### عمومی / دانشجو
 
-`/` · `/courses` · `/courses/[slug]` · `/courses/[slug]/purchase` · `/paths` · `/paths/[slug]` · `/paths/[slug]/[step]` · `/topics` · `/topics/[slug]` · `/journal` · `/journal/[slug]` · `/faq` · `/terms` · `/cart` · `/login` · `/register` · `/recover` · `/payments/*` · `/dashboard/*` · `/maintenance`
+`/` · `/courses` · `/courses/[slug]` · `/courses/[slug]/purchase` · `/paths` · `/paths/[slug]` · `/paths/[slug]/[step]` · `/topics` · `/topics/[slug]` · `/journal` · `/journal/[slug]` · `/cart` · `/login` · `/register` · `/recover` · `/payments/*` · `/dashboard/*` · `/maintenance` · `/unavailable`
 
 ### مدرس
 
-`/instructor` · `/instructor/courses` · `/instructor/wallet` · `/instructor/withdrawals`
+`/instructor` · `/instructor/courses` · `/instructor/courses/[id]` · `/instructor/wallet` · `/instructor/withdrawals`
 
-### مالک
+### مدیریت (same-origin روی :3000)
 
-`/admin` و زیرمسیرهای courses، categories، topics، paths، instructors، instructor-sessions، orders، payments، coupons، customers، tickets، cms/faq، journal(+automation)، seo(+google)، spotplayer، vod-ops، analytics/*، activity، security، integrations، settings، account
+`/admin` به‌علاوهٔ courses، categories، topics، paths، instructors، instructor-sessions، orders، transactions، settlements، payments، coupons، customers، tickets، staff، roles، cms، journal(+automation)، seo(+google)، ai-studio/*، spotplayer، vod-ops(+assets/jobs)، vod-migration، analytics/*، activity، security، integrations، settings، account
 
 ### API دامنه (Nest، پیشوند ماژول)
 
-`/identity/*` · `/catalog/*` · `/commerce/*` · `/spotplayer/*` · `/tickets/*` · `/notifications/*` · `/admin/*` · `/vod/*` · `/instructor/*` · `/seo/*` · `/cms` مرتبط · `/analytics` · health
+`/identity/*` · `/catalog/*` · `/commerce/*` · `/spotplayer/*` · `/tickets/*` · `/notifications/*` · `/admin/*` · `/vod/*` · `/instructor/*` · `/seo/*` · `/admin/ai-studio/*` · CMS · `/analytics` · health
 
 ---
 
@@ -385,7 +391,8 @@
 | ZarinPal | پرداخت | خرید پولی قفل/علامت‌دار |
 | AqayePardakht | پرداخت (+ sandbox رسمی) | مشابه |
 | SpotPlayer | لایسنس ویدیو | بدون کلید ساختگی |
-| OpenAI | نوشتن اتوماسیون ژورنال | fallback تحریریه |
+| OpenAI | نوشتن اتوماسیون ژورنال و مسیرهای legacy | fallback تحریریه |
+| xAI / Grok | مدل پیش‌فرض AI Studio وقتی پرچم روشن است | استودیو خاموش یا بدون کلید |
 | GSC/GA4 (ادمین SEO) | اتصال آنالیتیکس/سرچ | اختیاری |
 
 هیچ‌کدام «موفقیت نمایشی» در UI تولید نمی‌کنند.
@@ -400,8 +407,11 @@
 - پیوست تیکت هنوز روی دیسک خصوصی لوکال است (نه لزوماً URL امضاشده MinIO)
 - ریت‌لیمیت اعلان عمدتاً in-memory
 - CSP هنوز برای App Router اجازه inline script دارد
-- Admin V2 (staff/RBAC دانه‌ریز، inbox/alerts یکپارچه، …) بخشی طراحی‌شده و بخشی پیاده
-- E2E مرورگر کامل هنوز suite رسمی ندارد
+- RBAC کارکنان فقط با `ADMIN_RBAC_V1` فعال است؛ بدون پرچم، پنل همان مسیر مالک است
+- AI Studio فقط با `AI_STUDIO_V1` در API دیده می‌شود
+- هاب یکپارچهٔ alerts/inbox هنوز صفحهٔ مستقل ندارد
+- صفحهٔ عمومی مستقل FAQ و شرایط استفاده در درخت فعلی فروشگاه نیست
+- E2E مرورگر برای مسیرهای release وجود دارد؛ پوشش کامل محصول هنوز claim نمی‌شود
 - مارکت‌پلیس چندفروشنده هدف نیست
 
 ---
@@ -423,7 +433,10 @@ Seed: دسته، دوره، سیلابس، مسیر، کوپن، تنظیمات 
 
 | واژه | معنی در DXCode |
 |------|----------------|
-| Plate / Disinab | پوسته بصری تیره برندمحور صفحات |
+| Plate / Disinab | پوستهٔ تیرهٔ برندمحور فروشگاه و داشبورد دانشجو |
+| DXCodeGlassTheme | پوستهٔ شیشه‌ای تنها پنل ادمین |
+| ADMIN_RBAC_V1 | پرچم دسترسی دانه‌ریز کارکنان |
+| AI_STUDIO_V1 | پرچم استودیوی هوش مصنوعی محتوا |
 | Offer kind | چهره تجاری دوره (رایگان/پولی/پیش‌فروش/به‌زودی) |
 | Publication | آیا دوره در کاتالوگ عمومی است |
 | Provisioning | صدور دسترسی/لایسنس بعد از پرداخت |
