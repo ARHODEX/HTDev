@@ -1,3 +1,4 @@
+import { copy } from "@/i18n/copy";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -17,14 +18,17 @@ import {
   fetchAdminVodOpsOverview,
   formatDateFa,
 } from "@/lib/admin";
+import { getTranslations, getLocale } from "next-intl/server";
 import { requireAdminPage } from "@/lib/require-admin";
 
-const STATUS_LABEL: Record<string, string> = {
-  healthy: "سالم",
-  degraded: "کاهش‌یافته",
-  unavailable: "در دسترس نیست",
-  unknown: "نامشخص",
+function STATUS_LABEL(locale: string): Record<string, string> {
+  return {
+  healthy: copy(locale, "mf4428304d8f2"),
+  degraded: copy(locale, "m9b6bec2a10ce"),
+  unavailable: copy(locale, "mf9bd89fdbbae"),
+  unknown: copy(locale, "me97fd251c8fe"),
 };
+}
 
 const STATUS_COLOR: Record<string, "success" | "warning" | "error" | "info"> = {
   healthy: "success",
@@ -56,7 +60,10 @@ export default async function VodOpsPage({
 }: {
   searchParams?: Promise<VodOpsSearch>;
 }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/vod-ops");
+  const t = await getTranslations("ops");
   const sp = (await searchParams) ?? {};
   const [overview, events] = await Promise.all([
     fetchAdminVodOpsOverview(),
@@ -66,25 +73,22 @@ export default async function VodOpsPage({
   return (
     <div>
       <DxcPageHeader
-        eyebrow="ویدیو · DX VOD"
-        title="مرکز عملیات ویدیو"
-        description="داده از DB، BullMQ و تله‌متری واقعی."
+        eyebrow={copy(locale, "ma0575c11f3a7")}
+        title={t("vodTitle")}
+        description={t("vodDescription")}
         actions={
           <>
             <DxcLink href="/vod-ops/assets">
               <DxcButton size="sm" variant="outline">
-                دارایی‌ها
-              </DxcButton>
+                {copy(locale, "m0d3b2f94b459")}</DxcButton>
             </DxcLink>
             <DxcLink href="/vod-ops/jobs">
               <DxcButton size="sm" variant="outline">
-                جاب‌ها
-              </DxcButton>
+                {copy(locale, "mc26eb3d71b3c")}</DxcButton>
             </DxcLink>
             <DxcLink href="/vod-migration">
               <DxcButton size="sm" variant="outline">
-                مهاجرت
-              </DxcButton>
+                {copy(locale, "md88a224a743e")}</DxcButton>
             </DxcLink>
             <DxcLink href="/spotplayer">
               <DxcButton size="sm" variant="outline">
@@ -96,12 +100,12 @@ export default async function VodOpsPage({
       />
 
       {!overview ? (
-        <DxcErrorState title="خطا" description="دریافت نمای VOD ممکن نشد." />
+        <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "m6896b64b7943")} />
       ) : (
         <>
           <p className="mb-4 text-sm text-gray-500">
-            به‌روز: {formatDateFa(overview.generatedAt)} · نشست فعال:{" "}
-            {overview.playback.activeSessions.toLocaleString("fa-IR")}
+            {copy(locale, "m0134a0523908")}{formatDateFa(locale, overview.generatedAt)} {copy(locale, "m875d4ac5800c")}{" "}
+            {overview.playback.activeSessions.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
           </p>
 
           <DxcMetricGrid>
@@ -114,7 +118,7 @@ export default async function VodOpsPage({
                     color={STATUS_COLOR[c.status] ?? "info"}
                     variant="light"
                   >
-                    {STATUS_LABEL[c.status] ?? c.status}
+                    {STATUS_LABEL(locale)[c.status] ?? c.status}
                   </Badge>
                 }
                 hint={c.detail}
@@ -124,27 +128,27 @@ export default async function VodOpsPage({
 
           <DxcMetricGrid>
             <DxcMetricCard
-              label="پخش موفق (۱س)"
-              value={overview.playback.success1h.toLocaleString("fa-IR")}
+              label={copy(locale, "m35e28b7ade47")}
+              value={overview.playback.success1h.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
             />
             <DxcMetricCard
-              label="رد/خطا (۱س)"
+              label={copy(locale, "m108107938103")}
               value={(
                 overview.playback.denied1h + overview.playback.fail1h
-              ).toLocaleString("fa-IR")}
-              hint={`نرخ خطا: ${(overview.playback.failureRate1h * 100).toLocaleString("fa-IR", { maximumFractionDigits: 1 })}٪`}
+              ).toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
+              hint={copy(locale, "mc8e9334753e7", { v0: (overview.playback.failureRate1h * 100).toLocaleString(locale === "en" ? "en-US" : "fa-IR", { maximumFractionDigits: 1 }) })}
             />
             <DxcMetricCard
-              label="پیشرفت"
-              value={`${overview.progress.completed.toLocaleString("fa-IR")} / ${overview.progress.rows.toLocaleString("fa-IR")}`}
+              label={copy(locale, "mc663be973015")}
+              value={`${overview.progress.completed.toLocaleString(locale === "en" ? "en-US" : "fa-IR")} / ${overview.progress.rows.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}`}
             />
             <DxcMetricCard
               label="READY_FOR_REVIEW"
-              value={overview.pipeline.readyForReview.toLocaleString("fa-IR")}
+              value={overview.pipeline.readyForReview.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
             />
           </DxcMetricGrid>
 
-          <DxcPanel title="صف ترنسکود" className="mb-6">
+          <DxcPanel title={copy(locale, "mbeb8968f4b4d")} className="mb-6">
             {overview.queue.available ? (
               <DxcMetricGrid>
                 {(
@@ -158,25 +162,25 @@ export default async function VodOpsPage({
                   <DxcMetricCard
                     key={k}
                     label={k}
-                    value={v.toLocaleString("fa-IR")}
+                    value={v.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
                   />
                 ))}
               </DxcMetricGrid>
             ) : (
-              <p className="text-sm text-gray-500">صف BullMQ در دسترس نیست.</p>
+              <p className="text-sm text-gray-500">{copy(locale, "m787a61fcd2fe")}</p>
             )}
           </DxcPanel>
 
-          <DxcPanel title="رویدادهای عملیاتی" className="mb-6">
+          <DxcPanel title={copy(locale, "m84e863d8de91")} className="mb-6">
             <DxcFilterBar>
               <label className="text-sm">
-                <span className="mb-1 block text-gray-500">دسته</span>
+                <span className="mb-1 block text-gray-500">{copy(locale, "m2af70dbe2be2")}</span>
                 <select
                   name="category"
                   defaultValue={sp.category ?? ""}
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 dark:border-gray-700 dark:bg-gray-900"
+                  className="dxc-native-select h-[46px] w-full rounded-[8px] border border-line bg-surface-muted px-3.5 text-sm text-ink"
                 >
-                  <option value="">همه</option>
+                  <option value="">{copy(locale, "mbf742c5a3d64")}</option>
                   {[
                     "playback",
                     "progress",
@@ -191,13 +195,13 @@ export default async function VodOpsPage({
                 </select>
               </label>
               <label className="text-sm">
-                <span className="mb-1 block text-gray-500">نتیجه</span>
+                <span className="mb-1 block text-gray-500">{copy(locale, "m7daf35dff762")}</span>
                 <select
                   name="outcome"
                   defaultValue={sp.outcome ?? ""}
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 dark:border-gray-700 dark:bg-gray-900"
+                  className="dxc-native-select h-[46px] w-full rounded-[8px] border border-line bg-surface-muted px-3.5 text-sm text-ink"
                 >
-                  <option value="">همه</option>
+                  <option value="">{copy(locale, "mbf742c5a3d64")}</option>
                   {["SUCCESS", "FAILURE", "DENIED", "ERROR"].map((o) => (
                     <option key={o} value={o}>
                       {o}
@@ -207,16 +211,16 @@ export default async function VodOpsPage({
               </label>
             </DxcFilterBar>
             {!events?.items?.length ? (
-              <p className="text-sm text-gray-500">رویدادی ثبت نشده است.</p>
+              <p className="text-sm text-gray-500">{copy(locale, "m5c00fffc5e8b")}</p>
             ) : (
               <DxcDataTable
-                headers={["زمان", "دسته", "رویداد", "نتیجه", "پیام"]}
+                headers={[copy(locale, "m0890e940239c"), copy(locale, "m2af70dbe2be2"), copy(locale, "m9ef7bc343f99"), copy(locale, "m7daf35dff762"), copy(locale, "m8cd47c674c43")]}
               >
                 {events.items.map((row) => (
                   <DxcRow
                     key={String(row.id)}
                     cells={[
-                      formatDateFa(String(row.createdAt)),
+                      formatDateFa(locale, String(row.createdAt)),
                       String(row.category),
                       String(row.eventName),
                       String(row.outcome),
@@ -232,7 +236,7 @@ export default async function VodOpsPage({
             <CourseDiag slug={sp.course} />
           ) : (
             <p className="text-sm text-gray-500">
-              تشخیص دوره:{" "}
+              {copy(locale, "mf6938eec7c91")}{" "}
               <Link href="/vod-ops?course=git-daily" className="text-brand-500">
                 git-daily
               </Link>
@@ -245,17 +249,19 @@ export default async function VodOpsPage({
 }
 
 async function CourseDiag({ slug }: { slug: string }) {
+  const locale = await getLocale();
+
   const { fetchAdminVodOpsCourse } = await import("@/lib/admin");
   const data = await fetchAdminVodOpsCourse(slug);
   if (!data) {
-    return <DxcErrorState title="خطا" description={`دوره ${slug} یافت نشد.`} />;
+    return <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "m3f5c4d54e214", { v0: slug })} />;
   }
   const course = data.course as { title?: string };
   const lessons = (data.lessons as Array<Record<string, unknown>>) ?? [];
   return (
-    <DxcPanel title={`تشخیص: ${course.title ?? slug}`}>
+    <DxcPanel title={copy(locale, "m0480f7185b19", { v0: course.title ?? slug })}>
       <DxcDataTable
-        headers={["درس", "Provider", "دارایی", "پخش"]}
+        headers={[copy(locale, "medc05b12eab0"), "Provider", copy(locale, "mb270a94612bb"), copy(locale, "md83169b1f407")]}
       >
         {lessons.map((l) => (
           <DxcRow

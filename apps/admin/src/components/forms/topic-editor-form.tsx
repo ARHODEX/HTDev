@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -35,6 +37,8 @@ export function TopicEditorForm({
     indexable: boolean;
   };
 }) {
+  const locale = useLocale();
+
   const router = useRouter();
   const values = {
     name: "",
@@ -70,7 +74,7 @@ export function TopicEditorForm({
       router.push("/topics");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره تاپیک ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m087d6bd4e7cb"));
     } finally {
       setLoading(false);
     }
@@ -85,20 +89,16 @@ export function TopicEditorForm({
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={fieldLabelClass}>
-          نام
-          <Input name="name" defaultValue={values.name} required />
+          {copy(locale, "m45dd06ba40e4")}<Input name="name" defaultValue={values.name} required />
         </label>
         <label className={fieldLabelClass}>
-          اسلاگ
-          <Input name="slug" dir="ltr" defaultValue={values.slug} required />
+          {copy(locale, "ma5df06bf169d")}<Input name="slug" dir="ltr" defaultValue={values.slug} required />
         </label>
         <label className={cn(fieldLabelClass, "col-span-full")}>
-          توضیح
-          <Textarea name="description" defaultValue={values.description} rows={3} />
+          {copy(locale, "md47dc50e87c9")}<Textarea name="description" defaultValue={values.description} rows={3} />
         </label>
         <label className={fieldLabelClass}>
-          والد
-          <select
+          {copy(locale, "m8ae54bd449de")}<select
             name="parentTopicId"
             defaultValue={values.parentTopicId}
             className={selectClass}
@@ -114,16 +114,14 @@ export function TopicEditorForm({
           </select>
         </label>
         <label className={fieldLabelClass}>
-          وضعیت
-          <select name="status" defaultValue={values.status} className={selectClass}>
-            <option value="DRAFT">پیش‌نویس</option>
-            <option value="PUBLISHED">منتشرشده</option>
-            <option value="ARCHIVED">بایگانی</option>
+          {copy(locale, "m55518965c603")}<select name="status" defaultValue={values.status} className={selectClass}>
+            <option value="DRAFT">{copy(locale, "m7d739ea1cc07")}</option>
+            <option value="PUBLISHED">{copy(locale, "m082d672dafc4")}</option>
+            <option value="ARCHIVED">{copy(locale, "m5ac3e17b1057")}</option>
           </select>
         </label>
         <label className={fieldLabelClass}>
-          ترتیب
-          <Input name="sortOrder" type="number" defaultValue={values.sortOrder} />
+          {copy(locale, "m1444ee0065a6")}<Input name="sortOrder" type="number" defaultValue={values.sortOrder} />
         </label>
         <label className="flex items-center gap-2.5 self-end rounded-[12px] border border-gray-200/80 bg-gray-50/80 px-3.5 py-2.5 text-sm font-medium text-gray-700 dark:border-white/8 dark:bg-white/[0.03] dark:text-gray-200">
           <input
@@ -132,12 +130,11 @@ export function TopicEditorForm({
             defaultChecked={values.indexable}
             className="size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500/30 dark:border-gray-600 dark:bg-gray-900"
           />
-          قابل ایندکس
-        </label>
+          {copy(locale, "m1a11961c681e")}</label>
       </div>
       <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-5 dark:border-white/8">
         <Button type="submit" size="lg" disabled={loading}>
-          {loading ? "…" : topicId ? "ذخیره" : "ایجاد"}
+          {loading ? "…" : topicId ? copy(locale, "m08545fb67811") : copy(locale, "m15802062d864")}
         </Button>
         <Button
           type="button"
@@ -145,8 +142,7 @@ export function TopicEditorForm({
           variant="outline"
           onClick={() => router.push("/topics")}
         >
-          بازگشت
-        </Button>
+          {copy(locale, "m972515c439c7")}</Button>
       </div>
     </form>
   );

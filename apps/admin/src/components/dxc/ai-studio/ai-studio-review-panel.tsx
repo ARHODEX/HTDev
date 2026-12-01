@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, Notice } from "@/components/dxc/zharfa-ui-shim";
@@ -26,6 +28,8 @@ type ReviewDetail = {
 };
 
 export function AiStudioReviewPanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const canReview = can("ai_studio.review");
   const canPublish = can("ai_studio.publish");
@@ -43,7 +47,7 @@ export function AiStudioReviewPanel() {
       );
       setItems(res.items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "بارگذاری صف ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m39c3d930c18a"));
     }
   }
 
@@ -57,13 +61,13 @@ export function AiStudioReviewPanel() {
           );
           if (!cancelled) setItems(res.items);
         } catch (err) {
-          if (!cancelled) setError(err instanceof Error ? err.message : "بارگذاری صف ناموفق بود.");
+          if (!cancelled) setError(err instanceof Error ? err.message : copy(locale, "m39c3d930c18a"));
         }
     }
 
     void fetchInitial().catch((err: unknown) => {
       if (!cancelled) {
-        setError(err instanceof Error ? err.message : "خطا");
+        setError(err instanceof Error ? err.message : copy(locale, "mb6f51cadc402"));
       }
     });
 
@@ -81,7 +85,7 @@ export function AiStudioReviewPanel() {
       );
       setDetail(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "جزئیات ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m3b2af5c1fae1"));
     } finally {
       setBusy(false);
     }
@@ -94,7 +98,7 @@ export function AiStudioReviewPanel() {
         ?.articleVersionHash ?? "",
     );
     if (!hash) {
-      setError("hash نسخه مقاله موجود نیست.");
+      setError(copy(locale, "m63d0d03bd989"));
       return;
     }
     setBusy(true);
@@ -107,11 +111,11 @@ export function AiStudioReviewPanel() {
           body: JSON.stringify({ contentVersionHash: hash }),
         },
       );
-      setOk("مقاله منتشر شد.");
+      setOk(copy(locale, "mc3cf84933ceb"));
       setDetail(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "انتشار ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "mec5d42ccb727"));
     } finally {
       setBusy(false);
     }
@@ -126,11 +130,11 @@ export function AiStudioReviewPanel() {
         method: "POST",
         body: JSON.stringify({ note: "rejected_from_review_ui" }),
       });
-      setOk("رد شد.");
+      setOk(copy(locale, "mec9be2bbc6b2"));
       setDetail(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "رد ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m35862cd26827"));
     } finally {
       setBusy(false);
     }
@@ -138,8 +142,8 @@ export function AiStudioReviewPanel() {
 
   return (
     <div className="admin-stack">
-      {ok ? <Notice tone="success" title="انجام شد">{ok}</Notice> : null}
-      {error ? <Notice tone="error" title="خطا">{error}</Notice> : null}
+      {ok ? <Notice tone="success" title={copy(locale, "m92c111cb9aa3")}>{ok}</Notice> : null}
+      {error ? <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>{error}</Notice> : null}
 
       <ul className="admin-stack">
         {items.map((item) => (
@@ -154,12 +158,12 @@ export function AiStudioReviewPanel() {
             </button>
           </li>
         ))}
-        {items.length === 0 ? <li>صف تأیید خالی است.</li> : null}
+        {items.length === 0 ? <li>{copy(locale, "m19ea009add83")}</li> : null}
       </ul>
 
       {detail ? (
         <div className="admin-stack">
-          <h3>جزئیات جاب</h3>
+          <h3>{copy(locale, "m93a265456fec")}</h3>
           <p className="dxc-table__muted" dir="ltr">
             {detail.job.type} · {detail.job.id}
           </p>
@@ -167,12 +171,11 @@ export function AiStudioReviewPanel() {
             <>
               <p>
                 <strong>{detail.article.title}</strong>{" "}
-                {detail.article.published ? "(منتشر)" : "(پیش‌نویس)"}
+                {detail.article.published ? copy(locale, "m44ba41d1abe2") : copy(locale, "m0f902e090231")}
               </p>
               <p>
                 <Link href={`/journal/${detail.article.id}`}>
-                  ویرایش در Journal
-                </Link>
+                  {copy(locale, "m5130876399d8")}</Link>
               </p>
               <pre
                 style={{
@@ -183,29 +186,25 @@ export function AiStudioReviewPanel() {
               >
                 {detail.article.body.slice(0, 4000)}
               </pre>
-              <div className="admin-actions-row">
+              <div className="flex flex-wrap items-end gap-3">
                 <Button
                   type="button"
                   disabled={!canPublish || busy || detail.article.published}
                   onClick={() => void publish()}
                 >
-                  تأیید نهایی و انتشار
-                </Button>
+                  {copy(locale, "mdf291a907426")}</Button>
                 <Button
                   type="button"
                   variant="ghost"
                   disabled={!canReview || busy}
                   onClick={() => void reject()}
                 >
-                  رد
-                </Button>
+                  {copy(locale, "ma86cfeaabc52")}</Button>
               </div>
             </>
           ) : (
             <p>
-              این مورد مقالهٔ قابل انتشار نیست (بریف یا دوره). برای دوره از صفحه
-              دوره استفاده کنید؛ انتشار دوره خودکار نیست.
-            </p>
+              {copy(locale, "m5d9b7228b5b9")}</p>
           )}
         </div>
       ) : null}

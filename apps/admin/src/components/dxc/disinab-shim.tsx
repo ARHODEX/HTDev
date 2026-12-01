@@ -15,15 +15,28 @@ export function DisinabPlate({
   className?: string;
   aura?: boolean;
 }) {
+  const hero = className?.includes("disinab--admin-hero");
+  if (hero) {
+    return (
+      <header
+        className={cn(
+          "mb-2 flex flex-col items-start gap-4 [&>:first-child]:hidden [&_.disinab__kicker]:hidden [&_h1]:hidden [&_form]:w-full",
+          className,
+        )}
+      >
+        {children}
+      </header>
+    );
+  }
   return (
-    <div
+    <section
       className={cn(
-        "rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3",
+        "flex flex-col gap-4 rounded-[8px] border border-transparent bg-white p-5 shadow-[0_0_4px_rgba(0,0,0,0.15)] dark:border-gray-800 dark:bg-gray-900 dark:shadow-none",
         className,
       )}
     >
       {children}
-    </div>
+    </section>
   );
 }
 

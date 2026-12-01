@@ -18,7 +18,7 @@ import type { NavItem } from "./types";
  */
 export const navItems: NavItem[] = [
   {
-    icon: <LayoutGridIcon className="size-6" />,
+    icon: <LayoutGridIcon className="size-[18px]" />,
     key: "commandCenter",
     subItems: [
       { key: "dashboard", path: "/" },
@@ -28,7 +28,7 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    icon: <PageIcon className="size-6" />,
+    icon: <PageIcon className="size-[18px]" />,
     key: "education",
     subItems: [
       { key: "courses", path: "/courses" },
@@ -40,7 +40,7 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    icon: <TableIcon className="size-6" />,
+    icon: <TableIcon className="size-[18px]" />,
     key: "commerce",
     subItems: [
       { key: "orders", path: "/orders" },
@@ -52,7 +52,7 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    icon: <GroupIcon className="size-6" />,
+    icon: <GroupIcon className="size-[18px]" />,
     key: "customersSupport",
     subItems: [
       { key: "customers", path: "/customers" },
@@ -61,18 +61,19 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    icon: <ListIcon className="size-6" />,
+    icon: <ListIcon className="size-[18px]" />,
     key: "content",
     subItems: [
       { key: "cms", path: "/cms" },
       { key: "journal", path: "/journal" },
+      { key: "media", path: "/media" },
       { key: "journalAutomation", path: "/journal/automation" },
       { key: "seo", path: "/seo" },
       { key: "seoGoogle", path: "/seo/google" },
     ],
   },
   {
-    icon: <BoxIcon className="size-6" />,
+    icon: <BoxIcon className="size-[18px]" />,
     key: "video",
     subItems: [
       { key: "vodOps", path: "/vod-ops" },
@@ -86,7 +87,7 @@ export const navItems: NavItem[] = [
 
 export const supportItems: NavItem[] = [
   {
-    icon: <PieChartIcon className="size-6" />,
+    icon: <PieChartIcon className="size-[18px]" />,
     key: "analytics",
     subItems: [
       { key: "traffic", path: "/analytics/traffic" },
@@ -99,7 +100,7 @@ export const supportItems: NavItem[] = [
 
 export const othersItems: NavItem[] = [
   {
-    icon: <PluginIcon className="size-6" />,
+    icon: <PluginIcon className="size-[18px]" />,
     key: "system",
     subItems: [
       { key: "settings", path: "/settings" },
@@ -110,7 +111,7 @@ export const othersItems: NavItem[] = [
     ],
   },
   {
-    icon: <UserCircleIcon className="size-6" />,
+    icon: <UserCircleIcon className="size-[18px]" />,
     key: "accountProfile",
     path: "/account",
   },

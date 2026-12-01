@@ -1,10 +1,14 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
 
 export function RealtimeRefresh({ intervalMs = 30_000 }: { intervalMs?: number }) {
+  const locale = useLocale();
+
   const router = useRouter();
 
   useEffect(() => {
@@ -14,7 +18,6 @@ export function RealtimeRefresh({ intervalMs = 30_000 }: { intervalMs?: number }
 
   return (
     <Button type="button" size="sm" variant="outline" onClick={() => router.refresh()}>
-      بازخوانی
-    </Button>
+      {copy(locale, "mfd4a2fb3f18e")}</Button>
   );
 }

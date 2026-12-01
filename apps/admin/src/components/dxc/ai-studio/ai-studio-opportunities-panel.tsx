@@ -1,8 +1,10 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { FormEvent, useEffect, useState } from "react";
 import { Button, Field, Notice } from "@/components/dxc/zharfa-ui-shim";
-import { DisinabBadge, DisinabMark, DisinabPlate } from "@/components/dxc/disinab-shim";
+import { DisinabBadge, DisinabPlate } from "@/components/dxc/disinab-shim";
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { authFetch } from "@/lib/api-client";
 
@@ -21,10 +23,12 @@ type Opportunity = {
 };
 
 export function AiStudioOpportunitiesPanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const allowed = can("ai_studio.research");
   const canReview = can("ai_studio.review");
-  const [topic, setTopic] = useState("آموزش امنیت JWT در Flutter");
+  const [topic, setTopic] = useState(copy(locale, "m24668d07d0b6"));
   const [rows, setRows] = useState<Opportunity[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +53,7 @@ export function AiStudioOpportunitiesPanel() {
 
     void fetchInitial().catch((err: unknown) => {
       if (!cancelled) {
-        setError(err instanceof Error ? err.message : "بارگذاری ناموفق");
+        setError(err instanceof Error ? err.message : copy(locale, "mdc110938deec"));
       }
     });
 
@@ -77,11 +81,11 @@ export function AiStudioOpportunitiesPanel() {
         body: JSON.stringify({ topic: topic.trim() }),
       });
       setLast(
-        `فرصت «${res.opportunity.title}» با امتیاز ${res.opportunity.scoreTotal} — حجم: ${res.opportunity.volumeStatus}`,
+        copy(locale, "mba64e9af6f7f", { v0: res.opportunity.title, v1: res.opportunity.scoreTotal, v2: res.opportunity.volumeStatus }),
       );
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "کشف فرصت ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m68c89769d5c9"));
     } finally {
       setBusy(false);
     }
@@ -97,56 +101,53 @@ export function AiStudioOpportunitiesPanel() {
       });
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ثبت تصمیم ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "ma142817baa76"));
     } finally {
       setBusy(false);
     }
   }
 
   if (!allowed) {
-    return <Notice tone="warning" title="توجه">مجوز ai_studio.research لازم است.</Notice>;
+    return <Notice tone="warning" title={copy(locale, "m0d28b280e4d6")}>{copy(locale, "m66fd1dc7ca4a")}</Notice>;
   }
 
   return (
-    <div className="stack-lg">
+    <div className="space-y-4">
       <DisinabPlate className="disinab--admin-hero">
-        <DisinabMark>فرصت</DisinabMark>
-        <DisinabBadge>Long-tail</DisinabBadge>
+<DisinabBadge>Long-tail</DisinabBadge>
         <p className="disinab__kicker">Content Opportunities</p>
-        <h1 className="disinab__title">فرصت‌های محتوا و امتیاز شفاف</h1>
+        <h1 className="disinab__title">{copy(locale, "me9b505cf93c8")}</h1>
         <p className="disinab__lede">
-          کشف فرصت از مشاهدهٔ رقبا + پیشنهاد AI، با اجزای امتیاز قابل‌مشاهده. حجم
-          جستجو بدون GSC/Ads تأییدشده همیشه UNAVAILABLE است.
-        </p>
-        <form className="stack-md" onSubmit={(e) => void discover(e)}>
+          {copy(locale, "mbe244f22883e")}</p>
+        <form className="space-y-3" onSubmit={(e) => void discover(e)}>
           <Field
             id="opportunity-topic"
-            label="موضوع / عنوان"
+            label={copy(locale, "m5440e6bfe9da")}
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
           />
           <Button type="submit" disabled={busy || topic.trim().length < 3}>
-            {busy ? "در حال تحلیل…" : "کشف فرصت"}
+            {busy ? copy(locale, "mbc3b9c9c18a6") : copy(locale, "mcfbf07c418f6")}
           </Button>
         </form>
       </DisinabPlate>
 
-      {error ? <Notice tone="error" title="خطا">{error}</Notice> : null}
-      {last ? <Notice tone="success" title="انجام شد">{last}</Notice> : null}
+      {error ? <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>{error}</Notice> : null}
+      {last ? <Notice tone="success" title={copy(locale, "m92c111cb9aa3")}>{last}</Notice> : null}
 
       <DisinabPlate aura={false}>
-        <h2 className="disinab__section-title">فرصت‌های ذخیره‌شده</h2>
+        <h2 className="disinab__section-title">{copy(locale, "m651c108e4f8f")}</h2>
         <div className="table-wrap">
           <table className="data-table">
             <thead>
               <tr>
-                <th>عنوان</th>
-                <th>فرمت</th>
-                <th>امتیاز</th>
-                <th>حجم</th>
-                <th>منبع</th>
-                <th>وضعیت</th>
-                <th>اقدام</th>
+                <th>{copy(locale, "m1a9bdb20dee4")}</th>
+                <th>{copy(locale, "m07c271bf636f")}</th>
+                <th>{copy(locale, "m96cd574175c6")}</th>
+                <th>{copy(locale, "m97de0ec048a1")}</th>
+                <th>{copy(locale, "mbdc5d2c900a3")}</th>
+                <th>{copy(locale, "m55518965c603")}</th>
+                <th>{copy(locale, "m201d3738e41a")}</th>
               </tr>
             </thead>
             <tbody>
@@ -175,16 +176,14 @@ export function AiStudioOpportunitiesPanel() {
                           disabled={busy}
                           onClick={() => void decide(r.id, "APPROVED")}
                         >
-                          تأیید
-                        </Button>
+                          {copy(locale, "mc484a1fd43d1")}</Button>
                         <Button
                           type="button"
                           variant="ghost"
                           disabled={busy}
                           onClick={() => void decide(r.id, "REJECTED")}
                         >
-                          رد
-                        </Button>
+                          {copy(locale, "ma86cfeaabc52")}</Button>
                       </div>
                     ) : (
                       "—"
@@ -195,8 +194,7 @@ export function AiStudioOpportunitiesPanel() {
               {rows.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="muted">
-                    هنوز فرصتی ثبت نشده است.
-                  </td>
+                    {copy(locale, "m03950f1ee735")}</td>
                 </tr>
               ) : null}
             </tbody>

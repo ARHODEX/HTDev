@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -24,10 +26,12 @@ type Kw = {
 };
 
 export function AiStudioKeywordsPanel() {
+  const locale = useLocale();
+
   const [items, setItems] = useState<Kw[]>([]);
   const [total, setTotal] = useState(0);
   const [q, setQ] = useState("");
-  const [seed, setSeed] = useState("آموزش flutter\nآموزش python");
+  const [seed, setSeed] = useState(copy(locale, "m3aea1bc88b2f"));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,7 +55,7 @@ export function AiStudioKeywordsPanel() {
 
     void fetchInitial().catch((err: unknown) => {
       if (!cancelled) {
-        setError(err instanceof Error ? err.message : "خطا");
+        setError(err instanceof Error ? err.message : copy(locale, "mb6f51cadc402"));
       }
     });
 
@@ -76,7 +80,7 @@ export function AiStudioKeywordsPanel() {
       });
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ناموفق");
+      setError(err instanceof Error ? err.message : copy(locale, "mfb873d2e3706"));
     } finally {
       setBusy(false);
     }
@@ -87,28 +91,26 @@ export function AiStudioKeywordsPanel() {
       {error ? <DxcFormNotice tone="error" title={error} /> : null}
       <form onSubmit={ingest} className="grid gap-3">
         <Field>
-          <FieldLabel>کلمات (هر خط)</FieldLabel>
+          <FieldLabel>{copy(locale, "m6814083e72b3")}</FieldLabel>
           <Textarea rows={4} value={seed} onChange={(e) => setSeed(e.target.value)} />
         </Field>
         <Button type="submit" disabled={busy}>
-          ورود و خوشه‌بندی
-        </Button>
+          {copy(locale, "mec8d5b762676")}</Button>
       </form>
       <div className="flex flex-wrap items-end gap-2">
         <Field>
-          <FieldLabel>جستجو</FieldLabel>
+          <FieldLabel>{copy(locale, "m1fc039e00500")}</FieldLabel>
           <Input value={q} onChange={(e) => setQ(e.target.value)} />
         </Field>
         <Button type="button" variant="outline" onClick={() => void load()}>
-          اعمال
-        </Button>
+          {copy(locale, "m72513b9f3f37")}</Button>
       </div>
-      <p className="text-sm text-gray-500">مجموع: {total}</p>
+      <p className="text-sm text-gray-500">{copy(locale, "m8310c2069883")}{total}</p>
       {items.length === 0 ? (
-        <DxcEmptyState title="خالی" />
+        <DxcEmptyState title={copy(locale, "m8add49191a07")} />
       ) : (
         <DxcDataTable
-          headers={["کلمه", "منبع", "provenance", "intent", "خوشه", "اعتماد"]}
+          headers={[copy(locale, "m16536ea48366"), copy(locale, "mbdc5d2c900a3"), "provenance", "intent", copy(locale, "m3e69ef651104"), copy(locale, "mf8ad8d2321d3")]}
         >
           {items.map((k) => (
             <DxcRow

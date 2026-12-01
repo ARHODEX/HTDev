@@ -18,7 +18,7 @@ export function toAdminPermissionPath(appPath: string): string {
 
 export async function requireOwner(): Promise<PublicUser> {
   const user = await fetchCurrentUser();
-  // Same-origin /admin: unauthenticated / non-OWNER → «در دسترس نیست» (notFound).
+  // Same-origin /admin: unauthenticated / non-OWNER → not-found.
   if (!user || user.role !== "OWNER") notFound();
   return user;
 }
@@ -31,7 +31,7 @@ export type AdminPrincipal = {
 export async function requireAdmin(_returnTo?: string): Promise<AdminPrincipal> {
   const user = await fetchCurrentUser();
   // Do not redirect to /signin — storefront `/login` + middleware gate
-  // already enforce access; missing session shows «در دسترس نیست».
+  // already enforce access; a missing session renders not-found.
   if (!user) notFound();
 
   if (!isAdminRbacV1Enabled()) {

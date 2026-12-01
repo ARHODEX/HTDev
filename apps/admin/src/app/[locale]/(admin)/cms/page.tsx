@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import {
   FooterCmsForm,
   HomeCmsForm,
@@ -19,6 +21,8 @@ import { requireAdminPage } from "@/lib/require-admin";
 import { publicWebUrl } from "@/lib/site-url";
 
 export default async function CmsPage() {
+  const locale = await getLocale();
+
   await requireAdminPage("/cms");
   const [home, footer, pathsCms] = await Promise.all([
     fetchAdminHomeCms(),
@@ -30,27 +34,25 @@ export default async function CmsPage() {
   return (
     <div>
       <DxcPageHeader
-        eyebrow="محتوا"
-        title="فضای کاری CMS"
-        description="پیکربندی خانه، نقشهٔ راه و هدر/فوتر."
+        eyebrow={copy(locale, "m72a133dbd52e")}
+        title={copy(locale, "m9de35741fff0")}
+        description={copy(locale, "m07a28692bf8e")}
         actions={
           <div className="flex gap-2">
             <a href={web} target="_blank" rel="noreferrer">
               <Button variant="outline" size="sm" type="button">
-                پیش‌نمایش خانه
-              </Button>
+                {copy(locale, "ma58c22874e4b")}</Button>
             </a>
             <a href={`${web}/paths`} target="_blank" rel="noreferrer">
               <Button variant="outline" size="sm" type="button">
-                پیش‌نمایش مسیرها
-              </Button>
+                {copy(locale, "m885333b6f0b3")}</Button>
             </a>
           </div>
         }
       />
-      <DxcPanel title="صفحهٔ خانه" className="mb-6">
+      <DxcPanel title={copy(locale, "m7ac92373e9c0")} className="mb-6">
         {!home ? (
-          <DxcErrorState title="خطا" description="خواندن محتوای خانه ممکن نشد." />
+          <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "m0284730a7518")} />
         ) : (
           <HomeCmsForm
             initial={{
@@ -69,14 +71,13 @@ export default async function CmsPage() {
           />
         )}
       </DxcPanel>
-      <DxcPanel title="صفحهٔ نقشهٔ راه" className="mb-6">
+      <DxcPanel title={copy(locale, "md4a86929c5aa")} className="mb-6">
         <p className="mb-3 text-sm text-gray-500">
           <Link href="/paths" className="text-brand-500">
-            مدیریت مسیرها
-          </Link>
+            {copy(locale, "mf277d37ecc56")}</Link>
         </p>
         {!pathsCms ? (
-          <DxcErrorState title="خطا" description="خواندن محتوای مسیرها ممکن نشد." />
+          <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "m31e766fc98f7")} />
         ) : (
           <PathsCmsForm
             initial={{
@@ -88,9 +89,9 @@ export default async function CmsPage() {
           />
         )}
       </DxcPanel>
-      <DxcPanel title="هدر و فوتر">
+      <DxcPanel title={copy(locale, "mdcf9579e791d")}>
         {!footer ? (
-          <DxcErrorState title="خطا" description="خواندن فوتر ممکن نشد." />
+          <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "m726439b69cd5")} />
         ) : (
           <FooterCmsForm data={footer} />
         )}

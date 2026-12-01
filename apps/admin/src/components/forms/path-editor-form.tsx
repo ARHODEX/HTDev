@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +22,8 @@ export function PathEditorForm({
     sortOrder: string;
   };
 }) {
+  const locale = useLocale();
+
   const router = useRouter();
   const values = {
     slug: "",
@@ -52,7 +56,7 @@ export function PathEditorForm({
       router.push(pathId ? `/paths/${pathId}` : `/paths/${saved.id}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره مسیر ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "ma59b4c6cf930"));
     } finally {
       setLoading(false);
     }
@@ -63,29 +67,23 @@ export function PathEditorForm({
       {error ? <p className="text-sm text-error-600">{error}</p> : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
-          عنوان
-          <Input name="title" defaultValue={values.title} required />
+          {copy(locale, "m1a9bdb20dee4")}<Input name="title" defaultValue={values.title} required />
         </label>
         <label className="space-y-1 text-sm">
-          اسلاگ
-          <Input name="slug" dir="ltr" defaultValue={values.slug} required />
+          {copy(locale, "ma5df06bf169d")}<Input name="slug" dir="ltr" defaultValue={values.slug} required />
         </label>
         <label className="col-span-full space-y-1 text-sm">
-          خلاصه
-          <Textarea name="summary" defaultValue={values.summary} rows={3} />
+          {copy(locale, "m133bc3507ca3")}<Textarea name="summary" defaultValue={values.summary} rows={3} />
         </label>
         <label className="space-y-1 text-sm">
-          ترتیب
-          <Input name="sortOrder" type="number" defaultValue={values.sortOrder} />
+          {copy(locale, "m1444ee0065a6")}<Input name="sortOrder" type="number" defaultValue={values.sortOrder} />
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="published" defaultChecked={values.published} />
-          منتشرشده
-        </label>
+          {copy(locale, "m082d672dafc4")}</label>
       </div>
       <Button type="submit" disabled={loading}>
-        ذخیره
-      </Button>
+        {copy(locale, "m08545fb67811")}</Button>
     </form>
   );
 }

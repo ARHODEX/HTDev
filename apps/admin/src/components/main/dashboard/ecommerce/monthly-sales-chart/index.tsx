@@ -19,7 +19,7 @@ export default function MonthlySalesChart() {
   const options: ApexOptions = {
     colors: ["#465FFF"],
     chart: {
-      fontFamily: "Outfit, sans-serif",
+      fontFamily: "inherit",
       type: "bar",
       height: 200,
       toolbar: {
@@ -43,7 +43,7 @@ export default function MonthlySalesChart() {
       offsetY: -20,
       style: {
         fontSize: "12px",
-        fontFamily: "Outfit, sans-serif",
+        fontFamily: "inherit",
         fontWeight: 400,
         colors: [theme === "dark" ? "#94A3B8" : "#364153"],
       },
@@ -65,7 +65,7 @@ export default function MonthlySalesChart() {
       labels: {
         style: {
           colors: theme === "dark" ? "#94A3B8" : "#364153",
-          fontFamily: "Outfit, sans-serif",
+          fontFamily: "inherit",
         },
       },
     },

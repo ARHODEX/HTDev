@@ -1,11 +1,16 @@
+import { copy } from "@/i18n/copy";
+import { getLocale } from "next-intl/server";
 import { Suspense } from "react";
 import SignIn from "@/components/others/auth/sign-in";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "ورود | DXCode Admin",
-  description: "ورود با OTP موبایل — نشست zharfa_session",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return {
+    title: copy(locale, "m0f5fc054cb0f"),
+    description: copy(locale, "m80fbaa511569"),
+  };
+}
 
 export default function SignInPage() {
   return (

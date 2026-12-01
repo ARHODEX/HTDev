@@ -40,6 +40,7 @@ export const ADMIN_PAGE_PERMISSIONS: Record<string, string[]> = {
   "/admin/tickets": ["tickets.read"],
   "/admin/cms": ["cms.read"],
   "/admin/journal": ["articles.read"],
+  "/admin/media": ["articles.read"],
   "/admin/journal/automation": ["automation.read"],
   "/admin/ai-studio": ["ai_studio.read"],
   "/admin/ai-studio/settings": ["ai_studio.read"],

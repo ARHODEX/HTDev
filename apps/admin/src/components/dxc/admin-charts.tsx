@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useTheme } from "@/context/theme-context";
 import type { ApexOptions } from "apexcharts";
 import dynamic from "next/dynamic";
@@ -9,7 +11,7 @@ import { orderStatusLabel } from "@/lib/commerce-shared";
 import { licenseStatusLabel } from "@/lib/spotplayer-shared";
 import { publicationStatusLabel } from "@/lib/status-labels";
 import { ticketStatusLabel, type TicketStatus } from "@/lib/ticket-shared";
-import { formatDateFa } from "@/lib/format-fa";
+import { formatAxisDateFa } from "@/lib/format-fa";
 
 const ReactApexChart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
@@ -19,17 +21,18 @@ type Point = { date: string; value: number };
 type Slice = { status: string; count: number };
 type BreakdownKind = "orders" | "courses" | "tickets" | "provisioning";
 
-function breakdownLabel(kind: BreakdownKind, status: string): string {
+function breakdownLabel(locale: string, kind: BreakdownKind, status: string): string {
   switch (kind) {
     case "orders":
-      return orderStatusLabel(status);
+      return orderStatusLabel(locale, status);
     case "courses":
-      return publicationStatusLabel(status);
+      return publicationStatusLabel(locale, status);
     case "tickets":
-      return ticketStatusLabel(status as TicketStatus);
+      return ticketStatusLabel(locale, status as TicketStatus);
     case "provisioning":
       return licenseStatusLabel(
-        status as Parameters<typeof licenseStatusLabel>[0],
+        locale,
+        status as Parameters<typeof licenseStatusLabel>[1],
       );
     default:
       return status;
@@ -41,7 +44,7 @@ export function DxcLineChart({
   description,
   series,
   valueSuffix = "",
-  emptyLabel = "داده‌ای در این بازه نیست",
+  emptyLabel,
   height = 280,
   className,
   scrollable = false,
@@ -55,6 +58,9 @@ export function DxcLineChart({
   className?: string;
   scrollable?: boolean;
 }) {
+  const locale = useLocale();
+  const resolvedEmptyLabel = emptyLabel ?? copy(locale, "m0cf962d1313f");
+
   const { theme } = useTheme();
   const hasData = series.some((p) => p.value > 0);
 
@@ -69,7 +75,7 @@ export function DxcLineChart({
         parentHeightOffset: 0,
         sparkline: { enabled: false },
       },
-      colors: ["#465fff"],
+      colors: ["#6E39CB"],
       stroke: { curve: "smooth", width: 2 },
       fill: {
         type: "gradient",
@@ -78,11 +84,17 @@ export function DxcLineChart({
       dataLabels: { enabled: false },
       grid: {
         borderColor: theme === "dark" ? "#1E2640" : "#F3F4F6",
-        padding: { left: 4, right: 6, top: 4, bottom: 2 },
+        padding: { left: 8, right: 8, top: 4, bottom: 0 },
       },
       xaxis: {
-        categories: series.map((p) => formatDateFa(p.date)),
-        labels: { rotate: -35, style: { fontSize: "10px" }, hideOverlappingLabels: true },
+        categories: series.map((p) => formatAxisDateFa(locale, p.date)),
+        tickAmount: Math.min(4, Math.max(series.length, 1)),
+        labels: {
+          rotate: 0,
+          hideOverlappingLabels: true,
+          trim: false,
+          style: { fontSize: "11px" },
+        },
         axisBorder: { show: false },
         axisTicks: { show: false },
       },
@@ -90,12 +102,12 @@ export function DxcLineChart({
         labels: {
           maxWidth: 56,
           style: { fontSize: "10px" },
-          formatter: (v) => `${Number(v).toLocaleString("fa-IR")}${valueSuffix}`,
+          formatter: (v) => `${Number(v).toLocaleString(locale === "en" ? "en-US" : "fa-IR")}${valueSuffix}`,
         },
       },
       tooltip: {
         y: {
-          formatter: (v) => `${Number(v).toLocaleString("fa-IR")}${valueSuffix}`,
+          formatter: (v) => `${Number(v).toLocaleString(locale === "en" ? "en-US" : "fa-IR")}${valueSuffix}`,
         },
       },
     }),
@@ -110,7 +122,7 @@ export function DxcLineChart({
       scrollable={scrollable}
     >
       {!hasData ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">{emptyLabel}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{resolvedEmptyLabel}</p>
       ) : (
         <div className="dxc-chart-pad">
           <ReactApexChart
@@ -141,8 +153,10 @@ export function DxcBarBreakdownChart({
   kind: BreakdownKind;
   items: Slice[];
 }) {
+  const locale = useLocale();
+
   const { theme } = useTheme();
-  const categories = items.map((i) => breakdownLabel(kind, i.status));
+  const categories = items.map((i) => breakdownLabel(locale, kind, i.status));
   const data = items.map((i) => i.count);
 
   const options: ApexOptions = useMemo(
@@ -155,7 +169,7 @@ export function DxcBarBreakdownChart({
         height: 280,
         parentHeightOffset: 0,
       },
-      colors: ["#9CB9FF"],
+      colors: ["#9D66FD"],
       plotOptions: {
         bar: { borderRadius: 6, columnWidth: "55%" },
       },
@@ -171,7 +185,7 @@ export function DxcBarBreakdownChart({
       yaxis: {
         labels: {
           maxWidth: 72,
-          formatter: (v) => Number(v).toLocaleString("fa-IR"),
+          formatter: (v) => Number(v).toLocaleString(locale === "en" ? "en-US" : "fa-IR"),
         },
       },
     }),
@@ -181,7 +195,7 @@ export function DxcBarBreakdownChart({
   return (
     <DxcPanel title={title} description={description}>
       {items.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">بدون داده</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{copy(locale, "mb616771d21b1")}</p>
       ) : (
         <div className="dxc-chart-pad">
           <ReactApexChart
@@ -197,7 +211,7 @@ export function DxcBarBreakdownChart({
 }
 
 const MIX_COLORS = [
-  "#465fff",
+  "#6E39CB",
   "#9CB9FF",
   "#12B76A",
   "#FDB022",
@@ -211,8 +225,8 @@ export function DxcDonutChart({
   title,
   description,
   items,
-  valueSuffix = " تومان",
-  emptyLabel = "بدون داده برای ترکیب",
+  valueSuffix,
+  emptyLabel,
   height = 300,
   className,
   scrollable = false,
@@ -226,6 +240,10 @@ export function DxcDonutChart({
   className?: string;
   scrollable?: boolean;
 }) {
+  const locale = useLocale();
+  const resolvedSuffix = valueSuffix ?? copy(locale, "m306eba506939");
+  const resolvedEmptyLabel = emptyLabel ?? copy(locale, "m1a8e5888aaef");
+
   const { theme } = useTheme();
   const filtered = items.filter((i) => i.value > 0);
   const labels = filtered.map((i) => i.label);
@@ -263,13 +281,13 @@ export function DxcDonutChart({
               value: { fontSize: "16px" },
               total: {
                 show: true,
-                label: "مجموع",
+                label: copy(locale, "m13a865799e3b"),
                 fontSize: "11px",
                 formatter: (w) => {
                   const total = (
                     w.globals.seriesTotals as number[]
                   ).reduce((a, b) => a + b, 0);
-                  return `${Math.round(total).toLocaleString("fa-IR")}`;
+                  return `${Math.round(total).toLocaleString(locale === "en" ? "en-US" : "fa-IR")}`;
                 },
               },
             },
@@ -279,11 +297,11 @@ export function DxcDonutChart({
       tooltip: {
         y: {
           formatter: (v) =>
-            `${Number(v).toLocaleString("fa-IR")}${valueSuffix}`,
+            `${Number(v).toLocaleString(locale === "en" ? "en-US" : "fa-IR")}${resolvedSuffix}`,
         },
       },
     }),
-    [labels, theme, valueSuffix],
+    [labels, theme, resolvedSuffix],
   );
 
   return (
@@ -294,7 +312,7 @@ export function DxcDonutChart({
       scrollable={scrollable}
     >
       {filtered.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">{emptyLabel}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{resolvedEmptyLabel}</p>
       ) : (
         <div className="dxc-chart-pad">
           <ReactApexChart
@@ -314,7 +332,7 @@ export function DxcMonthlyCompareChart({
   description,
   months,
   forecast,
-  valueSuffix = " تومان",
+  valueSuffix,
   className,
 }: {
   title: string;
@@ -333,6 +351,9 @@ export function DxcMonthlyCompareChart({
   valueSuffix?: string;
   className?: string;
 }) {
+  const locale = useLocale();
+  const resolvedSuffix = valueSuffix ?? copy(locale, "m306eba506939");
+
   const { theme } = useTheme();
   const actual: Array<number | null> = [
     ...months.map((m) => m.netOrderValueToman),
@@ -359,7 +380,7 @@ export function DxcMonthlyCompareChart({
         height: 300,
         parentHeightOffset: 0,
       },
-      colors: ["#465fff", "#FDB022"],
+      colors: ["#6E39CB", "#FDB022"],
       plotOptions: {
         bar: { borderRadius: 6, columnWidth: "48%", borderRadiusApplication: "end" },
       },
@@ -375,7 +396,7 @@ export function DxcMonthlyCompareChart({
       yaxis: {
         labels: {
           maxWidth: 72,
-          formatter: (v) => `${Number(v).toLocaleString("fa-IR")}`,
+          formatter: (v) => `${Number(v).toLocaleString(locale === "en" ? "en-US" : "fa-IR")}`,
         },
       },
       tooltip: {
@@ -383,7 +404,7 @@ export function DxcMonthlyCompareChart({
           formatter: (v) =>
             v == null
               ? "—"
-              : `${Number(v).toLocaleString("fa-IR")}${valueSuffix}`,
+              : `${Number(v).toLocaleString(locale === "en" ? "en-US" : "fa-IR")}${resolvedSuffix}`,
         },
       },
       legend: {
@@ -395,7 +416,7 @@ export function DxcMonthlyCompareChart({
       },
       };
     },
-    [forecast, months, theme, valueSuffix],
+    [forecast, months, theme, resolvedSuffix],
   );
 
   const hasData =
@@ -406,8 +427,7 @@ export function DxcMonthlyCompareChart({
     <DxcPanel title={title} description={description} className={className}>
       {!hasData ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          سری ماهانه برای مقایسه موجود نیست
-        </p>
+          {copy(locale, "m9db26674caef")}</p>
       ) : (
         <div className="dxc-chart-pad">
           <ReactApexChart
@@ -415,9 +435,9 @@ export function DxcMonthlyCompareChart({
             height={300}
             options={options}
             series={[
-              { name: "ارزش خالص ماه", data: actual },
+              { name: copy(locale, "m68e811395486"), data: actual },
               ...(forecast
-                ? [{ name: "پیش‌بینی ماه بعد", data: projected }]
+                ? [{ name: copy(locale, "m0c6901cf54bb"), data: projected }]
                 : []),
             ]}
           />

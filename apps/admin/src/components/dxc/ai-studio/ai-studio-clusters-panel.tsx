@@ -1,8 +1,10 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useEffect, useState } from "react";
 import { Button, Notice } from "@/components/dxc/zharfa-ui-shim";
-import { DisinabBadge, DisinabMark, DisinabPlate } from "@/components/dxc/disinab-shim";
+import { DisinabBadge, DisinabPlate } from "@/components/dxc/disinab-shim";
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { authFetch } from "@/lib/api-client";
 
@@ -17,6 +19,8 @@ type Row = {
 };
 
 export function AiStudioClustersPanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const allowed = can("ai_studio.research");
   const [items, setItems] = useState<Row[]>([]);
@@ -44,7 +48,7 @@ export function AiStudioClustersPanel() {
 
     void fetchInitial().catch((err: unknown) => {
       if (!cancelled) {
-        setError(err instanceof Error ? err.message : "خطا");
+        setError(err instanceof Error ? err.message : copy(locale, "mb6f51cadc402"));
       }
     });
 
@@ -54,33 +58,31 @@ export function AiStudioClustersPanel() {
   }, [allowed]);
 
   if (!allowed) {
-    return <Notice tone="warning" title="توجه">مجوز ai_studio.research لازم است.</Notice>;
+    return <Notice tone="warning" title={copy(locale, "m0d28b280e4d6")}>{copy(locale, "m66fd1dc7ca4a")}</Notice>;
   }
 
   return (
-    <div className="stack-lg">
+    <div className="space-y-4">
       <DisinabPlate className="disinab--admin-hero">
-        <DisinabMark>CL</DisinabMark>
-        <DisinabBadge>Clusters</DisinabBadge>
+<DisinabBadge>Clusters</DisinabBadge>
         <p className="disinab__kicker">Keyword Clusters</p>
-        <h1 className="disinab__title">خوشه‌های معنایی کلمات</h1>
+        <h1 className="disinab__title">{copy(locale, "me9a9ea4bc6cc")}</h1>
         <p className="disinab__lede">
-          پس از ورود کلمات در صفحه Keywords، خوشه‌ها اینجا نمایش داده می‌شوند.
-        </p>
-        <Button type="button" onClick={() => void load()}>بازخوانی</Button>
+          {copy(locale, "m2d356dfec416")}</p>
+        <Button type="button" onClick={() => void load()}>{copy(locale, "mfd4a2fb3f18e")}</Button>
       </DisinabPlate>
-      {error ? <Notice tone="error" title="خطا">{error}</Notice> : null}
-      <p className="dxc-table__muted">تعداد: {total}</p>
+      {error ? <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>{error}</Notice> : null}
+      <p className="dxc-table__muted">{copy(locale, "m37de179c9ec7")} {new Intl.NumberFormat(locale).format(total)}</p>
       <div className="dxc-table-wrap">
         <table className="dxc-table">
           <thead>
             <tr>
-              <th>برچسب</th><th>دامنه</th><th>کلمه اصلی</th><th>intent</th><th>پوشش</th><th>توصیه</th>
+              <th>{copy(locale, "m84f4cc5c9847")}</th><th>{copy(locale, "mecb3db892bda")}</th><th>{copy(locale, "m776c8426aa8f")}</th><th>{copy(locale, "studioIntent")}</th><th>{copy(locale, "mbd312eaf5348")}</th><th>{copy(locale, "md024530ee42e")}</th>
             </tr>
           </thead>
           <tbody>
             {items.length === 0 ? (
-              <tr><td colSpan={6}>خالی</td></tr>
+              <tr><td colSpan={6}>{copy(locale, "m8add49191a07")}</td></tr>
             ) : (
               items.map((row) => (
                 <tr key={row.id}>

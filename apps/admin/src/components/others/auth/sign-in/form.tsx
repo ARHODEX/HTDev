@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -11,6 +13,8 @@ import { useState, type FormEvent } from "react";
 type Step = "phone" | "code";
 
 export default function SignInFormFields() {
+  const locale = useLocale();
+
   const router = useRouter();
   const search = useSearchParams();
   const next = safeNextPath(search.get("next"), "/");
@@ -25,7 +29,7 @@ export default function SignInFormFields() {
     event.preventDefault();
     setError(null);
     if (!phone.trim()) {
-      setError("شماره موبایل الزامی است.");
+      setError(copy(locale, "me68db4e6d53a"));
       return;
     }
     setLoading(true);
@@ -43,7 +47,7 @@ export default function SignInFormFields() {
       setError(
         requestError instanceof Error
           ? requestError.message
-          : "ارسال کد تایید ناموفق بود.",
+          : copy(locale, "m70029c4ac4da"),
       );
     } finally {
       setLoading(false);
@@ -53,8 +57,8 @@ export default function SignInFormFields() {
   async function verifyCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    if (!/^[0-9۰-۹٠-٩]{6}$/.test(code)) {
-      setError("کد تایید باید ۶ رقم باشد.");
+    if (!/^[0-9\u06f0-\u06f9\u0660-\u0669]{6}$/.test(code)) {
+      setError(copy(locale, "m62b0139e5aa0"));
       return;
     }
     setLoading(true);
@@ -73,7 +77,7 @@ export default function SignInFormFields() {
       setError(
         verifyError instanceof Error
           ? verifyError.message
-          : "تایید کد ناموفق بود.",
+          : copy(locale, "mb28ed378b9a1"),
       );
     } finally {
       setLoading(false);
@@ -85,7 +89,7 @@ export default function SignInFormFields() {
       <form onSubmit={requestCode} className="space-y-5" noValidate>
         <Field>
           <FieldLabel className="mb-1.5 block">
-            شماره موبایل <span className="text-red-500">*</span>
+            {copy(locale, "m60d151df8060")}<span className="text-red-500">*</span>
           </FieldLabel>
           <Input
             type="tel"
@@ -104,7 +108,7 @@ export default function SignInFormFields() {
           </p>
         ) : null}
         <Button className="w-full" size="lg" type="submit" disabled={loading}>
-          {loading ? "در حال ارسال…" : "دریافت کد یکبارمصرف"}
+          {loading ? copy(locale, "m775273e44312") : copy(locale, "m9febd902682e")}
         </Button>
       </form>
     );
@@ -113,7 +117,7 @@ export default function SignInFormFields() {
   return (
     <form onSubmit={verifyCode} className="space-y-5" noValidate>
       <Field>
-        <FieldLabel className="mb-1.5 block">کد ۶ رقمی</FieldLabel>
+        <FieldLabel className="mb-1.5 block">{copy(locale, "m83e8f0bb6ae9")}</FieldLabel>
         <Input
           type="text"
           inputMode="numeric"
@@ -141,10 +145,9 @@ export default function SignInFormFields() {
             setError(null);
           }}
         >
-          بازگشت
-        </Button>
+          {copy(locale, "m972515c439c7")}</Button>
         <Button className="flex-1" size="lg" type="submit" disabled={loading}>
-          {loading ? "در حال ورود…" : "ورود"}
+          {loading ? copy(locale, "m9ab9801b168e") : copy(locale, "m06c7b60187a0")}
         </Button>
       </div>
     </form>

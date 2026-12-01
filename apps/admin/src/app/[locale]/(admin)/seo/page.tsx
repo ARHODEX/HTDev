@@ -1,3 +1,4 @@
+import { copy } from "@/i18n/copy";
 import {
   DxcDataTable,
   DxcEmptyState,
@@ -19,10 +20,14 @@ import {
   fetchAdminSeoOverview,
 } from "@/lib/admin";
 import { publicWebUrl } from "@/lib/site-url";
+import { getTranslations, getLocale } from "next-intl/server";
 import { requireAdminPage } from "@/lib/require-admin";
 
 export default async function SeoCenterPage() {
+  const locale = await getLocale();
+
   await requireAdminPage("/seo");
+  const t = await getTranslations("ops");
   const [overview, audit, ai, security, google] = await Promise.all([
     fetchAdminSeoOverview(),
     fetchAdminSeoContentAudit(),
@@ -33,16 +38,16 @@ export default async function SeoCenterPage() {
 
   const web = publicWebUrl();
   const rows = [
-    ...(audit?.courses ?? []).map((r) => ({ ...r, kind: "دوره" as const })),
-    ...(audit?.articles ?? []).map((r) => ({ ...r, kind: "مقاله" as const })),
+    ...(audit?.courses ?? []).map((r) => ({ ...r, kind: copy(locale, "m053abf8d2b90") })),
+    ...(audit?.articles ?? []).map((r) => ({ ...r, kind: copy(locale, "m00dd211644fd") })),
   ].sort((a, b) => a.score - b.score);
 
   return (
     <div>
       <DxcPageHeader
-        eyebrow="سئو"
-        title="مرکز عملیات سئو"
-        description="بررسی‌های داخلی روی متا و noIndex — نه رتبهٔ SERP."
+        eyebrow="SEO"
+        title={t("seoTitle")}
+        description={t("seoDescription")}
         actions={
           <div className="flex gap-2">
             <Link href="/seo/google">
@@ -52,38 +57,37 @@ export default async function SeoCenterPage() {
             </Link>
             <Link href="/journal">
               <Button size="sm" variant="outline" type="button">
-                مقالات
-              </Button>
+                {copy(locale, "md41e0bc0a701")}</Button>
             </Link>
           </div>
         }
       />
 
       {!overview ? (
-        <DxcErrorState title="خطا" description="دریافت نمای کلی سئو ممکن نشد." />
+        <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "m45e187616f39")} />
       ) : (
         <DxcMetricGrid>
           <DxcMetricCard
-            label="دوره بدون متای کامل"
-            value={overview.coursesMissingMeta.toLocaleString("fa-IR")}
+            label={copy(locale, "m8ef1b60cca3a")}
+            value={overview.coursesMissingMeta.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
           />
           <DxcMetricCard
-            label="مقاله بدون متای کامل"
-            value={overview.articlesMissingMeta.toLocaleString("fa-IR")}
+            label={copy(locale, "m16c9c01f09e5")}
+            value={overview.articlesMissingMeta.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
           />
           <DxcMetricCard
-            label="منتشر + noIndex"
-            value={overview.publishedNoIndex.toLocaleString("fa-IR")}
+            label={copy(locale, "mbff1748dba41")}
+            value={overview.publishedNoIndex.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
           />
           <DxcMetricCard
-            label="دستیار AI"
-            value={ai?.configured ? "فعال" : "بدون کلید"}
+            label={copy(locale, "m87a4f7634805")}
+            value={ai?.configured ? copy(locale, "m6f637966671d") : copy(locale, "md6bbf395b290")}
           />
         </DxcMetricGrid>
       )}
 
-      <DxcPanel title="فنی و ایندکس" className="mb-6">
-        <ul className="list-inside list-disc space-y-2 text-sm text-gray-600 dark:text-gray-300">
+      <DxcPanel title={copy(locale, "mec3d6a9dd62f")} className="mb-6">
+        <ul className="space-y-2 text-sm text-ink">
           <li>
             Sitemap:{" "}
             <a
@@ -119,19 +123,19 @@ export default async function SeoCenterPage() {
         </ul>
       </DxcPanel>
 
-      <DxcPanel title="محتوای نیازمند توجه" className="mb-6">
+      <DxcPanel title={copy(locale, "m202396c03392")} className="mb-6">
         {rows.length === 0 ? (
-          <DxcEmptyState title="موردی نیست" />
+          <DxcEmptyState title={copy(locale, "ma79de9938fea")} />
         ) : (
-          <DxcDataTable headers={["عنوان", "نوع", "امتیاز", "بحرانی"]}>
+          <DxcDataTable headers={[copy(locale, "m1a9bdb20dee4"), copy(locale, "md2e35a1f2c99"), copy(locale, "m96cd574175c6"), copy(locale, "m1ffaead6fd91")]}>
             {rows.slice(0, 25).map((row) => (
               <DxcRow
                 key={`${row.kind}-${row.id}`}
                 cells={[
                   row.title,
                   row.kind,
-                  row.score.toLocaleString("fa-IR"),
-                  row.critical.toLocaleString("fa-IR"),
+                  row.score.toLocaleString(locale === "en" ? "en-US" : "fa-IR"),
+                  row.critical.toLocaleString(locale === "en" ? "en-US" : "fa-IR"),
                 ]}
               />
             ))}
@@ -139,14 +143,14 @@ export default async function SeoCenterPage() {
         )}
       </DxcPanel>
 
-      <DxcPanel title="امنیت (۷ روز)">
+      <DxcPanel title={copy(locale, "md3a12c182e00")}>
         {!security || Object.keys(security.counts).length === 0 ? (
-          <DxcEmptyState title="رویداد مشکوکی ثبت نشده" />
+          <DxcEmptyState title={copy(locale, "m9ea37c987393")} />
         ) : (
-          <ul className="space-y-1 text-sm text-gray-600 dark:text-gray-300">
+          <ul className="space-y-1 text-sm text-ink">
             {Object.entries(security.counts).map(([type, count]) => (
               <li key={type}>
-                {type}: {count.toLocaleString("fa-IR")}
+                {type}: {count.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
               </li>
             ))}
           </ul>

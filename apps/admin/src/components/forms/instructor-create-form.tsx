@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +11,8 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 
 export function InstructorCreateForm() {
+  const locale = useLocale();
+
   const router = useRouter();
   const { can } = useAdminAccess();
   const canManage = can("instructors.manage");
@@ -42,7 +46,7 @@ export function InstructorCreateForm() {
       router.push(`/instructors/${created.id}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ایجاد مدرس ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m33e72a7cbdb6"));
     } finally {
       setLoading(false);
     }
@@ -51,8 +55,7 @@ export function InstructorCreateForm() {
   if (!canManage) {
     return (
       <p className="text-sm text-gray-500 dark:text-gray-400" role="status">
-        برای افزودن مدرس به مجوز «instructors.manage» نیاز است.
-      </p>
+        {copy(locale, "m2339bcbc11a2")}</p>
     );
   }
 
@@ -66,8 +69,7 @@ export function InstructorCreateForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1.5 text-sm">
           <span className="text-theme-xs font-medium text-gray-600 dark:text-gray-300">
-            شماره موبایل
-          </span>
+            {copy(locale, "m60d151df8060")}</span>
           <Input
             name="phone"
             required
@@ -78,14 +80,12 @@ export function InstructorCreateForm() {
         </label>
         <label className="space-y-1.5 text-sm">
           <span className="text-theme-xs font-medium text-gray-600 dark:text-gray-300">
-            نام عمومی مدرس
-          </span>
-          <Input name="publicName" required placeholder="مثلاً علی رضایی" />
+            {copy(locale, "m6e462a136e5f")}</span>
+          <Input name="publicName" required placeholder={copy(locale, "mef8778f4d777")} />
         </label>
         <label className="space-y-1.5 text-sm">
           <span className="text-theme-xs font-medium text-gray-600 dark:text-gray-300">
-            کمیسیون (bps، پیش‌فرض ۹۳۰۰)
-          </span>
+            {copy(locale, "m221e9348b601")}</span>
           <Input
             name="commissionBps"
             type="number"
@@ -97,15 +97,13 @@ export function InstructorCreateForm() {
           />
           {!canSetCommission ? (
             <span className="text-theme-xs text-gray-400">
-              تنظیم کمیسیون به مجوز مالی نیاز دارد.
-            </span>
+              {copy(locale, "m278c6cef860d")}</span>
           ) : null}
         </label>
         <label className="col-span-full space-y-1.5 text-sm">
           <span className="text-theme-xs font-medium text-gray-600 dark:text-gray-300">
-            بیو
-          </span>
-          <Textarea name="bio" rows={3} placeholder="معرفی کوتاه مدرس…" />
+            {copy(locale, "m3d374d9b92aa")}</span>
+          <Textarea name="bio" rows={3} placeholder={copy(locale, "mcb88f3c1c6e1")} />
         </label>
         <label className="col-span-full flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
           <input
@@ -113,24 +111,21 @@ export function InstructorCreateForm() {
             name="publicProfileVisible"
             className="size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500/30"
           />
-          <span>نمایش عمومی پروفایل</span>
+          <span>{copy(locale, "m2da233cca2a3")}</span>
         </label>
       </div>
       <p className="text-theme-xs text-gray-500 dark:text-gray-400">
-        ورود مدرس فقط با OTP موبایل و همان session cookie است؛ حساب تکراری ساخته
-        نمی‌شود.
-      </p>
+        {copy(locale, "m513e0187b155")}</p>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={loading}>
-          {loading ? "در حال ایجاد…" : "ایجاد / اتصال مدرس"}
+          {loading ? copy(locale, "m043809bf6111") : copy(locale, "mbaac5b200aa7")}
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => router.push("/instructors")}
         >
-          بازگشت
-        </Button>
+          {copy(locale, "m972515c439c7")}</Button>
       </div>
     </form>
   );

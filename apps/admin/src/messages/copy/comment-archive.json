@@ -1,0 +1,10 @@
+{
+  "ca52205c62f": {
+    "file": "app/[locale]/(admin)/(main)/customers/page.tsx",
+    "text": "/**\n * Customers list sort/filter (Nest AdminCustomersQueryDto):\n * - Server sort: displayName, paidOrderCount, totalSpendToman, createdAt\n * - Server filter: role (STUDENT | INSTRUCTOR | OWNER) + q\n * - Not sortable via API (display-only): تماس (email/phone), عملیات\n *   — no client page-only sort (misleading with server pagination).\n */"
+  },
+  "c4c7abe4f41": {
+    "file": "components/dxc/page-kit.tsx",
+    "text": "/** Optional GET reset target shown as «پاک‌سازی». */"
+  }
+}

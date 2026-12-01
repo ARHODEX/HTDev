@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import { CouponEditorForm } from "@/components/forms/coupon-editor-form";
 import {
   DxcActionLink,
@@ -11,31 +13,32 @@ import { requireAdminPage } from "@/lib/require-admin";
 type Params = Promise<{ id: string }>;
 
 export default async function CouponDetailPage({ params }: { params: Params }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/coupons/[id]");
   const { id } = await params;
   const coupon = await fetchAdminCoupon(id);
   if (!coupon) {
     return (
-      <DxcErrorState title="کوپن یافت نشد" description="شناسه نامعتبر یا دسترسی ندارید." />
+      <DxcErrorState title={copy(locale, "m2e4d8babd2ea")} description={copy(locale, "m55f490de6d96")} />
     );
   }
 
   return (
     <>
       <DxcPageHeader
-        eyebrow="کاتالوگ / تخفیف"
+        eyebrow={copy(locale, "m511c1774030b")}
         title={coupon.code}
-        description="ویرایش کد تخفیف، نوع، سقف استفاده و وضعیت فعال."
+        description={copy(locale, "mdb8bf66faf8c")}
         actions={
           <DxcActionLink href="/coupons" variant="outline" size="sm">
-            بازگشت
-          </DxcActionLink>
+            {copy(locale, "m972515c439c7")}</DxcActionLink>
         }
       />
       <DxcEditorPlate
-        kicker="تخفیف"
-        title="ویرایش کوپن"
-        description="مقادیر را در شبکهٔ دو ستونه تنظیم کنید؛ تغییرات با ذخیره اعمال می‌شود."
+        kicker={copy(locale, "m27a37044dcd7")}
+        title={copy(locale, "mf2524089fdb3")}
+        description={copy(locale, "m765d18f36d1a")}
       >
         <CouponEditorForm
           couponId={id}

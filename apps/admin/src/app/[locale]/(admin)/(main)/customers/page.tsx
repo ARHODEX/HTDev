@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import { DxcHeaderParamSelect } from "@/components/dxc/header-param-select";
 import {
   DxcDataTable,
@@ -37,16 +39,12 @@ const CUSTOMER_SORT_KEYS = [
 
 type CustomerSortBy = (typeof CUSTOMER_SORT_KEYS)[number];
 
-/**
- * Customers list sort/filter (Nest AdminCustomersQueryDto):
- * - Server sort: displayName, paidOrderCount, totalSpendToman, createdAt
- * - Server filter: role (STUDENT | INSTRUCTOR | OWNER) + q
- * - Not sortable via API (display-only): تماس (email/phone), عملیات
- *   — no client page-only sort (misleading with server pagination).
- */
+/* Localized copy lives in the message catalog. */
 export default async function CustomersPage({
   searchParams,
 }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/customers");
   const sp = await searchParams;
   const page = parsePage(sp.page);
@@ -77,22 +75,22 @@ export default async function CustomersPage({
 
   return (
     <>
-      <DxcPageHeader eyebrow="مشتریان" title="کاربران و مشتریان" />
+      <DxcPageHeader eyebrow={copy(locale, "m1e5f08c7c464")} title={copy(locale, "mc01068f35fb6")} />
       <DxcPanel>
         <DxcFilterBar clearHref="/customers">
-          <DxcFilterField label="جستجو">
+          <DxcFilterField label={copy(locale, "m1fc039e00500")}>
             <Input name="q" defaultValue={sp.q ?? ""} />
           </DxcFilterField>
-          <DxcFilterField label="نقش">
+          <DxcFilterField label={copy(locale, "m9129ed2aed60")}>
             <select
               name="role"
               defaultValue={sp.role ?? ""}
               className="h-10 w-full rounded-lg border px-3"
             >
-              <option value="">همه</option>
-              <option value="STUDENT">دانشجو</option>
-              <option value="INSTRUCTOR">مدرس</option>
-              <option value="OWNER">مالک</option>
+              <option value="">{copy(locale, "mbf742c5a3d64")}</option>
+              <option value="STUDENT">{copy(locale, "m066cfc955e3f")}</option>
+              <option value="INSTRUCTOR">{copy(locale, "mbbf6cc38d37a")}</option>
+              <option value="OWNER">{copy(locale, "m491582910d05")}</option>
             </select>
           </DxcFilterField>
           <input type="hidden" name="page" value="1" />
@@ -101,57 +99,57 @@ export default async function CustomersPage({
           <input type="hidden" name="sortDir" value={sortDir} />
         </DxcFilterBar>
         {!data ? (
-          <DxcErrorState title="دریافت مشتریان ممکن نشد" />
+          <DxcErrorState title={copy(locale, "m346b8555c8ba")} />
         ) : data.items.length === 0 ? (
-          <DxcEmptyState title="کاربری یافت نشد" />
+          <DxcEmptyState title={copy(locale, "m241064b7a4ec")} />
         ) : (
           <>
             <DxcDataTable
               headers={[
                 <DxcSortHeader
                   key="displayName"
-                  label="مشتری"
+                  label={copy(locale, "m01266d478225")}
                   href={sortHref("displayName", "asc")}
                   active={sortBy === "displayName"}
                   direction={sortDir}
                 />,
                 <DxcHeaderParamSelect
                   key="role"
-                  label="نقش"
+                  label={copy(locale, "m9129ed2aed60")}
                   param="role"
                   value={sp.role ?? ""}
                   basePath="/customers"
                   preserveParams={filterParams}
                   options={[
-                    { value: "", label: "همه" },
-                    { value: "STUDENT", label: "دانشجو" },
-                    { value: "INSTRUCTOR", label: "مدرس" },
-                    { value: "OWNER", label: "مالک" },
+                    { value: "", label: copy(locale, "mbf742c5a3d64") },
+                    { value: "STUDENT", label: copy(locale, "m066cfc955e3f") },
+                    { value: "INSTRUCTOR", label: copy(locale, "mbbf6cc38d37a") },
+                    { value: "OWNER", label: copy(locale, "m491582910d05") },
                   ]}
                 />,
-                "تماس",
+                copy(locale, "m680852829461"),
                 <DxcSortHeader
                   key="paidOrderCount"
-                  label="خرید موفق"
+                  label={copy(locale, "m12349d90cb11")}
                   href={sortHref("paidOrderCount", "desc")}
                   active={sortBy === "paidOrderCount"}
                   direction={sortDir}
                 />,
                 <DxcSortHeader
                   key="totalSpendToman"
-                  label="مجموع خرید"
+                  label={copy(locale, "m8d700d945e54")}
                   href={sortHref("totalSpendToman", "desc")}
                   active={sortBy === "totalSpendToman"}
                   direction={sortDir}
                 />,
                 <DxcSortHeader
                   key="createdAt"
-                  label="عضویت"
+                  label={copy(locale, "mdd82969f5c95")}
                   href={sortHref("createdAt", "desc")}
                   active={sortBy === "createdAt"}
                   direction={sortDir}
                 />,
-                "عملیات",
+                copy(locale, "m8d1cc546f412"),
               ]}
             >
               {data.items.map((u) => (
@@ -168,12 +166,12 @@ export default async function CustomersPage({
                     <DxcRoleBadge
                       key="r"
                       role={u.role}
-                      label={userRoleLabel(u.role)}
+                      label={userRoleLabel(locale, u.role)}
                     />,
                     u.email || u.phone || "—",
-                    u.paidOrderCount.toLocaleString("fa-IR"),
-                    formatTomanFa(u.totalSpendToman),
-                    formatDateFa(u.createdAt),
+                    u.paidOrderCount.toLocaleString(locale === "en" ? "en-US" : "fa-IR"),
+                    formatTomanFa(locale, u.totalSpendToman),
+                    formatDateFa(locale, u.createdAt),
                   ]}
                   actions={
                     <DxcRowActions editHref={`/customers/${u.id}`} />

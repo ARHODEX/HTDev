@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import {
   DxcDonutChart,
   DxcLineChart,
@@ -40,27 +42,30 @@ function defaultRange() {
   };
 }
 
-function formatTomanExact(n: number): string {
-  return `${Math.round(n).toLocaleString("fa-IR")} تومان`;
+function formatTomanExact(locale: string, n: number): string {
+  return copy(locale, "mb3767e286fba", { v0: Math.round(n).toLocaleString(locale === "en" ? "en-US" : "fa-IR") });
 }
 
-function formatDeltaPct(pct: number | null | undefined): string | undefined {
-  if (pct == null || Number.isNaN(pct)) return "بدون مبنای قبلی";
+function formatDeltaPct(locale: string, pct: number | null | undefined): string | undefined {
+  if (pct == null || Number.isNaN(pct)) return copy(locale, "m2ab12b742cf6");
   const sign = pct > 0 ? "+" : "";
-  const pctFa = pct.toLocaleString("fa-IR", {
+  const pctFa = pct.toLocaleString(locale === "en" ? "en-US" : "fa-IR", {
     maximumFractionDigits: 1,
     minimumFractionDigits: 1,
   });
-  return `نسبت به بازه قبل: ${sign}${pctFa}٪`;
+  return copy(locale, "m27a6ba0e830f", { v0: sign, v1: pctFa });
 }
 
-function monthLabelFa(month: string): string {
+function monthLabelFa(locale: string, month: string): string {
   try {
-    return new Date(`${month}-01T00:00:00.000Z`).toLocaleDateString("fa-IR", {
-      year: "numeric",
-      month: "short",
-      timeZone: "UTC",
-    });
+    return new Date(`${month}-01T00:00:00.000Z`).toLocaleDateString(
+      locale === "en" ? "en-US" : "fa-IR",
+      {
+        year: "numeric",
+        month: "short",
+        timeZone: "UTC",
+      },
+    );
   } catch {
     return month;
   }
@@ -75,18 +80,18 @@ function insightKindFromId(id: string): RevenueInsightKind {
   return "mix";
 }
 
-function insightKindLabel(kind: RevenueInsightKind): string {
+function insightKindLabel(locale: string, kind: RevenueInsightKind): string {
   switch (kind) {
     case "growth":
-      return "رشد";
+      return copy(locale, "mb61d6e99cbb0");
     case "concentration":
-      return "تمرکز";
+      return copy(locale, "m6187182080ab");
     case "alert":
-      return "هشدار";
+      return copy(locale, "me161777334d4");
     case "forecast":
-      return "پیش‌بینی";
+      return copy(locale, "m2aac22a96af0");
     default:
-      return "ترکیب";
+      return copy(locale, "mfddfffe6eb9a");
   }
 }
 
@@ -130,13 +135,15 @@ function pickFeaturedInsight(insights: RevenueInsight[]): {
   };
 }
 
-function InsightCard({
+async function InsightCard({
   insight,
   featured = false,
 }: {
   insight: RevenueInsight;
   featured?: boolean;
 }) {
+  const locale = await getLocale();
+
   const kind = insight.kind ?? insightKindFromId(insight.id);
   return (
     <li
@@ -163,12 +170,11 @@ function InsightCard({
               insightChipTone(insight.severity),
             )}
           >
-            {insightKindLabel(kind)}
+            {insightKindLabel(locale, kind)}
           </span>
           {featured ? (
             <span className="dxc-insight-eyebrow text-[11px] text-gray-500 dark:text-white/55">
-              برجسته
-            </span>
+              {copy(locale, "mc6de46027bd2")}</span>
           ) : null}
         </div>
         <p
@@ -189,7 +195,7 @@ function InsightCard({
         </p>
         {insight.methodHint ? (
           <p className="mt-2 text-theme-xs leading-relaxed text-gray-500 dark:text-white/45">
-            روش: {insight.methodHint}
+            {copy(locale, "m62d4d2cec04e")}{insight.methodHint}
           </p>
         ) : null}
       </div>
@@ -202,6 +208,8 @@ export default async function RevenuePage({
 }: {
   searchParams: SearchParams;
 }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/analytics/revenue");
   const sp = await searchParams;
   const fb = defaultRange();
@@ -218,70 +226,68 @@ export default async function RevenuePage({
   return (
     <DxcAnalyticsFolio>
       <DxcPageHeader
-        eyebrow="تحلیل مالی"
-        title="تحلیل درآمد"
-        description="ارزش سفارش، مقایسه بازه قبلی، ترکیب درگاه/دوره/وضعیت، و پیش‌بینی ماه بعد از روی تجمیع واقعی سفارش‌ها — نه عدد تصادفی."
+        eyebrow={copy(locale, "m371cccbdf3d3")}
+        title={copy(locale, "m24d681ac4bb9")}
+        description={copy(locale, "m42c91be47948")}
       />
 
       <DxcFilterBar
-        hint="بازه بر اساس Order.paidAt به‌وقت UTC است."
+        hint={copy(locale, "mfd00bf4c187d")}
         clearHref="/analytics/revenue"
       >
-        <DxcFilterField label="از تاریخ">
+        <DxcFilterField label={copy(locale, "m46e7250c7aa8")}>
           <Input type="date" name="from" defaultValue={from} />
         </DxcFilterField>
-        <DxcFilterField label="تا تاریخ">
+        <DxcFilterField label={copy(locale, "m1669071d7a44")}>
           <Input type="date" name="to" defaultValue={to} />
         </DxcFilterField>
       </DxcFilterBar>
 
       <p className="mb-5 text-sm text-gray-500 dark:text-gray-400">
-        {formatDateFa(from)} — {formatDateFa(to)}
+        {formatDateFa(locale, from)} — {formatDateFa(locale, to)}
         {data?.comparison ? (
           <span className="ms-2 text-gray-400 dark:text-gray-500">
-            · مقایسه با{" "}
-            {formatDateFa(data.comparison.previousRange.from)} —{" "}
-            {formatDateFa(data.comparison.previousRange.to)}
+            {copy(locale, "me94bd0150840")}{" "}
+            {formatDateFa(locale, data.comparison.previousRange.from)} —{" "}
+            {formatDateFa(locale, data.comparison.previousRange.to)}
           </span>
         ) : null}
       </p>
 
       {!data ? (
-        <DxcErrorState title="خطا" description="دریافت درآمد ممکن نشد." />
+        <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "m5442c3fdc111")} />
       ) : (
         <>
           <DxcMetricGrid>
             <DxcMetricCard
-              label="ارزش خالص سفارش"
-              value={formatTomanExact(data.summary.netOrderValueToman)}
-              hint={formatDeltaPct(delta?.netOrderValuePct)}
+              label={copy(locale, "me0bf7a8040aa")}
+              value={formatTomanExact(locale, data.summary.netOrderValueToman)}
+              hint={formatDeltaPct(locale, delta?.netOrderValuePct)}
             />
             <DxcMetricCard
-              label="سفارش پرداخت‌شده"
-              value={data.summary.paidOrders.toLocaleString("fa-IR")}
-              hint={formatDeltaPct(delta?.paidOrdersPct)}
+              label={copy(locale, "m7912eff35e02")}
+              value={data.summary.paidOrders.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
+              hint={formatDeltaPct(locale, delta?.paidOrdersPct)}
             />
             <DxcMetricCard
-              label="میانگین سفارش"
-              value={formatTomanExact(data.summary.averageOrderValueToman)}
-              hint={formatDeltaPct(delta?.averageOrderValuePct)}
+              label={copy(locale, "m115555d41075")}
+              value={formatTomanExact(locale, data.summary.averageOrderValueToman)}
+              hint={formatDeltaPct(locale, delta?.averageOrderValuePct)}
             />
             <DxcMetricCard
-              label={`پیش‌بینی ${forecast ? monthLabelFa(forecast.targetMonth) : "ماه بعد"}`}
+              label={copy(locale, "ma0505ffa25eb", { v0: forecast ? monthLabelFa(locale, forecast.targetMonth) : copy(locale, "mMonthNext") })}
               value={
                 forecast
-                  ? formatTomanExact(forecast.netOrderValueToman)
+                  ? formatTomanExact(locale, forecast.netOrderValueToman)
                   : "—"
               }
               hint={
                 forecast
-                  ? `اطمینان ${
-                      forecast.confidence === "high"
-                        ? "بالا"
+                  ? copy(locale, "me914b1de4576", { v0: forecast.confidence === "high"
+                        ? copy(locale, "mConfidenceHigh")
                         : forecast.confidence === "medium"
-                          ? "متوسط"
-                          : "پایین"
-                    }`
+                          ? copy(locale, "mConfidenceMedium")
+                          : copy(locale, "mConfidenceLow") })
                   : undefined
               }
             />
@@ -289,8 +295,8 @@ export default async function RevenuePage({
 
           {insights.length > 0 ? (
             <DxcPanel
-              title="بینش‌های هوشمند"
-              description="یک سیگنال برجسته از آمار قطعی بازه؛ بقیه در فهرست فشرده."
+              title={copy(locale, "m519570c814c2")}
+              description={copy(locale, "ma09f19951046")}
               className="mb-6"
             >
               {(() => {
@@ -315,24 +321,24 @@ export default async function RevenuePage({
 
           <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
             <DxcDonutChart
-              title="ترکیب درگاه"
-              description="سهم ارزش سفارش بر اساس paymentProvider"
+              title={copy(locale, "m4ff47be76c32")}
+              description={copy(locale, "mbde82cf7d70e")}
               items={(breakdowns?.byGateway ?? []).map((s) => ({
                 label: s.label,
                 value: s.valueToman,
               }))}
             />
             <DxcDonutChart
-              title="ترکیب وضعیت"
-              description="PAID در برابر بازپرداخت ادمین"
+              title={copy(locale, "m9fbae493e341")}
+              description={copy(locale, "m891322155bbb")}
               items={(breakdowns?.byStatus ?? []).map((s) => ({
                 label: s.label,
                 value: s.valueToman,
               }))}
             />
             <DxcDonutChart
-              title="ترکیب دوره"
-              description="تا ۸ دوره برتر در بازه"
+              title={copy(locale, "mcea3935ff6f7")}
+              description={copy(locale, "m666fd6de7389")}
               items={(breakdowns?.byCourse ?? []).map((s) => ({
                 label: s.label,
                 value: s.valueToman,
@@ -344,33 +350,33 @@ export default async function RevenuePage({
           <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-stretch">
             <DxcLineChart
               className={cn(DXC_ANALYTICS_SCROLL_PANEL, "h-full min-h-0")}
-              title="ارزش پرداخت‌شده روزانه"
-              description="سری روزانه status=PAID در بازه انتخابی"
+              title={copy(locale, "mdc1514594b6a")}
+              description={copy(locale, "md1e801a9191c")}
               series={data.daily.map((d) => ({
                 date: d.date,
                 value: d.paidOrderValueToman,
               }))}
-              valueSuffix=" تومان"
+              valueSuffix={copy(locale, "m306eba506939")}
             />
 
             <DxcPanel
-              title="دوره‌ها"
+              title={copy(locale, "m6091e3e223c3")}
               className={cn(DXC_ANALYTICS_SCROLL_PANEL, "h-full min-h-0")}
             >
               {data.courses.length === 0 ? (
-                <DxcEmptyState title="بدون فروش دوره" />
+                <DxcEmptyState title={copy(locale, "m462f38ada66d")} />
               ) : (
                 <DxcDataTable
-                  headers={["دوره", "پرداخت‌شده", "بازپرداخت", "سفارش"]}
+                  headers={[copy(locale, "m053abf8d2b90"), copy(locale, "m8a4c21182f0f"), copy(locale, "m4f778889345e"), copy(locale, "mbea6a97262e0")]}
                 >
                   {data.courses.map((c) => (
                     <DxcRow
                       key={c.courseId}
                       cells={[
                         c.title,
-                        formatTomanExact(c.paidOrderValueToman),
-                        formatTomanExact(c.markedRefundOrderValueToman),
-                        c.paidOrders.toLocaleString("fa-IR"),
+                        formatTomanExact(locale, c.paidOrderValueToman),
+                        formatTomanExact(locale, c.markedRefundOrderValueToman),
+                        c.paidOrders.toLocaleString(locale === "en" ? "en-US" : "fa-IR"),
                       ]}
                     />
                   ))}
@@ -379,15 +385,15 @@ export default async function RevenuePage({
             </DxcPanel>
 
             <DxcPanel
-              title="روش پیش‌بینی"
-              description="شفاف و تکرارپذیر از روی سفارش‌های واقعی."
+              title={copy(locale, "md7caf9803ba8")}
+              description={copy(locale, "md9c1701b9e18")}
               className={cn(DXC_ANALYTICS_SCROLL_PANEL, "h-full min-h-0")}
             >
               {forecast ? (
                 <div className="space-y-3 text-sm text-gray-600 dark:text-gray-300">
                   <p>
                     {forecast.methodHint ??
-                      "میانگین وزنی ماه‌های کامل اخیر با برآورد ماه جاری."}
+                      copy(locale, "mf4d11e719262")}
                   </p>
                   <ul className="space-y-2">
                     {forecast.inputs.map((row) => (
@@ -396,28 +402,26 @@ export default async function RevenuePage({
                         className="flex items-center justify-between gap-3 rounded-[12px] border border-brand-500/15 bg-white/50 px-3 py-2 dark:border-brand-400/20 dark:bg-white/[0.03]"
                       >
                         <span>
-                          {monthLabelFa(row.month)}
-                          {row.paced ? " · برآورد جاری" : ""}
+                          {monthLabelFa(locale, row.month)}
+                          {row.paced ? copy(locale, "m320442ecbca0") : ""}
                           {row.weight > 0 ? (
                             <span className="ms-2 text-theme-xs text-gray-500 dark:text-gray-400">
-                              وزن {row.weight.toLocaleString("fa-IR")}
+                              {copy(locale, "mfd69aeb42847")}{row.weight.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
                             </span>
                           ) : (
                             <span className="ms-2 text-theme-xs text-gray-500 dark:text-gray-400">
-                              ترکیب ۳۰٪
-                            </span>
+                              {copy(locale, "mad7d43088d99")}</span>
                           )}
                         </span>
                         <span className="font-medium text-gray-800 dark:text-white/90">
-                          {formatTomanExact(row.netOrderValueToman)}
+                          {formatTomanExact(locale, row.netOrderValueToman)}
                         </span>
                       </li>
                     ))}
                   </ul>
                   <details className="group rounded-[12px] border border-brand-500/12 bg-white/40 px-3 py-2 dark:border-brand-400/15 dark:bg-white/[0.02]">
                     <summary className="cursor-pointer list-none text-theme-xs text-gray-500 marker:content-none dark:text-gray-400 [&::-webkit-details-marker]:hidden">
-                      جزئیات فنی روش
-                    </summary>
+                      {copy(locale, "mc17d98dc1548")}</summary>
                     <p
                       className="mt-2 break-words font-mono text-[11px] leading-relaxed text-gray-500 dark:text-gray-400"
                       dir="ltr"
@@ -426,24 +430,21 @@ export default async function RevenuePage({
                     </p>
                   </details>
                   <p className="text-theme-xs text-gray-500 dark:text-gray-400">
-                    این عدد «نقد تسویه‌شده درگاه» نیست؛ ارزش دفتری سفارش
-                    (PAID/REFUNDED) است.
-                  </p>
+                    {copy(locale, "m3cb06f14236c")}</p>
                 </div>
               ) : (
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  پیش‌بینی در دسترس نیست.
-                </p>
+                  {copy(locale, "m944cf44222d7")}</p>
               )}
             </DxcPanel>
 
             <DxcMonthlyCompareChart
               className={cn(DXC_ANALYTICS_SCROLL_PANEL, "h-full min-h-0")}
-              title="مقایسه ماهانه و پیش‌بینی"
-              description="شش ماه اخیر بر اساس paidAt + ستون پیش‌بینی ماه بعد از WMA و pace ماه جاری."
+              title={copy(locale, "m7009e9f119dc")}
+              description={copy(locale, "m0831e2ef712f")}
               months={monthly.map((m) => ({
                 month: m.month,
-                label: monthLabelFa(m.month),
+                label: monthLabelFa(locale, m.month),
                 netOrderValueToman: m.netOrderValueToman,
                 complete: m.complete,
               }))}
@@ -451,7 +452,7 @@ export default async function RevenuePage({
                 forecast
                   ? {
                       targetMonth: forecast.targetMonth,
-                      label: `${monthLabelFa(forecast.targetMonth)} (پیش‌بینی)`,
+                      label: copy(locale, "mc0f57c492e19", { v0: monthLabelFa(locale, forecast.targetMonth) }),
                       netOrderValueToman: forecast.netOrderValueToman,
                     }
                   : null

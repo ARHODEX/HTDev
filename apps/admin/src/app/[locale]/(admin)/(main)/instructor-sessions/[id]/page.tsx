@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import {
   DxcFactGrid,
   DxcLink,
@@ -19,6 +21,8 @@ export default async function InstructorSessionDetailPage({
 }: {
   params: Params;
 }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/instructor-sessions/[id]");
   const { id } = await params;
   const session = await fetchInstructorSessionReviewItem(id);
@@ -30,15 +34,14 @@ export default async function InstructorSessionDetailPage({
         title={session.title}
         actions={
           <DxcLink href="/instructor-sessions" className="text-sm text-brand-500">
-            بازگشت به صف
-          </DxcLink>
+            {copy(locale, "m2d742b092403")}</DxcLink>
         }
       />
-      <DxcPanel title="استودیو بازبینی">
+      <DxcPanel title={copy(locale, "m552ec2350585")}>
         <DxcFactGrid
           facts={[
             {
-              label: "وضعیت",
+              label: copy(locale, "m55518965c603"),
               value: (
                 <DxcStatusBadge
                   status={session.reviewStatus}
@@ -47,7 +50,7 @@ export default async function InstructorSessionDetailPage({
               ),
             },
             {
-              label: "دوره",
+              label: copy(locale, "m053abf8d2b90"),
               value: (
                 <DxcLink href={`/courses/${session.course.id}`}>
                   {session.course.title}
@@ -55,7 +58,7 @@ export default async function InstructorSessionDetailPage({
               ),
             },
             {
-              label: "مدرس",
+              label: copy(locale, "mbbf6cc38d37a"),
               value: session.submittedByProfile ? (
                 <DxcLink href={`/instructors/${session.submittedByProfile.id}`}>
                   {session.submittedByProfile.publicName}
@@ -65,16 +68,14 @@ export default async function InstructorSessionDetailPage({
               ),
             },
             {
-              label: "ارسال",
-              value: session.submittedAt ? formatDateFa(session.submittedAt) : "—",
+              label: copy(locale, "mf26c55d9f885"),
+              value: session.submittedAt ? formatDateFa(locale, session.submittedAt) : "—",
             },
-            { label: "خلاصه", value: session.summary ?? "—" },
+            { label: copy(locale, "m133bc3507ca3"), value: session.summary ?? "—" },
           ]}
         />
         <p className="mt-4 text-sm text-gray-500">
-          اقدامات تأیید/رد و استودیو پیشرفته در موج بعدی از وب ادمین پورت می‌شود؛
-          داده از API واقعی بارگذاری شده است.
-        </p>
+          {copy(locale, "m38b813f32899")}</p>
       </DxcPanel>
     </>
   );

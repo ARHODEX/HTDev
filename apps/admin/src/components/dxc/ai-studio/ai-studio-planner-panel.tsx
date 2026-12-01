@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useEffect, useState } from "react";
 import { Button, Notice } from "@/components/dxc/zharfa-ui-shim";
 import { useAdminAccess } from "@/components/dxc/admin-access";
@@ -18,6 +20,8 @@ type PlanItem = {
 };
 
 export function AiStudioPlannerPanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const allowed = can("ai_studio.schedule.manage");
   const [items, setItems] = useState<PlanItem[]>([]);
@@ -55,7 +59,7 @@ export function AiStudioPlannerPanel() {
 
     void fetchInitial().catch((err: unknown) => {
       if (!cancelled) {
-        setError(err instanceof Error ? err.message : "بارگذاری تقویم ناموفق");
+        setError(err instanceof Error ? err.message : copy(locale, "m160b75d80fc9"));
       }
     });
 
@@ -80,9 +84,9 @@ export function AiStudioPlannerPanel() {
       setWeekStart(res.weekStart);
       setPolicy(res.policy);
       setItems(res.items);
-      setOk("۳ پیشنهاد هفتگی ثبت شد (بدون انتشار خودکار).");
+      setOk(copy(locale, "m82dd74126ca8"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تولید تقویم ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "mb67bca193e23"));
     } finally {
       setBusy(false);
     }
@@ -97,9 +101,9 @@ export function AiStudioPlannerPanel() {
         body: JSON.stringify({ status: "APPROVED" }),
       });
       await load();
-      setOk("آیتم تأیید شد — تولید/انتشار همچنان دستی است.");
+      setOk(copy(locale, "mf285cd389058"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "به‌روزرسانی وضعیت ناموفق");
+      setError(err instanceof Error ? err.message : copy(locale, "m9924dddf45e1"));
     } finally {
       setBusy(false);
     }
@@ -107,14 +111,13 @@ export function AiStudioPlannerPanel() {
 
   return (
     <div className="admin-stack">
-      {ok ? <Notice tone="success" title="انجام شد">{ok}</Notice> : null}
-      {error ? <Notice tone="error" title="خطا">{error}</Notice> : null}
+      {ok ? <Notice tone="success" title={copy(locale, "m92c111cb9aa3")}>{ok}</Notice> : null}
+      {error ? <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>{error}</Notice> : null}
       <p className="dxc-table__muted">
-        هفته از {weekStart || "—"} · {policy}
+        {copy(locale, "m7596397156f2")}{weekStart || "—"} · {policy}
       </p>
       <Button type="button" disabled={!allowed || busy} onClick={() => void generate()}>
-        تولید ۳ پیشنهاد این هفته
-      </Button>
+        {copy(locale, "ma8d67a2d83cc")}</Button>
       <ul className="admin-stack">
         {items.map((item) => (
           <li key={item.id}>
@@ -130,11 +133,10 @@ export function AiStudioPlannerPanel() {
               disabled={!allowed || busy || item.status === "APPROVED"}
               onClick={() => void markApproved(item.id)}
             >
-              تأیید برنامه‌ای
-            </Button>
+              {copy(locale, "mef08096c3b73")}</Button>
           </li>
         ))}
-        {items.length === 0 ? <li>هنوز آیتمی برای این هفته نیست.</li> : null}
+        {items.length === 0 ? <li>{copy(locale, "m85de5c8fc3b5")}</li> : null}
       </ul>
     </div>
   );

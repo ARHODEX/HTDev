@@ -1,5 +1,6 @@
 "use client";
 
+import { copy } from "@/i18n/copy";
 import {
   Collapsible,
   CollapsibleContent,
@@ -11,7 +12,7 @@ import { ChevronDownIcon } from "@/icons";
 import { useAdminShell } from "@/layout/app-layout/admin-shell-context";
 import { badgeCount, sumBadgeCounts } from "@/lib/nav-badges";
 import { cn } from "@/utils";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import NavCountBadge from "./nav-count-badge";
 import SidebarSubmenuItem from "./sidebar-submenu-item";
 import { NavItem } from "./types";
@@ -31,6 +32,8 @@ export default function SidebarMenuItem({
   pathname,
   onToggle,
 }: SidebarMenuItemProps) {
+  const locale = useLocale();
+
   const t = useTranslations("sidebar");
   const { badges } = useAdminShell();
 
@@ -58,7 +61,7 @@ export default function SidebarMenuItem({
   const title = t(`items.${nav.key}`);
   const ariaLabel =
     attentionCount > 0
-      ? `${title}، ${attentionCount.toLocaleString("fa-IR")} مورد نیازمند توجه`
+      ? copy(locale, "m1412d761f45c", { v0: title, v1: attentionCount.toLocaleString(locale === "en" ? "en-US" : "fa-IR") })
       : title;
 
   return (
@@ -90,7 +93,7 @@ export default function SidebarMenuItem({
               ) : null}
             </span>
             {showContent && (
-              <span className="menu-item-text min-w-0 truncate">{title}</span>
+              <span className="menu-item-text min-w-0 truncate" title={title}>{title}</span>
             )}
             {nav.new && showContent && (
               <span
@@ -109,8 +112,9 @@ export default function SidebarMenuItem({
                 <NavCountBadge count={attentionCount} active={isItemActive} />
                 <ChevronDownIcon
                   className={cn(
-                    "h-5 w-5 transition-transform duration-200",
-                    isOpen ? "rotate-180 text-brand-500" : "",
+                    "size-3.5 transition-transform duration-200",
+                    isOpen && "rotate-180",
+                    isItemActive ? "text-white" : "text-gray-500",
                   )}
                 />
               </span>
@@ -161,7 +165,7 @@ export default function SidebarMenuItem({
               ) : null}
             </span>
             {showContent && (
-              <span className="menu-item-text min-w-0 truncate">{title}</span>
+              <span className="menu-item-text min-w-0 truncate" title={title}>{title}</span>
             )}
             {showContent && (
               <NavCountBadge

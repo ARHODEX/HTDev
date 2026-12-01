@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import { TopicEditorForm } from "@/components/forms/topic-editor-form";
 import {
   DxcEditorPlate,
@@ -11,6 +13,8 @@ import { requireAdminPage } from "@/lib/require-admin";
 type Params = Promise<{ id: string }>;
 
 export default async function EditTopicPage({ params }: { params: Params }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/topics/[id]");
   const { id } = await params;
   const [topic, parents] = await Promise.all([
@@ -20,18 +24,18 @@ export default async function EditTopicPage({ params }: { params: Params }) {
 
   if (!topic) {
     return (
-      <DxcErrorState title="تاپیک یافت نشد" description="شناسه نامعتبر یا دسترسی ندارید." />
+      <DxcErrorState title={copy(locale, "m052334fda058")} description={copy(locale, "m55f490de6d96")} />
     );
   }
 
   return (
     <>
       <DxcPageHeader
-        eyebrow="کاتالوگ"
+        eyebrow={copy(locale, "m83f8b96a07c2")}
         title={topic.name}
-        description="ویرایش مشخصات تاپیک در کاتالوگ."
+        description={copy(locale, "mbdcbf04ea199")}
       />
-      <DxcEditorPlate title="ویرایش تاپیک">
+      <DxcEditorPlate title={copy(locale, "mc89361e1d38b")}>
         <TopicEditorForm
           topicId={id}
           parentOptions={parents}

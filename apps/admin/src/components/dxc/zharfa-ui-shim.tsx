@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { Button as TaButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/utils";
@@ -128,8 +130,8 @@ export function Dialog({
   open,
   title,
   children,
-  cancelLabel = "لغو",
-  confirmLabel = "تأیید",
+  cancelLabel,
+  confirmLabel,
   onCancel,
   onConfirm,
   confirmDanger = false,
@@ -145,6 +147,10 @@ export function Dialog({
   onConfirm?: () => void;
   confirmDanger?: boolean;
 }) {
+  const locale = useLocale();
+  const cancelText = cancelLabel ?? copy(locale, "me409bf474a5d");
+  const confirmText = confirmLabel ?? copy(locale, "mc484a1fd43d1");
+
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4">
@@ -163,7 +169,7 @@ export function Dialog({
         ) : null}
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" type="button" onClick={onCancel}>
-            {cancelLabel}
+            {cancelText}
           </Button>
           {onConfirm ? (
             <Button
@@ -171,7 +177,7 @@ export function Dialog({
               type="button"
               onClick={onConfirm}
             >
-              {confirmLabel}
+              {confirmText}
             </Button>
           ) : null}
         </div>

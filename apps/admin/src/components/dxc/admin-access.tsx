@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import {
   createContext,
   useContext,
@@ -60,13 +62,14 @@ export function withAdminPermission<P extends object>(
   permission: string,
 ) {
   return function PermissionAwareControl(props: P) {
+  const locale = useLocale();
+
     const { can } = useAdminAccess();
     return (
       <fieldset disabled={!can(permission)}>
         {!can(permission) ? (
           <p className="mb-2 text-sm text-gray-500" role="status">
-            دسترسی فقط برای مشاهده؛ مجوز این عملیات را ندارید.
-          </p>
+            {copy(locale, "me355b7bbe007")}</p>
         ) : null}
         <Component {...props} />
       </fieldset>

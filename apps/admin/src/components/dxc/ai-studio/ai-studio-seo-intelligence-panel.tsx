@@ -1,8 +1,10 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useEffect, useState } from "react";
 import { Notice } from "@/components/dxc/zharfa-ui-shim";
-import { DisinabBadge, DisinabMark, DisinabPlate } from "@/components/dxc/disinab-shim";
+import { DisinabBadge, DisinabPlate } from "@/components/dxc/disinab-shim";
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { authFetch } from "@/lib/api-client";
 import Link from "next/link";
@@ -15,6 +17,8 @@ type Overview = {
 };
 
 export function AiStudioSeoIntelligencePanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const allowed = can("ai_studio.read");
   const [data, setData] = useState<Overview | null>(null);
@@ -25,44 +29,42 @@ export function AiStudioSeoIntelligencePanel() {
     void authFetch<Overview>("/api/admin/ai-studio/seo-intelligence")
       .then(setData)
       .catch((e: unknown) =>
-        setError(e instanceof Error ? e.message : "بارگذاری ناموفق"),
+        setError(e instanceof Error ? e.message : copy(locale, "mdc110938deec")),
       );
   }, [allowed]);
 
   if (!allowed) {
-    return <Notice tone="warning" title="توجه">مجوز ai_studio.read لازم است.</Notice>;
+    return <Notice tone="warning" title={copy(locale, "m0d28b280e4d6")}>{copy(locale, "m41d4f3e8fb9e")}</Notice>;
   }
 
   return (
-    <div className="stack-lg">
+    <div className="space-y-4">
       <DisinabPlate className="disinab--admin-hero">
-        <DisinabMark>SEO</DisinabMark>
-        <DisinabBadge>Wave 18</DisinabBadge>
+<DisinabBadge>Wave 18</DisinabBadge>
         <p className="disinab__kicker">SEO Intelligence</p>
-        <h1 className="disinab__title">هوشمندی سئو و استراتژی محتوا</h1>
+        <h1 className="disinab__title">{copy(locale, "m4588213ace1d")}</h1>
         <p className="disinab__lede">
-          وضعیت اکوسیستم محتوا، مسائل اولویت‌دار، فرصت‌ها و اقدامات نیازمند تأیید انسانی.
-        </p>
+          {copy(locale, "m4e6f6f13dec2")}</p>
       </DisinabPlate>
 
-      {error ? <Notice tone="error" title="خطا">{error}</Notice> : null}
+      {error ? <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>{error}</Notice> : null}
 
       {data ? (
         <>
           <div className="admin-kpi-grid">
-            <div><div className="dxc-kpi__label">کلمات</div><div className="dxc-kpi__value">{data.summary.keywords}</div></div>
-            <div><div className="dxc-kpi__label">خوشه‌ها</div><div className="dxc-kpi__value">{data.summary.clusters}</div></div>
-            <div><div className="dxc-kpi__label">تداخل باز</div><div className="dxc-kpi__value">{data.summary.openCannibalization}</div></div>
-            <div><div className="dxc-kpi__label">شکاف باز</div><div className="dxc-kpi__value">{data.summary.openGaps}</div></div>
-            <div><div className="dxc-kpi__label">لینک داخلی</div><div className="dxc-kpi__value">{data.summary.openLinkRecs}</div></div>
-            <div><div className="dxc-kpi__label">امتیاز فنی</div><div className="dxc-kpi__value">{data.summary.latestTechScore ?? "—"}</div></div>
-            <div><div className="dxc-kpi__label">پیشنهاد هفتگی</div><div className="dxc-kpi__value">{data.summary.pendingStrategyApprovals}</div></div>
+            <div><div className="dxc-kpi__label">{copy(locale, "m4707392d78a0")}</div><div className="dxc-kpi__value">{data.summary.keywords}</div></div>
+            <div><div className="dxc-kpi__label">{copy(locale, "meafacc9a4c23")}</div><div className="dxc-kpi__value">{data.summary.clusters}</div></div>
+            <div><div className="dxc-kpi__label">{copy(locale, "m4fcf24aeff56")}</div><div className="dxc-kpi__value">{data.summary.openCannibalization}</div></div>
+            <div><div className="dxc-kpi__label">{copy(locale, "m41bf54139035")}</div><div className="dxc-kpi__value">{data.summary.openGaps}</div></div>
+            <div><div className="dxc-kpi__label">{copy(locale, "mc83b07e993ef")}</div><div className="dxc-kpi__value">{data.summary.openLinkRecs}</div></div>
+            <div><div className="dxc-kpi__label">{copy(locale, "me93bd85f07c7")}</div><div className="dxc-kpi__value">{data.summary.latestTechScore ?? "—"}</div></div>
+            <div><div className="dxc-kpi__label">{copy(locale, "m3a4188747a85")}</div><div className="dxc-kpi__value">{data.summary.pendingStrategyApprovals}</div></div>
           </div>
 
           <DisinabPlate>
-            <h2 className="disinab__title" style={{ fontSize: "1.25rem" }}>مسائل مهم</h2>
+            <h2 className="disinab__title" style={{ fontSize: "1.25rem" }}>{copy(locale, "m2fd1794e0d34")}</h2>
             {data.problems.length === 0 ? (
-              <p className="disinab__lede">مسئله باز ثبت‌شده‌ای نیست — اسکن‌ها را اجرا کنید.</p>
+              <p className="disinab__lede">{copy(locale, "mc67d54675c34")}</p>
             ) : (
               <ul className="stack-sm">
                 {data.problems.map((p) => (
@@ -73,22 +75,22 @@ export function AiStudioSeoIntelligencePanel() {
           </DisinabPlate>
 
           <DisinabPlate>
-            <h2 className="disinab__title" style={{ fontSize: "1.25rem" }}>وضعیت Google</h2>
+            <h2 className="disinab__title" style={{ fontSize: "1.25rem" }}>{copy(locale, "m44c1f918469e")}</h2>
             <p className="disinab__lede">GSC: {data.google.gsc} · Ads: {data.google.ads} · GA4: {data.google.ga4}</p>
             <p className="dxc-table__muted">{data.google.note}</p>
           </DisinabPlate>
 
-          <div className="admin-actions-row" style={{ flexWrap: "wrap", gap: 8 }}>
+          <div className="flex flex-wrap items-end gap-3" style={{ flexWrap: "wrap", gap: 8 }}>
             {(
               [
-                ["/admin/ai-studio/keywords", "کلمات کلیدی"],
-                ["/admin/ai-studio/clusters", "خوشه‌ها"],
-                ["/admin/ai-studio/cannibalization", "تداخل"],
-                ["/admin/ai-studio/content-gaps", "شکاف محتوا"],
-                ["/admin/ai-studio/topic-map", "نقشه موضوع"],
-                ["/admin/ai-studio/internal-links", "لینک داخلی"],
-                ["/admin/ai-studio/technical-audit", "ممیزی فنی"],
-                ["/admin/ai-studio/strategy", "استراتژی هفتگی"],
+                ["/ai-studio/keywords", copy(locale, "m88c6a2a285c8")],
+                ["/ai-studio/clusters", copy(locale, "meafacc9a4c23")],
+                ["/ai-studio/cannibalization", copy(locale, "m8576943d4cff")],
+                ["/ai-studio/content-gaps", copy(locale, "mf09851714567")],
+                ["/ai-studio/topic-map", copy(locale, "m169f448f90d5")],
+                ["/ai-studio/internal-links", copy(locale, "mc83b07e993ef")],
+                ["/ai-studio/technical-audit", copy(locale, "m4c787fe0e04a")],
+                ["/ai-studio/strategy", copy(locale, "mdbc7a1e11c45")],
               ] as const
             ).map(([href, label]) => (
               <Link key={href} className="button button--ghost" href={href}>
@@ -98,7 +100,7 @@ export function AiStudioSeoIntelligencePanel() {
           </div>
         </>
       ) : !error ? (
-        <p className="dxc-table__muted">در حال بارگذاری…</p>
+        <p className="dxc-table__muted">{copy(locale, "m51617f693972")}</p>
       ) : null}
     </div>
   );

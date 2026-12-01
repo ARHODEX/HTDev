@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import {
   DxcDataTable,
   DxcEmptyState,
@@ -13,25 +15,31 @@ import { Link } from "@/i18n/navigation";
 import { fetchAdminSecurity, formatDateFa } from "@/lib/admin";
 import { requireAdminPage } from "@/lib/require-admin";
 
-const TYPE_LABEL: Record<string, string> = {
-  SUSPICIOUS_PATH: "مسیر مشکوک",
-  RATE_LIMIT: "محدودیت نرخ",
-  UNAUTHORIZED_ADMIN: "دسترسی ادمین رد شد",
-  AUTH_FAILURE: "شکست احراز هویت",
-  API_ABUSE: "سوءاستفاده API",
+function TYPE_LABEL(locale: string): Record<string, string> {
+  return {
+  SUSPICIOUS_PATH: copy(locale, "m35b0946d1df9"),
+  RATE_LIMIT: copy(locale, "m008f52e327bf"),
+  UNAUTHORIZED_ADMIN: copy(locale, "md140b5da7efc"),
+  AUTH_FAILURE: copy(locale, "mf3436bfc16b7"),
+  API_ABUSE: copy(locale, "m3f528e850329"),
 };
+}
 
-const REASON_LABEL: Record<string, string> = {
-  invalid_or_expired_otp: "OTP نامعتبر یا منقضی",
+function REASON_LABEL(locale: string): Record<string, string> {
+  return {
+  invalid_or_expired_otp: copy(locale, "ma8d8fa559c2d"),
 };
+}
 
-function EventIpCell({
+async function EventIpCell({
   ipAddress,
   ipFingerprint,
 }: {
   ipAddress: string | null;
   ipFingerprint: string | null;
 }) {
+  const locale = await getLocale();
+
   if (ipAddress) {
     return (
       <code
@@ -46,7 +54,7 @@ function EventIpCell({
     return (
       <code
         dir="ltr"
-        title="اثرانگشت هش‌شدهٔ IP (رویداد قدیمی بدون IP خام)"
+        title={copy(locale, "maa6652aa6e28")}
         className="text-xs text-gray-500 dark:text-gray-400"
       >
         #{ipFingerprint}
@@ -56,7 +64,7 @@ function EventIpCell({
   return <span className="text-gray-400">—</span>;
 }
 
-function EventDetailCell({
+async function EventDetailCell({
   reason,
   phoneMasked,
   actor,
@@ -69,8 +77,10 @@ function EventDetailCell({
   userAgent: string | null;
   requestId: string | null;
 }) {
+  const locale = await getLocale();
+
   const reasonLabel = reason
-    ? (REASON_LABEL[reason] ?? reason)
+    ? (REASON_LABEL(locale)[reason] ?? reason)
     : null;
   const uaShort = userAgent ? userAgent.slice(0, 56) : null;
   const hasAny = reasonLabel || phoneMasked || actor || uaShort || requestId;
@@ -85,7 +95,7 @@ function EventDetailCell({
       ) : null}
       {phoneMasked ? (
         <p className="text-xs text-gray-600 dark:text-gray-300">
-          تلفن:{" "}
+          {copy(locale, "m67aca62e5dad")}{" "}
           <code dir="ltr" className="text-xs">
             {phoneMasked}
           </code>
@@ -93,7 +103,7 @@ function EventDetailCell({
       ) : null}
       {actor ? (
         <p className="text-xs text-gray-600 dark:text-gray-300">
-          عامل: {actor}
+          {copy(locale, "m40a7f0837640")}{actor}
         </p>
       ) : null}
       {uaShort ? (
@@ -119,57 +129,58 @@ function EventDetailCell({
 }
 
 export default async function SecurityPage() {
+  const locale = await getLocale();
+
   await requireAdminPage("/security");
   const data = await fetchAdminSecurity();
 
   return (
     <div>
       <DxcPageHeader
-        title="مرکز امنیت"
-        description="خلاصه و رویدادهای اخیر از `/admin/security/*` — شامل IP و جزئیات احراز هویت."
+        title={copy(locale, "mdd28990c17ac")}
+        description={copy(locale, "mc52199172714")}
         actions={
           <Link href="/analytics/realtime" className="text-sm text-brand-500">
-            فعالیت لحظه‌ای
-          </Link>
+            {copy(locale, "m9e9fa1fa67ae")}</Link>
         }
       />
 
       {!data ? (
-        <DxcErrorState title="خطا" description="دریافت دادهٔ امنیت ممکن نشد." />
+        <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "me13fef558df6")} />
       ) : (
         <>
           <DxcMetricGrid>
             <DxcMetricCard
-              label={`پنجره (${data.summary.days} روز)`}
+              label={copy(locale, "m624a35314319", { v0: data.summary.days })}
               value={Object.values(data.summary.counts)
                 .reduce((a, b) => a + b, 0)
-                .toLocaleString("fa-IR")}
+                .toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
             />
             {Object.entries(data.summary.counts).map(([type, count]) => (
               <DxcMetricCard
                 key={type}
-                label={TYPE_LABEL[type] ?? type}
-                value={count.toLocaleString("fa-IR")}
+                label={TYPE_LABEL(locale)[type] ?? type}
+                value={count.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
               />
             ))}
           </DxcMetricGrid>
 
-          <DxcPanel title="رویدادهای اخیر">
+          <DxcPanel title={copy(locale, "m1d375c550056")}>
             {data.events.length === 0 ? (
-              <DxcEmptyState title="رویدادی نیست" />
+              <DxcEmptyState title={copy(locale, "m86a303462c46")} />
             ) : (
               <DxcDataTable
-                headers={["زمان", "نوع", "IP", "مسیر", "متد", "جزئیات"]}
+                headers={[copy(locale, "m0890e940239c"), copy(locale, "md2e35a1f2c99"), "IP", copy(locale, "ma2a1682c8d55"), copy(locale, "m3ed1a4027a9a"), copy(locale, "m5bccf844114d")]}
               >
                 {data.events.map((row) => (
                   <DxcRow
                     key={row.id}
                     cells={[
-                      formatDateFa(row.createdAt),
+                      formatDateFa(locale, row.createdAt),
                       <DxcStatusChip
                         key="t"
                         status="critical"
-                        label={TYPE_LABEL[row.type] ?? row.type}
+                        label={TYPE_LABEL(locale)[row.type] ?? row.type}
                       />,
                       <EventIpCell
                         key="ip"

@@ -1,10 +1,11 @@
 "use client";
 
+import { copy } from "@/i18n/copy";
 import { Link } from "@/i18n/navigation";
 import { useAdminShell } from "@/layout/app-layout/admin-shell-context";
 import { badgeCount } from "@/lib/nav-badges";
 import { cn } from "@/utils";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import NavCountBadge from "./nav-count-badge";
 import { SubItem } from "./types";
 
@@ -17,13 +18,15 @@ export default function SidebarSubmenuItem({
   subItem,
   isActive,
 }: SidebarSubmenuItemProps) {
+  const locale = useLocale();
+
   const t = useTranslations("sidebar");
   const { badges } = useAdminShell();
   const count = badgeCount(badges, subItem.path);
   const label = t(`items.${subItem.key}`);
   const ariaLabel =
     count > 0
-      ? `${label}، ${count.toLocaleString("fa-IR")} مورد نیازمند توجه`
+      ? copy(locale, "m1412d761f45c", { v0: label, v1: count.toLocaleString(locale === "en" ? "en-US" : "fa-IR") })
       : label;
 
   return (
@@ -39,7 +42,7 @@ export default function SidebarSubmenuItem({
             : "menu-dropdown-item-inactive",
         )}
       >
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="min-w-0 truncate" title={label}>{label}</span>
         <span className="ms-auto flex shrink-0 items-center gap-1">
           <NavCountBadge count={count} active={isActive} />
           {subItem.new && (

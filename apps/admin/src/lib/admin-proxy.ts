@@ -16,7 +16,7 @@ export async function proxyAdminJson(
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE_NAME)?.value;
   if (!token) {
-    return NextResponse.json({ message: "یافت نشد." }, { status: 404 });
+    return NextResponse.json({ code: "NOT_FOUND" }, { status: 404 });
   }
 
   const body =
@@ -32,15 +32,12 @@ export async function proxyAdminJson(
     cache: "no-store",
   });
 
-  const data = await res.json().catch(() => ({ message: "خطای سرور" }));
+  const data = await res.json().catch(() => ({ code: "SERVER_ERROR" }));
   if (res.status === 403) {
-    return NextResponse.json(
-      { message: "مجوز این عملیات را ندارید." },
-      { status: 403 },
-    );
+    return NextResponse.json({ code: "FORBIDDEN" }, { status: 403 });
   }
   if (res.status === 401) {
-    return NextResponse.json({ message: "یافت نشد." }, { status: 404 });
+    return NextResponse.json({ code: "NOT_FOUND" }, { status: 404 });
   }
   return NextResponse.json(data, { status: res.status });
 }

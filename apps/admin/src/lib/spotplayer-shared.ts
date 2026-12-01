@@ -1,3 +1,5 @@
+import { enumLabel } from "@/i18n/enums";
+
 /** Client-safe SpotPlayer types + labels (no next/headers). */
 
 export type SpotPlayerLicenseStatus =
@@ -79,38 +81,13 @@ export type SpotPlayerConfig = {
   platformSupport: SpotPlayerAccessResponse["instructions"];
 };
 
-export function licenseStatusLabel(status: SpotPlayerLicenseStatus): string {
-  switch (status) {
-    case "PENDING":
-      return "در انتظار";
-    case "QUEUED":
-      return "در صف";
-    case "IN_PROGRESS":
-      return "در حال صدور";
-    case "SUCCEEDED":
-      return "صادر شده";
-    case "FAILED":
-      return "ناموفق";
-    default:
-      return status;
-  }
+export function licenseStatusLabel(
+  locale: string,
+  status: SpotPlayerLicenseStatus,
+): string {
+  return enumLabel(locale, "spotLicense", status);
 }
 
-export function platformLabel(id: string): string {
-  switch (id) {
-    case "windows":
-      return "ویندوز";
-    case "macos":
-      return "مک";
-    case "android":
-      return "اندروید";
-    case "ios":
-      return "iOS";
-    case "ubuntu":
-      return "اوبونتو";
-    case "web":
-      return "وب";
-    default:
-      return id;
-  }
+export function platformLabel(locale: string, id: string): string {
+  return enumLabel(locale, "platform", id);
 }

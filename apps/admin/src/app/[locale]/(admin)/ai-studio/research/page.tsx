@@ -1,3 +1,5 @@
+import { getLocale, getTranslations } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import { AiStudioResearchPanel } from "@/components/dxc/ai-studio/ai-studio-research-panel";
 import {
   DxcErrorState,
@@ -8,6 +10,9 @@ import { fetchAiStudioResearchAllowlist } from "@/lib/admin";
 import { requireAdminPage } from "@/lib/require-admin";
 
 export default async function Page() {
+  const locale = await getLocale();
+  const nav = await getTranslations("sidebar.items");
+
   await requireAdminPage("/ai-studio/research");
   let hosts: string[] = [];
   let loadError: string | null = null;
@@ -15,19 +20,19 @@ export default async function Page() {
     const allowlist = await fetchAiStudioResearchAllowlist();
     hosts = allowlist.hosts;
   } catch (err) {
-    loadError = err instanceof Error ? err.message : "بارگذاری allowlist ناموفق بود";
+    loadError = err instanceof Error ? err.message : copy(locale, "m0d173d21b87b");
   }
 
   return (
     <div>
       <DxcPageHeader
-        eyebrow="AI Studio"
-        title="تحقیق رقیب"
-        description="فقط میزبان‌های allowlist؛ بدون شبیه‌سازی موفقیت."
+        eyebrow={nav("aiStudio")}
+        title={copy(locale, "m87ce6278c64a")}
+        description={copy(locale, "mf6448f76f5e9")}
       />
       <DxcPanel>
         {loadError ? (
-          <DxcErrorState title="Research Lab در دسترس نیست" description={loadError} />
+          <DxcErrorState title={copy(locale, "m70dced65da3b")} description={loadError} />
         ) : (
           <AiStudioResearchPanel hosts={hosts} />
         )}

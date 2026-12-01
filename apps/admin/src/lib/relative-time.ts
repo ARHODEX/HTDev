@@ -10,17 +10,21 @@ function tehranDay(date: Date) {
   return Date.UTC(value("year"), value("month") - 1, value("day"));
 }
 
-export function relativePublished(iso: string | null, now = new Date()) {
+export function relativePublished(
+  locale: string,
+  iso: string | null,
+  now = new Date(),
+) {
   if (!iso) return null;
   const then = new Date(iso);
   if (Number.isNaN(then.getTime())) return null;
   const days = Math.round((tehranDay(now) - tehranDay(then)) / 86_400_000);
-  if (days <= 0) return "امروز";
-  if (days === 1) return "دیروز";
-  if (days < 7) return `${days.toLocaleString("fa-IR")} روز پیش`;
-  if (days < 30)
-    return `${Math.floor(days / 7).toLocaleString("fa-IR")} هفته پیش`;
-  if (days < 365)
-    return `${Math.floor(days / 30).toLocaleString("fa-IR")} ماه پیش`;
-  return `${Math.floor(days / 365).toLocaleString("fa-IR")} سال پیش`;
+  const rtf = new Intl.RelativeTimeFormat(locale === "en" ? "en" : "fa", {
+    numeric: "auto",
+  });
+  if (days <= 0) return rtf.format(0, "day");
+  if (days < 7) return rtf.format(-days, "day");
+  if (days < 30) return rtf.format(-Math.floor(days / 7), "week");
+  if (days < 365) return rtf.format(-Math.floor(days / 30), "month");
+  return rtf.format(-Math.floor(days / 365), "year");
 }

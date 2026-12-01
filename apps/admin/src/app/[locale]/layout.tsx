@@ -7,11 +7,19 @@ import { DirectionProvider } from "@base-ui/react/direction-provider";
 import "flatpickr/dist/flatpickr.css";
 import { NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
+import { Lato } from "next/font/google";
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 import "simplebar-react/dist/simplebar.min.css";
 import "swiper/css/bundle";
 import "../globals.css";
+
+const lato = Lato({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  display: "swap",
+  variable: "--font-lato",
+});
 
 const iranSans = localFont({
   src: [
@@ -53,8 +61,9 @@ export default async function RootLayout({
       <body
         className={cn(
           "relative isolate dark:bg-gray-900",
-          iranSans.className,
+          rtl ? iranSans.className : lato.className,
           iranSans.variable,
+          lato.variable,
         )}
       >
         <NextIntlClientProvider>

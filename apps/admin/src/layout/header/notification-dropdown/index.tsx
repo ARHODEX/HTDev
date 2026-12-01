@@ -1,5 +1,6 @@
 "use client";
 
+import { copy } from "@/i18n/copy";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,10 +15,12 @@ import { BellIcon, XIcon } from "@/icons";
 import { useAdminShell } from "@/layout/app-layout/admin-shell-context";
 import { formatDateFa } from "@/lib/format-fa";
 import { cn } from "@/utils";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { Fragment, useState } from "react";
 
 export default function NotificationDropdown() {
+  const locale = useLocale();
+
   const t = useTranslations("header.notifications");
   const { activity } = useAdminShell();
   const [isOpen, setIsOpen] = useState(false);
@@ -64,7 +67,7 @@ export default function NotificationDropdown() {
             variant="ghost"
             size="icon-xs"
             onClick={() => setIsOpen(false)}
-            aria-label="بستن"
+            aria-label={copy(locale, "m4a0f283ed26f")}
           >
             <XIcon className="size-5" />
           </Button>
@@ -76,8 +79,7 @@ export default function NotificationDropdown() {
           <div className="flex flex-col pe-2">
             {activity.length === 0 ? (
               <p className="px-3 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                فعالیت اخیری ثبت نشده است.
-              </p>
+                {copy(locale, "m2c528bc31979")}</p>
             ) : (
               activity.map((item) => (
                 <Fragment key={item.id}>
@@ -92,12 +94,12 @@ export default function NotificationDropdown() {
                       </span>
                       <span className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                         <span>
-                          {item.actor?.displayName ?? "سیستم"}
+                          {item.actor?.displayName ?? copy(locale, "m483ec0ff5bc1")}
                         </span>
                         <span aria-hidden>·</span>
                         <span>{item.entityType}</span>
                         <span aria-hidden>·</span>
-                        <span>{formatDateFa(item.createdAt)}</span>
+                        <span>{formatDateFa(locale, item.createdAt)}</span>
                       </span>
                     </span>
                   </DropdownMenuItem>

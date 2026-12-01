@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     (typeof data.sessionToken === "string" ? data.sessionToken : null);
   if (!sessionToken) {
     return NextResponse.json(
-      { message: "نشست برقرار نشد." },
+      { code: "SESSION_NOT_ESTABLISHED" },
       { status: 502 },
     );
   }

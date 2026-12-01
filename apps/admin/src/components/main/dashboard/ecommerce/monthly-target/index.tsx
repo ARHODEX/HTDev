@@ -20,7 +20,7 @@ export default function MonthlyTarget() {
   const options: ApexOptions = {
     colors: ["#9CB9FF"],
     chart: {
-      fontFamily: "Outfit, sans-serif",
+      fontFamily: "inherit",
       type: "radialBar",
       height: 330,
       sparkline: {

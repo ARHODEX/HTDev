@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import {
   DxcDataTable,
   DxcEmptyState,
@@ -21,6 +23,8 @@ import { requireAdminPage } from "@/lib/require-admin";
 export default async function TransactionsPage({
   searchParams,
 }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/transactions");
   const sp = await searchParams;
   const page = parsePage(sp.page);
@@ -38,38 +42,38 @@ export default async function TransactionsPage({
 
   return (
     <>
-      <DxcPageHeader eyebrow="فروش" title="تراکنش‌های درگاه" />
+      <DxcPageHeader eyebrow={copy(locale, "m2d4aba452b6e")} title={copy(locale, "mdc83e72d8c64")} />
       <DxcPanel>
         <DxcFilterBar>
-          <DxcFilterField label="جستجو">
+          <DxcFilterField label={copy(locale, "m1fc039e00500")}>
             <Input name="q" defaultValue={sp.q ?? ""} />
           </DxcFilterField>
-          <DxcFilterField label="وضعیت">
+          <DxcFilterField label={copy(locale, "m55518965c603")}>
             <select name="status" defaultValue={sp.status ?? ""} className="h-10 w-full rounded-lg border px-3">
-              <option value="">همه</option>
-              <option value="VERIFIED">تأییدشده</option>
-              <option value="FAILED">ناموفق</option>
-              <option value="CANCELED">لغوشده</option>
+              <option value="">{copy(locale, "mbf742c5a3d64")}</option>
+              <option value="VERIFIED">{copy(locale, "m2838d25139d1")}</option>
+              <option value="FAILED">{copy(locale, "mfb873d2e3706")}</option>
+              <option value="CANCELED">{copy(locale, "m57ab5550d820")}</option>
             </select>
           </DxcFilterField>
           <input type="hidden" name="page" value="1" />
         </DxcFilterBar>
         {!data ? (
-          <DxcErrorState title="دریافت تراکنش‌ها ممکن نشد" />
+          <DxcErrorState title={copy(locale, "m3e4600684924")} />
         ) : data.items.length === 0 ? (
-          <DxcEmptyState title="تراکنشی یافت نشد" />
+          <DxcEmptyState title={copy(locale, "ma52a6a3e73c8")} />
         ) : (
           <>
             <DxcDataTable
               headers={[
-                "تراکنش",
-                "سفارش",
-                "خریدار",
-                "مبلغ",
-                "درگاه",
-                "وضعیت",
-                "تاریخ",
-                "عملیات",
+                copy(locale, "mc92c9baf9100"),
+                copy(locale, "mbea6a97262e0"),
+                copy(locale, "m14db4d6ff50c"),
+                copy(locale, "mf5668e5b2c4a"),
+                copy(locale, "md15becdd50ce"),
+                copy(locale, "m55518965c603"),
+                copy(locale, "m217c84913e05"),
+                copy(locale, "m8d1cc546f412"),
               ]}
             >
               {data.items.map((tx) => (
@@ -79,13 +83,13 @@ export default async function TransactionsPage({
                   cells={[
                     <span key="id" dir="ltr">{tx.id.slice(0, 12)}…</span>,
                     <DxcLink key="o" href={`/orders/${tx.orderId}`}>
-                      {orderStatusLabel(tx.order.status)}
+                      {orderStatusLabel(locale, tx.order.status)}
                     </DxcLink>,
                     tx.order.user.displayName,
-                    formatTomanFa(tx.amountToman),
-                    providerLabel(tx.provider),
+                    formatTomanFa(locale, tx.amountToman),
+                    providerLabel(locale, tx.provider),
                     <DxcStatusBadge key="s" status={tx.status} label={tx.status} />,
-                    formatDateFa(tx.createdAt),
+                    formatDateFa(locale, tx.createdAt),
                   ]}
                   actions={
                     <DxcRowActions editHref={`/orders/${tx.orderId}`} />

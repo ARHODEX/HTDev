@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { Button, Field, Notice } from "@/components/dxc/zharfa-ui-shim";
@@ -17,6 +19,8 @@ type Brief = {
 };
 
 export function AiStudioArticlePanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const canGenerate = can("ai_studio.generate");
   const canReview = can("ai_studio.review");
@@ -47,9 +51,9 @@ export function AiStudioArticlePanel() {
       });
       setJobId(res.jobId);
       setBrief(res.brief);
-      setOk("بریف آماده است — منتظر تأیید.");
+      setOk(copy(locale, "m543188425f7b"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ساخت بریف ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m1145e90a2a30"));
     } finally {
       setBusy(false);
     }
@@ -65,9 +69,9 @@ export function AiStudioArticlePanel() {
         body: JSON.stringify({ decision }),
       });
       setApproved(decision === "APPROVED");
-      setOk(decision === "APPROVED" ? "بریف تأیید شد." : "بریف رد شد.");
+      setOk(decision === "APPROVED" ? copy(locale, "m14c17664ce90") : copy(locale, "m2c28c95ad539"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تصمیم‌گیری ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "ma55321e0a128"));
     } finally {
       setBusy(false);
     }
@@ -87,13 +91,16 @@ export function AiStudioArticlePanel() {
       if (res.article) {
         setArticleLink(`/admin/journal/${res.article.id}`);
         setOk(
-          `پیش‌نویس ذخیره شد · QA ${res.qa?.ok ? "قبول" : "نیازمند بازبینی"} (امتیاز ${res.qa?.score ?? "—"})`,
+          copy(locale, "md297baf402ea", {
+            v0: res.qa?.ok ? copy(locale, "mQaAccepted") : copy(locale, "mQaNeedsReview"),
+            v1: res.qa?.score ?? "—",
+          }),
         );
       } else {
-        setOk("جاب تولید ثبت شد.");
+        setOk(copy(locale, "m664dd4ab83c9"));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تولید مقاله ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m9df016139d11"));
     } finally {
       setBusy(false);
     }
@@ -101,20 +108,19 @@ export function AiStudioArticlePanel() {
 
   return (
     <div className="admin-stack">
-      {ok ? <Notice tone="success" title="انجام شد">{ok}</Notice> : null}
-      {error ? <Notice tone="error" title="خطا">{error}</Notice> : null}
+      {ok ? <Notice tone="success" title={copy(locale, "m92c111cb9aa3")}>{ok}</Notice> : null}
+      {error ? <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>{error}</Notice> : null}
 
       <form className="admin-stack" onSubmit={createBrief}>
         <Field
           id="article-topic"
-          label="موضوع یا عنوان مقاله"
+          label={copy(locale, "maf75d0daabd1")}
           value={topic}
           disabled={!canGenerate || busy}
           onChange={(e) => setTopic(e.target.value)}
         />
         <Button type="submit" disabled={!canGenerate || busy}>
-          پیشنهاد بریف (بدون متن کامل)
-        </Button>
+          {copy(locale, "m0400c4c62c16")}</Button>
       </form>
 
       {brief ? (
@@ -132,36 +138,33 @@ export function AiStudioArticlePanel() {
           <p dir="ltr" className="dxc-table__muted">
             long-tail: {brief.longTailKeywords.join(" · ")}
           </p>
-          <div className="admin-actions-row">
+          <div className="flex flex-wrap items-end gap-3">
             <Button
               type="button"
               disabled={!canReview || busy}
               onClick={() => void decide("APPROVED")}
             >
-              تأیید بریف
-            </Button>
+              {copy(locale, "m9782d9e3f1bd")}</Button>
             <Button
               type="button"
               variant="ghost"
               disabled={!canReview || busy}
               onClick={() => void decide("REJECTED")}
             >
-              رد
-            </Button>
+              {copy(locale, "ma86cfeaabc52")}</Button>
             <Button
               type="button"
               variant="secondary"
               disabled={!canGenerate || !approved || busy}
               onClick={() => void generate()}
             >
-              تولید مقاله → Draft
-            </Button>
+              {copy(locale, "m721e9d1bbd7f")}</Button>
           </div>
           {articleLink ? (
             <p>
-              <Link href={articleLink}>ویرایش پیش‌نویس در Journal</Link>
+              <Link href={articleLink}>{copy(locale, "m25afbdc9d424")}</Link>
               {" · "}
-              <Link href="/ai-studio/review">رفتن به Review Studio</Link>
+              <Link href="/ai-studio/review">{copy(locale, "m80b3b796c625")}</Link>
             </p>
           ) : null}
         </div>

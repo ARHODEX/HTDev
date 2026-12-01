@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -19,6 +21,8 @@ export function CategoryEditorForm({
     sortOrder: string;
   };
 }) {
+  const locale = useLocale();
+
   const router = useRouter();
   const values = {
     slug: "",
@@ -53,7 +57,7 @@ export function CategoryEditorForm({
       router.push("/categories");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره دسته ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m6dd7514f93dd"));
     } finally {
       setLoading(false);
     }
@@ -68,19 +72,19 @@ export function CategoryEditorForm({
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
-          <span>عنوان</span>
+          <span>{copy(locale, "m1a9bdb20dee4")}</span>
           <Input name="title" defaultValue={values.title} required />
         </label>
         <label className="space-y-1 text-sm">
-          <span>اسلاگ</span>
+          <span>{copy(locale, "ma5df06bf169d")}</span>
           <Input name="slug" dir="ltr" defaultValue={values.slug} required />
         </label>
         <label className="col-span-full space-y-1 text-sm">
-          <span>خلاصه</span>
+          <span>{copy(locale, "m133bc3507ca3")}</span>
           <Textarea name="summary" defaultValue={values.summary} rows={3} />
         </label>
         <label className="space-y-1 text-sm">
-          <span>ترتیب</span>
+          <span>{copy(locale, "m1444ee0065a6")}</span>
           <Input
             name="sortOrder"
             type="number"
@@ -90,11 +94,10 @@ export function CategoryEditorForm({
       </div>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={loading}>
-          {categoryId ? "ذخیره دسته" : "ایجاد دسته"}
+          {categoryId ? copy(locale, "mf157b56f2c7a") : copy(locale, "mc587d7f71237")}
         </Button>
         <Button type="button" variant="outline" onClick={() => router.push("/categories")}>
-          بازگشت
-        </Button>
+          {copy(locale, "m972515c439c7")}</Button>
       </div>
     </form>
   );

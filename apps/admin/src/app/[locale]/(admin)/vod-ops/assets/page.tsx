@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -28,6 +30,8 @@ export default async function VodAssetsPage({
 }: {
   searchParams: SearchParams;
 }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/vod-ops/assets");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
@@ -42,13 +46,12 @@ export default async function VodAssetsPage({
     <div>
       <DxcPageHeader
         eyebrow="VOD"
-        title="دارایی‌های ویدیو"
-        description="فهرست VideoAsset از API."
+        title={copy(locale, "m7765ac685111")}
+        description={copy(locale, "m2d96c69dd5ef")}
         actions={
           <DxcLink href="/vod-ops">
             <DxcButton size="sm" variant="outline">
-              عملیات VOD
-            </DxcButton>
+              {copy(locale, "mda785ec2fd88")}</DxcButton>
           </DxcLink>
         }
       />
@@ -56,7 +59,7 @@ export default async function VodAssetsPage({
       <DxcPanel>
         <DxcFilterBar>
           <label className="text-sm">
-            <span className="mb-1 block text-gray-500">جستجو</span>
+            <span className="mb-1 block text-gray-500">{copy(locale, "m1fc039e00500")}</span>
             <input
               name="q"
               defaultValue={sp.q ?? ""}
@@ -64,13 +67,13 @@ export default async function VodAssetsPage({
             />
           </label>
           <label className="text-sm">
-            <span className="mb-1 block text-gray-500">وضعیت</span>
+            <span className="mb-1 block text-gray-500">{copy(locale, "m55518965c603")}</span>
             <select
               name="status"
               defaultValue={sp.status ?? ""}
               className="w-full rounded-lg border border-gray-200 px-3 py-2 dark:border-gray-700 dark:bg-gray-900"
             >
-              <option value="">همه</option>
+              <option value="">{copy(locale, "mbf742c5a3d64")}</option>
               <option value="UPLOADED">UPLOADED</option>
               <option value="PROCESSING">PROCESSING</option>
               <option value="READY_FOR_REVIEW">READY_FOR_REVIEW</option>
@@ -82,13 +85,13 @@ export default async function VodAssetsPage({
         </DxcFilterBar>
 
         {!data ? (
-          <DxcErrorState title="خطا" description="دریافت دارایی‌ها ناموفق بود." />
+          <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "mee239f48b48e")} />
         ) : data.items.length === 0 ? (
-          <DxcEmptyState title="دارایی نیست" />
+          <DxcEmptyState title={copy(locale, "md43a7c543b53")} />
         ) : (
           <>
             <DxcDataTable
-              headers={["فایل", "دوره", "وضعیت", "به‌روز"]}
+              headers={[copy(locale, "m3f60841e4d1c"), copy(locale, "m053abf8d2b90"), copy(locale, "m55518965c603"), copy(locale, "mdfdd587b0b9e")]}
             >
               {data.items.map((a) => (
                 <DxcRow
@@ -115,16 +118,15 @@ export default async function VodAssetsPage({
                     >
                       {a.status}
                     </Badge>,
-                    formatDateFa(a.updatedAt),
+                    formatDateFa(locale, a.updatedAt),
                   ]}
                 />
               ))}
             </DxcDataTable>
             <p className="mt-4 text-sm text-gray-500">
-              صفحه {data.page.toLocaleString("fa-IR")} از{" "}
-              {data.totalPages.toLocaleString("fa-IR")} ·{" "}
-              {data.total.toLocaleString("fa-IR")} مورد
-            </p>
+              {copy(locale, "m58210d64d8a1")}{data.page.toLocaleString(locale === "en" ? "en-US" : "fa-IR")} {copy(locale, "m9aeccd708e7e")}{" "}
+              {data.totalPages.toLocaleString(locale === "en" ? "en-US" : "fa-IR")} ·{" "}
+              {data.total.toLocaleString(locale === "en" ? "en-US" : "fa-IR")} {copy(locale, "mf3418b3a2d50")}</p>
           </>
         )}
       </DxcPanel>

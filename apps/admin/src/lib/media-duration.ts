@@ -5,7 +5,7 @@ import { mediaUploadDirectory } from "./media-storage";
 
 /**
  * Catalog/syllabus minutes from media duration.
- * Short clips still show at least ۱ دقیقه so the UI stays consistent.
+ * Short clips still show at least 1 minute so the UI stays consistent.
  */
 export function minutesFromDurationSeconds(seconds: number): number {
   if (!Number.isFinite(seconds) || seconds <= 0) return 0;

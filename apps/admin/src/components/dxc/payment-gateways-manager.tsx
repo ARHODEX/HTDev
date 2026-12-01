@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { DxcFormNotice } from "@/components/dxc/form-notice";
 import {
@@ -86,6 +88,8 @@ export function PaymentGatewaysManager({
 }: {
   gateways: AdminGateway[];
 }) {
+  const locale = useLocale();
+
   const router = useRouter();
   const { can } = useAdminAccess();
   const canManage = can("payments.settings.manage");
@@ -131,12 +135,12 @@ export function PaymentGatewaysManager({
         },
       );
       setItems(data.gateways);
-      setMessage(`تنظیمات ${providerLabel(editing.provider)} ذخیره شد.`);
+      setMessage(copy(locale, "mcd12f66ca191", { v0: providerLabel(locale, editing.provider) }));
       setEditing(null);
       setDraft(null);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "mbfa3c981250c"));
     } finally {
       setBusy(false);
     }
@@ -148,32 +152,31 @@ export function PaymentGatewaysManager({
       {!canManage ? (
         <DxcFormNotice
           tone="info"
-          title="فقط مشاهده"
+          title={copy(locale, "mda9c752a55ba")}
         >
-          برای ویرایش پرچم‌های درگاه به مجوز{" "}
-          <code className="text-xs">payments.settings.manage</code> نیاز است.
-        </DxcFormNotice>
+          {copy(locale, "mc8cddff0f580")}{" "}
+          <code className="text-xs">payments.settings.manage</code> {copy(locale, "mad1ddfbc7212")}</DxcFormNotice>
       ) : null}
 
       <DxcEditorPlate
-        kicker="هاب درگاه"
-        title="وضعیت و پرچم‌های پرداخت"
-        description="فعال فنی، نمایش چک‌اوت، پیش‌فرض و سندباکس از همین صفحه ذخیره می‌شود. اعتبارنامهٔ API از متغیرهای محیطی است."
+        kicker={copy(locale, "m8fc338ede37f")}
+        title={copy(locale, "m520d5ce7f226")}
+        description={copy(locale, "ma700f7f78aa9")}
       >
         <DxcDataTable
           headers={[
-            "درگاه",
-            "فنی",
-            "چک‌اوت",
-            "پیش‌فرض",
-            "سندباکس",
-            "اعتبارنامه",
-            "سلامت",
-            "عملیات",
+            copy(locale, "md15becdd50ce"),
+            copy(locale, "md9a65bec46e2"),
+            copy(locale, "m3fe36148ec6d"),
+            copy(locale, "m523e2d7ccf9e"),
+            copy(locale, "m46edc1336669"),
+            copy(locale, "mf6b22befd576"),
+            copy(locale, "m9c78783aeeb9"),
+            copy(locale, "m8d1cc546f412"),
           ]}
         >
           {items.map((g) => {
-            const health = gatewayHealthPresentation(g);
+            const health = gatewayHealthPresentation(locale, g);
             return (
               <DxcRow
                 key={g.provider}
@@ -182,24 +185,24 @@ export function PaymentGatewaysManager({
                     key="name"
                     className="font-medium text-gray-900 dark:text-white"
                   >
-                    {providerLabel(g.provider)}
+                    {providerLabel(locale, g.provider)}
                   </span>,
                   <DxcStatusBadge
                     key="tech"
                     status={g.technicalEnabled ? "ACTIVE" : "DISABLED"}
-                    label={g.technicalEnabled ? "روشن" : "خاموش"}
+                    label={g.technicalEnabled ? copy(locale, "m7bc6e9e17e20") : copy(locale, "mb2e61b5037ad")}
                   />,
                   <DxcStatusBadge
                     key="co"
                     status={g.checkoutVisible ? "PUBLISHED" : "DRAFT"}
-                    label={g.checkoutVisible ? "نمایش" : "مخفی"}
+                    label={g.checkoutVisible ? copy(locale, "m5b4caa8a4011") : copy(locale, "mcd99bfd023c6")}
                   />,
-                  g.isDefault ? "بله" : "—",
-                  g.sandboxMode ? "بله" : "خیر",
+                  g.isDefault ? copy(locale, "mafcb410b5cc2") : "—",
+                  g.sandboxMode ? copy(locale, "mafcb410b5cc2") : copy(locale, "ma7b8355e452b"),
                   <DxcStatusBadge
                     key="cred"
                     status={g.credentialsStatus}
-                    label={credentialsStatusLabel(g.credentialsStatus)}
+                    label={credentialsStatusLabel(locale, g.credentialsStatus)}
                   />,
                   <DxcStatusBadge
                     key="health"
@@ -231,12 +234,10 @@ export function PaymentGatewaysManager({
             <>
               <SheetHeader>
                 <SheetTitle>
-                  ویرایش {providerLabel(editing.provider)}
+                  {copy(locale, "mac60ae7a6877")}{providerLabel(locale, editing.provider)}
                 </SheetTitle>
                 <SheetDescription>
-                  پرچم‌های پایگاه‌داده را تنظیم کنید. کلیدهای API از env خوانده
-                  می‌شوند و اینجا عوض نمی‌شوند.
-                </SheetDescription>
+                  {copy(locale, "m517dd3251e2b")}</SheetDescription>
               </SheetHeader>
 
               <div className="mt-4 space-y-3 overflow-y-auto">
@@ -247,14 +248,14 @@ export function PaymentGatewaysManager({
                 <div className="flex flex-wrap gap-2">
                   <DxcStatusBadge
                     status={editing.credentialsStatus}
-                    label={`اعتبارنامه: ${credentialsStatusLabel(editing.credentialsStatus)}`}
+                    label={copy(locale, "mc59043a9fd8b", { v0: credentialsStatusLabel(locale, editing.credentialsStatus) })}
                   />
                   {(() => {
-                    const health = gatewayHealthPresentation(editing);
+                    const health = gatewayHealthPresentation(locale, editing);
                     return (
                       <DxcStatusBadge
                         status={health.status}
-                        label={`سلامت: ${health.label}`}
+                        label={copy(locale, "m436d46b3e83f", { v0: health.label })}
                       />
                     );
                   })()}
@@ -262,8 +263,8 @@ export function PaymentGatewaysManager({
 
                 <FlagRow
                   id="gw-technical"
-                  label="فعال فنی"
-                  hint="خاموش کردن، درگاه را از پردازش پرداخت خارج می‌کند."
+                  label={copy(locale, "me4866d36c3dc")}
+                  hint={copy(locale, "m2725a7573091")}
                   checked={draft.technicalEnabled}
                   disabled={busy || !canManage}
                   onChange={(v) =>
@@ -272,8 +273,8 @@ export function PaymentGatewaysManager({
                 />
                 <FlagRow
                   id="gw-checkout"
-                  label="نمایش در چک‌اوت"
-                  hint="فقط وقتی فنی روشن و اعتبارنامه آماده باشد قابل خرید می‌شود."
+                  label={copy(locale, "mf87519aba8af")}
+                  hint={copy(locale, "mf9681881cff3")}
                   checked={draft.checkoutVisible}
                   disabled={busy || !canManage}
                   onChange={(v) =>
@@ -282,8 +283,8 @@ export function PaymentGatewaysManager({
                 />
                 <FlagRow
                   id="gw-default"
-                  label="پیش‌فرض"
-                  hint="با روشن کردن، پیش‌فرض از سایر درگاه‌ها برداشته می‌شود."
+                  label={copy(locale, "m523e2d7ccf9e")}
+                  hint={copy(locale, "m2dd6a068d7a0")}
                   checked={draft.isDefault}
                   disabled={busy || !canManage}
                   onChange={(v) =>
@@ -292,11 +293,11 @@ export function PaymentGatewaysManager({
                 />
                 <FlagRow
                   id="gw-sandbox"
-                  label="سندباکس"
+                  label={copy(locale, "m46edc1336669")}
                   hint={
                     editing.provider === "AQAYE_PARDAKHT"
-                      ? "روشن = پین رسمی sandbox بدون نیاز به پین واقعی. برای تولید خاموش کنید و AQAYE_PARDAKHT_PIN را بگذارید."
-                      : "حالت آزمایشی زرین‌پال؛ برای تولید خاموش کنید و ZARINPAL_MERCHANT_ID را تنظیم کنید."
+                      ? copy(locale, "mfec53fbdb90d")
+                      : copy(locale, "m944788090105")
                   }
                   checked={draft.sandboxMode}
                   disabled={busy || !canManage}
@@ -313,14 +314,13 @@ export function PaymentGatewaysManager({
                   disabled={busy}
                   onClick={closeEdit}
                 >
-                  انصراف
-                </Button>
+                  {copy(locale, "m106dfb4e0f62")}</Button>
                 <Button
                   type="button"
                   disabled={busy || !canManage}
                   onClick={() => void save()}
                 >
-                  {busy ? "در حال ذخیره…" : "ذخیره"}
+                  {busy ? copy(locale, "m4b7554d627a3") : copy(locale, "m08545fb67811")}
                 </Button>
               </SheetFooter>
             </>

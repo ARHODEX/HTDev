@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -24,6 +26,8 @@ export type HomeCmsInitial = {
 };
 
 export function HomeCmsForm({ initial }: { initial: HomeCmsInitial }) {
+  const locale = useLocale();
+
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +63,7 @@ export function HomeCmsForm({ initial }: { initial: HomeCmsInitial }) {
       setSaved(true);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "mbfa3c981250c"));
     } finally {
       setLoading(false);
     }
@@ -69,11 +73,11 @@ export function HomeCmsForm({ initial }: { initial: HomeCmsInitial }) {
     <form className="space-y-4" onSubmit={onSubmit}>
       {error ? <DxcFormNotice tone="error" title={error} /> : null}
       {saved ? (
-        <DxcFormNotice tone="success" title="محتوای خانه ذخیره شد." />
+        <DxcFormNotice tone="success" title={copy(locale, "m50abd024da95")} />
       ) : null}
       <FieldGroup className="grid gap-4 sm:grid-cols-2">
         <Field>
-          <FieldLabel>عنوان هیرو</FieldLabel>
+          <FieldLabel>{copy(locale, "m977d6e2a3963")}</FieldLabel>
           <Input
             value={values.heroTitle}
             onChange={(e) => patch({ heroTitle: e.target.value })}
@@ -81,14 +85,14 @@ export function HomeCmsForm({ initial }: { initial: HomeCmsInitial }) {
           />
         </Field>
         <Field>
-          <FieldLabel>ابرو</FieldLabel>
+          <FieldLabel>{copy(locale, "mf635566db9ca")}</FieldLabel>
           <Input
             value={values.heroEyebrow}
             onChange={(e) => patch({ heroEyebrow: e.target.value })}
           />
         </Field>
         <Field className="sm:col-span-2">
-          <FieldLabel>زیرعنوان</FieldLabel>
+          <FieldLabel>{copy(locale, "m57b8b03ddefa")}</FieldLabel>
           <Textarea
             rows={3}
             value={values.heroSubtitle}
@@ -96,14 +100,14 @@ export function HomeCmsForm({ initial }: { initial: HomeCmsInitial }) {
           />
         </Field>
         <Field>
-          <FieldLabel>CTA اصلی</FieldLabel>
+          <FieldLabel>{copy(locale, "m373165dae04b")}</FieldLabel>
           <Input
             value={values.primaryCtaLabel}
             onChange={(e) => patch({ primaryCtaLabel: e.target.value })}
           />
         </Field>
         <Field>
-          <FieldLabel>لینک CTA اصلی</FieldLabel>
+          <FieldLabel>{copy(locale, "md53654633c0e")}</FieldLabel>
           <Input
             dir="ltr"
             value={values.primaryCtaHref}
@@ -111,14 +115,14 @@ export function HomeCmsForm({ initial }: { initial: HomeCmsInitial }) {
           />
         </Field>
         <Field>
-          <FieldLabel>CTA فرعی</FieldLabel>
+          <FieldLabel>{copy(locale, "m2888fd999139")}</FieldLabel>
           <Input
             value={values.secondaryCtaLabel}
             onChange={(e) => patch({ secondaryCtaLabel: e.target.value })}
           />
         </Field>
         <Field>
-          <FieldLabel>لینک CTA فرعی</FieldLabel>
+          <FieldLabel>{copy(locale, "mccb382117a64")}</FieldLabel>
           <Input
             dir="ltr"
             value={values.secondaryCtaHref}
@@ -132,11 +136,10 @@ export function HomeCmsForm({ initial }: { initial: HomeCmsInitial }) {
               checked={values.announcementEnabled}
               onChange={(e) => patch({ announcementEnabled: e.target.checked })}
             />
-            نمایش اطلاعیه بالای صفحهٔ اصلی
-          </label>
+            {copy(locale, "ma2101ae167b6")}</label>
         </Field>
         <Field className="sm:col-span-2">
-          <FieldLabel>متن اطلاعیه</FieldLabel>
+          <FieldLabel>{copy(locale, "m100acc7c150e")}</FieldLabel>
           <Textarea
             rows={2}
             value={values.announcementText}
@@ -145,7 +148,7 @@ export function HomeCmsForm({ initial }: { initial: HomeCmsInitial }) {
         </Field>
       </FieldGroup>
       <Button type="submit" disabled={loading}>
-        {loading ? "در حال ذخیره…" : "ذخیرهٔ خانه"}
+        {loading ? copy(locale, "m4b7554d627a3") : copy(locale, "mef9286b06a54")}
       </Button>
     </form>
   );
@@ -159,6 +162,8 @@ export type PathsCmsInitial = {
 };
 
 export function PathsCmsForm({ initial }: { initial: PathsCmsInitial }) {
+  const locale = useLocale();
+
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -180,7 +185,7 @@ export function PathsCmsForm({ initial }: { initial: PathsCmsInitial }) {
       });
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "mbfa3c981250c"));
     } finally {
       setLoading(false);
     }
@@ -191,7 +196,7 @@ export function PathsCmsForm({ initial }: { initial: PathsCmsInitial }) {
       {error ? <DxcFormNotice tone="error" title={error} /> : null}
       <FieldGroup className="grid gap-4">
         <Field>
-          <FieldLabel>عنوان</FieldLabel>
+          <FieldLabel>{copy(locale, "m1a9bdb20dee4")}</FieldLabel>
           <Input
             value={values.title}
             onChange={(e) => setValues({ ...values, title: e.target.value })}
@@ -199,7 +204,7 @@ export function PathsCmsForm({ initial }: { initial: PathsCmsInitial }) {
           />
         </Field>
         <Field>
-          <FieldLabel>متن معرفی</FieldLabel>
+          <FieldLabel>{copy(locale, "mdb3ff4713acc")}</FieldLabel>
           <Textarea
             rows={3}
             value={values.lead}
@@ -207,14 +212,14 @@ export function PathsCmsForm({ initial }: { initial: PathsCmsInitial }) {
           />
         </Field>
         <Field>
-          <FieldLabel>عنوان سئو</FieldLabel>
+          <FieldLabel>{copy(locale, "mc8019a00ebb0")}</FieldLabel>
           <Input
             value={values.seoTitle}
             onChange={(e) => setValues({ ...values, seoTitle: e.target.value })}
           />
         </Field>
         <Field>
-          <FieldLabel>توضیح سئو</FieldLabel>
+          <FieldLabel>{copy(locale, "m60018f3e8bac")}</FieldLabel>
           <Textarea
             rows={2}
             value={values.seoDescription}
@@ -225,8 +230,7 @@ export function PathsCmsForm({ initial }: { initial: PathsCmsInitial }) {
         </Field>
       </FieldGroup>
       <Button type="submit" disabled={loading}>
-        ذخیرهٔ مسیرها
-      </Button>
+        {copy(locale, "mbd4f8d7019e6")}</Button>
     </form>
   );
 }
@@ -275,7 +279,7 @@ function groupsToText(groups: ChromeGroup[]) {
     .join("\n\n");
 }
 
-function textToGroups(text: string): ChromeGroup[] {
+function textToGroups(locale: string, text: string): ChromeGroup[] {
   const groups: ChromeGroup[] = [];
   let current: ChromeGroup | null = null;
   for (const raw of text.split("\n")) {
@@ -286,7 +290,7 @@ function textToGroups(text: string): ChromeGroup[] {
       current = { label: trimmed.replace(/^#\s*/, "").trim(), links: [] };
       continue;
     }
-    if (!current) current = { label: "منو", links: [] };
+    if (!current) current = { label: copy(locale, "ma62c225eeb37"), links: [] };
     const [label, href] = trimmed.replace(/^\s+/, "").split("|").map((p) => p.trim());
     if (label && href) current.links.push({ label, href });
   }
@@ -321,6 +325,8 @@ export function FooterCmsForm({
 }: {
   data: Parameters<typeof footerInitialFromApi>[0];
 }) {
+  const locale = useLocale();
+
   const router = useRouter();
   const [values, setValues] = useState(() => footerInitialFromApi(data));
   const [error, setError] = useState<string | null>(null);
@@ -338,7 +344,7 @@ export function FooterCmsForm({
           brandTagline: values.brandTagline.trim(),
           footerBlurb: values.footerBlurb.trim(),
           headerLinks: textToLinks(values.headerLinksText),
-          footerGroups: textToGroups(values.footerGroupsText),
+          footerGroups: textToGroups(locale, values.footerGroupsText),
           guestCtaLabel: values.guestCtaLabel.trim(),
           guestCtaHref: values.guestCtaHref.trim(),
           showCart: values.showCart,
@@ -346,7 +352,7 @@ export function FooterCmsForm({
       });
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "mbfa3c981250c"));
     } finally {
       setLoading(false);
     }
@@ -357,14 +363,14 @@ export function FooterCmsForm({
       {error ? <DxcFormNotice tone="error" title={error} /> : null}
       <FieldGroup className="grid gap-4 sm:grid-cols-2">
         <Field>
-          <FieldLabel>نام برند</FieldLabel>
+          <FieldLabel>{copy(locale, "m080141f4bc08")}</FieldLabel>
           <Input
             value={values.brandName}
             onChange={(e) => setValues({ ...values, brandName: e.target.value })}
           />
         </Field>
         <Field>
-          <FieldLabel>شعار</FieldLabel>
+          <FieldLabel>{copy(locale, "mdb52a703be68")}</FieldLabel>
           <Input
             value={values.brandTagline}
             onChange={(e) =>
@@ -373,7 +379,7 @@ export function FooterCmsForm({
           />
         </Field>
         <Field className="sm:col-span-2">
-          <FieldLabel>توضیح فوتر</FieldLabel>
+          <FieldLabel>{copy(locale, "m696df112de7c")}</FieldLabel>
           <Textarea
             rows={2}
             value={values.footerBlurb}
@@ -381,7 +387,7 @@ export function FooterCmsForm({
           />
         </Field>
         <Field className="sm:col-span-2">
-          <FieldLabel>لینک‌های هدر (label|href)</FieldLabel>
+          <FieldLabel>{copy(locale, "mac1ce98cec5b")}</FieldLabel>
           <Textarea
             dir="ltr"
             rows={4}
@@ -392,7 +398,7 @@ export function FooterCmsForm({
           />
         </Field>
         <Field className="sm:col-span-2">
-          <FieldLabel>گروه‌های فوتر (# عنوان + لینک‌ها)</FieldLabel>
+          <FieldLabel>{copy(locale, "m80bf258e0792")}</FieldLabel>
           <Textarea
             dir="ltr"
             rows={8}
@@ -404,8 +410,7 @@ export function FooterCmsForm({
         </Field>
       </FieldGroup>
       <Button type="submit" disabled={loading}>
-        ذخیرهٔ هدر/فوتر
-      </Button>
+        {copy(locale, "m981f70a56b99")}</Button>
     </form>
   );
 }

@@ -8,6 +8,7 @@ function allowedOrigins(): string[] {
     .filter(Boolean);
   const origins = [primary, ...extras];
   if (process.env.NODE_ENV !== "production") {
+    origins.push("http://localhost:3100", "http://127.0.0.1:3100");
     for (const origin of [...origins]) {
       try {
         const url = new URL(origin);

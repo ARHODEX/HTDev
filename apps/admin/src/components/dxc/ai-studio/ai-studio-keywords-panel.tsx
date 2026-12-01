@@ -1,8 +1,10 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { FormEvent, useEffect, useState } from "react";
 import { Button, Field, Notice } from "@/components/dxc/zharfa-ui-shim";
-import { DisinabBadge, DisinabMark, DisinabPlate } from "@/components/dxc/disinab-shim";
+import { DisinabBadge, DisinabPlate } from "@/components/dxc/disinab-shim";
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { authFetch } from "@/lib/api-client";
 
@@ -19,13 +21,15 @@ type Kw = {
 };
 
 export function AiStudioKeywordsPanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const allowed = can("ai_studio.research");
   const [items, setItems] = useState<Kw[]>([]);
   const [total, setTotal] = useState(0);
   const [q, setQ] = useState("");
   const [seed, setSeed] = useState(
-    "آموزش flutter state management\nآموزش python pandas\nowasp xss\ndns ttl",
+    copy(locale, "md59a019344da"),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +58,7 @@ export function AiStudioKeywordsPanel() {
 
     void fetchInitial().catch((err: unknown) => {
       if (!cancelled) {
-        setError(err instanceof Error ? err.message : "خطا");
+        setError(err instanceof Error ? err.message : copy(locale, "mb6f51cadc402"));
       }
     });
 
@@ -79,68 +83,66 @@ export function AiStudioKeywordsPanel() {
         { method: "POST", body: JSON.stringify({ keywords }) },
       );
       setMsg(
-        `نرمال‌سازی ${res.keywords} کلمه در ${res.clusters} خوشه — AI_SUGGESTED هرگز به‌عنوان داده تأییدشده Google نمایش داده نمی‌شود.`,
+        copy(locale, "mfc53177407b9", { v0: res.keywords, v1: res.clusters }),
       );
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ناموفق");
+      setError(err instanceof Error ? err.message : copy(locale, "mfb873d2e3706"));
     } finally {
       setBusy(false);
     }
   }
 
   if (!allowed) {
-    return <Notice tone="warning" title="توجه">مجوز ai_studio.research لازم است.</Notice>;
+    return <Notice tone="warning" title={copy(locale, "m0d28b280e4d6")}>{copy(locale, "m66fd1dc7ca4a")}</Notice>;
   }
 
   return (
-    <div className="stack-lg">
+    <div className="space-y-4">
       <DisinabPlate className="disinab--admin-hero">
-        <DisinabMark>KW</DisinabMark>
-        <DisinabBadge>Provenance</DisinabBadge>
+<DisinabBadge>Provenance</DisinabBadge>
         <p className="disinab__kicker">Keyword Intelligence</p>
-        <h1 className="disinab__title">کلمات کلیدی با ردیابی منبع</h1>
+        <h1 className="disinab__title">{copy(locale, "mf6820d1665db")}</h1>
         <p className="disinab__lede">
-          نرمال‌سازی، حذف تکرار، intent، long-tail و نگاشت به مقاله/دوره.
-        </p>
-        <form className="stack-md" onSubmit={(e) => void ingest(e)}>
+          {copy(locale, "m1a4e7a1e5ae0")}</p>
+        <form className="space-y-3" onSubmit={(e) => void ingest(e)}>
           <Field
             id="kw-seed"
-            label="کلمات (هر خط یک مورد)"
+            dir="auto"
+            label={copy(locale, "mc06c63d60797")}
             value={seed}
             onChange={(e) => setSeed(e.target.value)}
           />
           <Button type="submit" disabled={busy}>
-            {busy ? "…" : "ورود و خوشه‌بندی"}
+            {busy ? "…" : copy(locale, "mec8d5b762676")}
           </Button>
         </form>
       </DisinabPlate>
-      {error ? <Notice tone="error" title="خطا">{error}</Notice> : null}
-      {msg ? <Notice tone="success" title="انجام شد">{msg}</Notice> : null}
-      <div className="admin-actions-row">
-        <Field id="kw-q" label="جستجو" value={q} onChange={(e) => setQ(e.target.value)} />
+      {error ? <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>{error}</Notice> : null}
+      {msg ? <Notice tone="success" title={copy(locale, "m92c111cb9aa3")}>{msg}</Notice> : null}
+      <div className="flex flex-wrap items-end gap-3">
+        <Field id="kw-q" label={copy(locale, "m1fc039e00500")} value={q} onChange={(e) => setQ(e.target.value)} />
         <Button
           type="button"
           onClick={() =>
             void load().catch((e: unknown) =>
-              setError(e instanceof Error ? e.message : "خطا"),
+              setError(e instanceof Error ? e.message : copy(locale, "mb6f51cadc402")),
             )
           }
         >
-          فیلتر
-        </Button>
+          {copy(locale, "m61f1a5f92687")}</Button>
       </div>
-      <p className="dxc-table__muted">مجموع: {total}</p>
+      <p className="dxc-table__muted">{copy(locale, "m8310c2069883")} {new Intl.NumberFormat(locale).format(total)}</p>
       <div className="dxc-table-wrap">
         <table className="dxc-table">
           <thead>
             <tr>
-              <th>کلمه</th><th>منبع</th><th>provenance</th><th>intent</th><th>خوشه</th><th>اعتماد</th>
+              <th>{copy(locale, "m16536ea48366")}</th><th>{copy(locale, "mbdc5d2c900a3")}</th><th>{copy(locale, "studioProvenance")}</th><th>{copy(locale, "studioIntent")}</th><th>{copy(locale, "m3e69ef651104")}</th><th>{copy(locale, "mf8ad8d2321d3")}</th>
             </tr>
           </thead>
           <tbody>
             {items.length === 0 ? (
-              <tr><td colSpan={6}>خالی — ابتدا ingest کنید.</td></tr>
+              <tr><td colSpan={6}>{copy(locale, "m502fdadb809a")}</td></tr>
             ) : (
               items.map((k) => (
                 <tr key={k.id}>

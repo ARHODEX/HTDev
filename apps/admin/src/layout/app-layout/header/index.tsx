@@ -12,6 +12,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { Link } from "@/i18n/navigation";
 import { HorizontalDotsIcon, MenuTwoIcon, SearchIcon, XIcon } from "@/icons";
 import { DxCodeWordmark } from "@/components/dxc/dxcode-brand";
+import { LocaleSwitch } from "@/components/dxc/locale-switch";
 import NotificationDropdown from "@/layout/header/notification-dropdown";
 import ThemeToggleButton from "@/layout/header/theme-toggler";
 import UserDropdown from "@/layout/header/user-dropdown";
@@ -48,7 +49,7 @@ export default function AppHeader() {
     <header className="sticky top-0 z-50 flex w-full shrink-0 border-gray-200 bg-white xl:border-b dark:border-gray-800 dark:bg-gray-900">
       <div className="flex grow flex-col items-center justify-between xl:flex-row xl:px-6">
         {/* Left side content */}
-        <div className="flex w-full items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 sm:gap-4 xl:justify-normal xl:border-b-0 xl:px-0 xl:py-4 dark:border-gray-800">
+        <div className="flex min-h-[46px] w-full items-center justify-between gap-2 border-b border-line px-3 sm:gap-4 xl:justify-normal xl:border-b-0 xl:px-0 dark:border-gray-800">
           <Button
             variant="outline"
             size="icon"
@@ -67,6 +68,9 @@ export default function AppHeader() {
             <DxCodeWordmark />
           </Link>
 
+          <div className="ms-auto flex items-center gap-2 xl:hidden">
+            <LocaleSwitch />
+          </div>
           <Button
             variant="ghost"
             size="icon"
@@ -115,6 +119,7 @@ export default function AppHeader() {
           )}
         >
           <div className="flex items-center gap-2 2xsm:gap-3">
+            <LocaleSwitch />
             <ThemeToggleButton />
 
             <NotificationDropdown />

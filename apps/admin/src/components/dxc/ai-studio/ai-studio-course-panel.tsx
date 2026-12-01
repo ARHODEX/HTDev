@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { Button, Field, Notice } from "@/components/dxc/zharfa-ui-shim";
@@ -15,6 +17,8 @@ type CourseBrief = {
 };
 
 export function AiStudioCoursePanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const canGenerate = can("ai_studio.generate");
   const canReview = can("ai_studio.review");
@@ -45,9 +49,9 @@ export function AiStudioCoursePanel() {
       );
       setJobId(res.jobId);
       setBrief(res.brief);
-      setOk("بریف دوره آماده تأیید است.");
+      setOk(copy(locale, "m33a7ceee1fa1"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "بریف دوره ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m8083b60dee51"));
     } finally {
       setBusy(false);
     }
@@ -63,9 +67,9 @@ export function AiStudioCoursePanel() {
         body: JSON.stringify({ decision }),
       });
       setApproved(decision === "APPROVED");
-      setOk(decision === "APPROVED" ? "بریف تأیید شد." : "بریف رد شد.");
+      setOk(decision === "APPROVED" ? copy(locale, "m14c17664ce90") : copy(locale, "m2c28c95ad539"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تصمیم‌گیری ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "ma55321e0a128"));
     } finally {
       setBusy(false);
     }
@@ -85,10 +89,10 @@ export function AiStudioCoursePanel() {
       });
       setCourseLink(`/admin/courses/${res.course.id}`);
       setOk(
-        `دوره Draft ساخته شد · ${res.moduleCount} ماژول / ${res.lessonCount} درس (بدون قیمت/مدرس جعلی)`,
+        copy(locale, "m42529d7b9e2d", { v0: res.moduleCount, v1: res.lessonCount }),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ساخت ساختار دوره ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m39d7d0d2153f"));
     } finally {
       setBusy(false);
     }
@@ -96,27 +100,26 @@ export function AiStudioCoursePanel() {
 
   return (
     <div className="admin-stack">
-      {ok ? <Notice tone="success" title="انجام شد">{ok}</Notice> : null}
-      {error ? <Notice tone="error" title="خطا">{error}</Notice> : null}
+      {ok ? <Notice tone="success" title={copy(locale, "m92c111cb9aa3")}>{ok}</Notice> : null}
+      {error ? <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>{error}</Notice> : null}
 
       <form className="admin-stack" onSubmit={createBrief}>
         <Field
           id="course-topic"
-          label="عنوان دوره"
+          label={copy(locale, "m256fc789e413")}
           value={topic}
           disabled={!canGenerate || busy}
           onChange={(e) => setTopic(e.target.value)}
         />
         <Button type="submit" disabled={!canGenerate || busy}>
-          پیشنهاد بریف دوره
-        </Button>
+          {copy(locale, "m1fb1a75444d6")}</Button>
       </form>
 
       {brief ? (
         <div className="admin-stack">
           <h3>{brief.title}</h3>
           <p className="dxc-table__muted">
-            سطح: {brief.level} · مخاطب: {brief.audience}
+            {copy(locale, "md7922b5337b5")}{brief.level} {copy(locale, "mf502feb58717")}{brief.audience}
           </p>
           <p>{brief.competitiveEdge}</p>
           <ul>
@@ -126,34 +129,31 @@ export function AiStudioCoursePanel() {
               </li>
             ))}
           </ul>
-          <div className="admin-actions-row">
+          <div className="flex flex-wrap items-end gap-3">
             <Button
               type="button"
               disabled={!canReview || busy}
               onClick={() => void decide("APPROVED")}
             >
-              تأیید بریف
-            </Button>
+              {copy(locale, "m9782d9e3f1bd")}</Button>
             <Button
               type="button"
               variant="ghost"
               disabled={!canReview || busy}
               onClick={() => void decide("REJECTED")}
             >
-              رد
-            </Button>
+              {copy(locale, "ma86cfeaabc52")}</Button>
             <Button
               type="button"
               variant="secondary"
               disabled={!canGenerate || !approved || busy}
               onClick={() => void buildArchitecture()}
             >
-              طراحی Curriculum → Draft
-            </Button>
+              {copy(locale, "m20443078491b")}</Button>
           </div>
           {courseLink ? (
             <p>
-              <Link href={courseLink}>باز کردن دوره در ادمین</Link>
+              <Link href={courseLink}>{copy(locale, "m165769810251")}</Link>
             </p>
           ) : null}
         </div>

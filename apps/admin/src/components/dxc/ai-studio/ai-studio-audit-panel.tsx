@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useState } from "react";
 import { Button, Notice } from "@/components/dxc/zharfa-ui-shim";
 import { useAdminAccess } from "@/components/dxc/admin-access";
@@ -15,6 +17,8 @@ type Finding = {
 };
 
 export function AiStudioAuditPanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const allowed = can("ai_studio.audit.read");
   const [findings, setFindings] = useState<Finding[]>([]);
@@ -35,7 +39,7 @@ export function AiStudioAuditPanel() {
       setJobId(res.jobId);
       setFindings(res.findings);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ممیزی ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "mb3acca5660b9"));
     } finally {
       setBusy(false);
     }
@@ -43,14 +47,11 @@ export function AiStudioAuditPanel() {
 
   return (
     <div className="admin-stack">
-      {error ? <Notice tone="error" title="خطا">{error}</Notice> : null}
-      <Notice tone="information" title="محدوده">
-        فقط ممیزی خواندنی عمومی (robots/sitemap/home/headers). بدون exploit یا
-        تست مخرب.
-      </Notice>
+      {error ? <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>{error}</Notice> : null}
+      <Notice tone="information" title={copy(locale, "m1763faaa8bcf")}>
+        {copy(locale, "m02e81332584e")}</Notice>
       <Button type="button" disabled={!allowed || busy} onClick={() => void run()}>
-        اجرای ممیزی فقط‌خواندنی
-      </Button>
+        {copy(locale, "m5e16c0e766c1")}</Button>
       {jobId ? (
         <p className="dxc-table__muted" dir="ltr">
           job: {jobId}

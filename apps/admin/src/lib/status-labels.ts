@@ -1,19 +1,12 @@
-/** Shared Persian labels for enum-like statuses shown in UI. */
+import { enumLabel } from "@/i18n/enums";
 
-export function userRoleLabel(role: string): string {
-  switch (role) {
-    case "STUDENT":
-      return "دانشجو";
-    case "INSTRUCTOR":
-      return "مدرس";
-    case "OWNER":
-      return "مالک";
-    default:
-      return role;
-  }
+/** Shared labels for enum-like statuses shown in the admin UI. */
+
+export function userRoleLabel(locale: string, role: string): string {
+  return enumLabel(locale, "userRole", role);
 }
 
-/** TailAdmin Badge color for user roles — distinct + dark-mode safe. */
+/** TailAdmin Badge color for user roles — distinct and dark-mode safe. */
 export function userRoleBadgeColor(
   role: string,
 ): "info" | "success" | "primary" | "gray" {
@@ -29,86 +22,37 @@ export function userRoleBadgeColor(
   }
 }
 
-export function publicationStatusLabel(status: string): string {
-  switch (status) {
-    case "DRAFT":
-      return "پیش‌نویس";
-    case "PUBLISHED":
-      return "منتشرشده";
-    case "UNPUBLISHED":
-      return "برداشته‌شده";
-    case "ARCHIVED":
-      return "بایگانی";
-    default:
-      return status;
-  }
+export function publicationStatusLabel(locale: string, status: string): string {
+  return enumLabel(locale, "publicationStatus", status);
 }
 
-export function offerKindLabel(kind: string): string {
-  switch (kind) {
-    case "PAID":
-      return "پولی";
-    case "FREE":
-      return "رایگان";
-    case "PRE_SALE":
-      return "پیش‌فروش";
-    case "COMING_SOON":
-      return "به‌زودی";
-    default:
-      return kind;
-  }
+export function offerKindLabel(locale: string, kind: string): string {
+  return enumLabel(locale, "offerKind", kind);
 }
 
-export function credentialsStatusLabel(status: string): string {
-  switch (status) {
-    case "PRESENT":
-      return "آماده";
-    case "MISSING":
-      return "ندارد";
-    default:
-      return status;
-  }
+export function credentialsStatusLabel(locale: string, status: string): string {
+  return enumLabel(locale, "credentialsStatus", status);
 }
 
-export function integrationStatusLabel(status: string): string {
-  switch (status) {
-    case "IMPLEMENTED":
-      return "پیاده‌سازی‌شده";
-    case "IMPLEMENTED_BUT_CREDENTIALS_REQUIRED":
-      return "نیازمند اعتبارنامه";
-    case "PARTIAL":
-      return "ناقص";
-    case "NOT_CONFIGURED":
-    case "MISSING":
-      return "پیکربندی‌نشده";
-    case "DISABLED":
-      return "غیرفعال";
-    default:
-      return status;
-  }
+export function integrationStatusLabel(locale: string, status: string): string {
+  return enumLabel(locale, "integrationStatus", status);
 }
 
-/** Admin payments table — Persian label + badge tone key for gateway health. */
-export function gatewayHealthPresentation(gateway: {
-  usableAtCheckout?: boolean;
-  integrationStatus?: string | null;
-}): { label: string; status: string } {
+/** Admin payments table — label and badge tone for gateway health. */
+export function gatewayHealthPresentation(
+  locale: string,
+  gateway: {
+    usableAtCheckout?: boolean;
+    integrationStatus?: string | null;
+  },
+): { label: string; status: string } {
   if (gateway.usableAtCheckout) {
-    return { label: "قابل خرید", status: "PUBLISHED" };
+    return { label: enumLabel(locale, "gatewayHealth", "usable"), status: "PUBLISHED" };
   }
   const code = gateway.integrationStatus ?? "MISSING";
-  return { label: integrationStatusLabel(code), status: code };
+  return { label: integrationStatusLabel(locale, code), status: code };
 }
 
-export function configSourceLabel(source: string): string {
-  switch (source) {
-    case "env":
-      return "محیط";
-    case "database":
-      return "پایگاه‌داده";
-    case "missing":
-      return "بدون منبع";
-    default:
-      return source;
-  }
+export function configSourceLabel(locale: string, source: string): string {
+  return enumLabel(locale, "configSource", source);
 }

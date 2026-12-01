@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import {
   forwardRef,
   useCallback,
@@ -92,6 +94,8 @@ type Props = TextareaHTMLAttributes<HTMLTextAreaElement>;
  */
 export const MarkdownMediaTextarea = forwardRef<HTMLTextAreaElement, Props>(
   function MarkdownMediaTextarea(props, ref) {
+  const locale = useLocale();
+
     const {
       value,
       onChange,
@@ -175,7 +179,7 @@ export const MarkdownMediaTextarea = forwardRef<HTMLTextAreaElement, Props>(
                   value={segment.value}
                   rows={rows}
                   spellCheck={false}
-                  aria-label="متن مارک‌داون"
+                  aria-label={copy(locale, "m79c7e33c342d")}
                   onFocus={() => {
                     focusedChunk.current = index;
                     syncMasterSelection(index, 0, 0);
@@ -207,7 +211,7 @@ export const MarkdownMediaTextarea = forwardRef<HTMLTextAreaElement, Props>(
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={segment.src} alt={segment.alt || ""} />
                   <figcaption className="md-editor__embed-meta">
-                    <span>{segment.alt || "تصویر"}</span>
+                    <span>{segment.alt || copy(locale, "mde5560842bdf")}</span>
                     <code dir="ltr">{segment.src}</code>
                     <button
                       type="button"
@@ -220,8 +224,7 @@ export const MarkdownMediaTextarea = forwardRef<HTMLTextAreaElement, Props>(
                         );
                       }}
                     >
-                      حذف تصویر
-                    </button>
+                      {copy(locale, "mc93dd80afef2")}</button>
                   </figcaption>
                 </figure>
               );
@@ -239,7 +242,7 @@ export const MarkdownMediaTextarea = forwardRef<HTMLTextAreaElement, Props>(
                   preload="metadata"
                 />
                 <figcaption className="md-editor__embed-meta">
-                  <span>{segment.alt || "ویدیو"}</span>
+                  <span>{segment.alt || copy(locale, "m76d6c01aa106")}</span>
                   <code dir="ltr">{segment.src}</code>
                   <button
                     type="button"
@@ -252,8 +255,7 @@ export const MarkdownMediaTextarea = forwardRef<HTMLTextAreaElement, Props>(
                       );
                     }}
                   >
-                    حذف ویدیو
-                  </button>
+                    {copy(locale, "mfe2af2ab4dea")}</button>
                 </figcaption>
               </figure>
             );

@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { translateAdminPayload } from "@/i18n/api-error";
+import { copy } from "@/i18n/copy";
 import { FormEvent, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { withAdminPermission } from "@/components/dxc/admin-access";
@@ -16,6 +19,8 @@ type Module = AdminCourseDraft["modules"][number];
 const MAX_VIDEO_BYTES = 150 * 1024 * 1024;
 
 function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
+  const locale = useLocale();
+
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -30,7 +35,7 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
       await task();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "عملیات سرفصل ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m4ae23c701801"));
     } finally {
       setLoading(false);
     }
@@ -70,7 +75,7 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
   }
 
   function removeModule(mod: Module) {
-    if (!window.confirm(`سرفصل «${mod.title}» و جلسه‌هایش حذف شوند؟`)) return;
+    if (!window.confirm(copy(locale, "mc9f3170be84a", { v0: mod.title }))) return;
     void run(() =>
       authFetch(`/api/admin/modules/${mod.id}`, { method: "DELETE" }),
     );
@@ -105,7 +110,7 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
   }
 
   function removeLesson(lesson: Lesson) {
-    if (!window.confirm(`جلسه «${lesson.title}» حذف شود؟`)) return;
+    if (!window.confirm(copy(locale, "m451c08c89222", { v0: lesson.title }))) return;
     void run(() =>
       authFetch(`/api/admin/lessons/${lesson.id}`, { method: "DELETE" }),
     );
@@ -114,10 +119,7 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
   return (
     <div className="space-y-5">
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        سرفصل برای همهٔ دوره‌ها نمایش داده می‌شود. اگر دوره روی اسپات‌پلیر باشد،
-        ویدیوی اصلی آنجا پخش می‌شود؛ فقط برای جلسه‌های «پیش‌نمایش» می‌توانید
-        ویدیوی کوتاه روی سایت بگذارید.
-      </p>
+        {copy(locale, "m9c714ce5f79a")}</p>
 
       {error ? (
         <p className="rounded-xl border border-error-200 bg-error-50 px-4 py-3 text-sm text-error-700 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400">
@@ -127,8 +129,7 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
 
       {course.modules.length === 0 ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          هنوز سرفصلی ثبت نشده است.
-        </p>
+          {copy(locale, "mb212ef3e941c")}</p>
       ) : (
         <ol className="space-y-4">
           {course.modules.map((mod) => (
@@ -141,21 +142,21 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
                   className="grid gap-3 sm:grid-cols-2"
                   onSubmit={(event) => saveModule(mod.id, event)}
                 >
-                  <FieldLabel label="عنوان سرفصل">
+                  <FieldLabel label={copy(locale, "med92b7800f73")}>
                     <Input
                       name="title"
                       defaultValue={mod.title}
                       required
                     />
                   </FieldLabel>
-                  <FieldLabel label="ترتیب">
+                  <FieldLabel label={copy(locale, "m1444ee0065a6")}>
                     <Input
                       name="sortOrder"
                       type="number"
                       defaultValue={String(mod.sortOrder)}
                     />
                   </FieldLabel>
-                  <FieldLabel label="خلاصه سرفصل" className="sm:col-span-2">
+                  <FieldLabel label={copy(locale, "me259f20b062f")} className="sm:col-span-2">
                     <Textarea
                       name="summary"
                       rows={2}
@@ -164,15 +165,13 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
                   </FieldLabel>
                   <div className="flex flex-wrap gap-2 sm:col-span-2">
                     <Button type="submit" disabled={loading}>
-                      ذخیره سرفصل
-                    </Button>
+                      {copy(locale, "m2b586cd61cdc")}</Button>
                     <Button
                       type="button"
                       variant="outline"
                       onClick={() => setEditingModule(null)}
                     >
-                      انصراف
-                    </Button>
+                      {copy(locale, "m106dfb4e0f62")}</Button>
                   </div>
                 </form>
               ) : (
@@ -195,8 +194,7 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
                       disabled={loading}
                       onClick={() => setEditingModule(mod.id)}
                     >
-                      ویرایش سرفصل
-                    </Button>
+                      {copy(locale, "m31585d20d0ea")}</Button>
                     <Button
                       type="button"
                       variant="destructive"
@@ -204,8 +202,7 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
                       disabled={loading}
                       onClick={() => removeModule(mod)}
                     >
-                      حذف سرفصل
-                    </Button>
+                      {copy(locale, "m8c2e5b3786e2")}</Button>
                   </div>
                 </div>
               )}
@@ -217,12 +214,10 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
                     className="size-4 shrink-0 text-gray-500 transition-transform duration-200 group-open:rotate-180 dark:text-gray-400"
                   />
                   <span className="shrink-0 font-medium text-gray-800 dark:text-white/90">
-                    {mod.lessons.length.toLocaleString("fa-IR")}{" "}
-                    جلسه
-                  </span>
+                    {mod.lessons.length.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}{" "}
+                    {copy(locale, "mc7a5581bde23")}</span>
                   <span className="min-w-0 text-gray-500 dark:text-gray-400">
-                    نمایش و مدیریت جلسه‌ها
-                  </span>
+                    {copy(locale, "m0f45b3b99293")}</span>
                 </summary>
                 <ul className="space-y-3 border-t border-gray-100 px-4 pt-3 dark:border-gray-800">
                   {mod.lessons.map((lesson) => (
@@ -250,15 +245,13 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
                           />
                           <div className="flex flex-wrap gap-2">
                             <Button type="submit" disabled={loading}>
-                              ذخیره جلسه
-                            </Button>
+                              {copy(locale, "m418bf2cca9ae")}</Button>
                             <Button
                               type="button"
                               variant="outline"
                               onClick={() => setEditingLesson(null)}
                             >
-                              انصراف
-                            </Button>
+                              {copy(locale, "m106dfb4e0f62")}</Button>
                           </div>
                         </form>
                       ) : (
@@ -267,17 +260,16 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
                             {lesson.title}
                             {lesson.isPreview ? (
                               <em className="ms-1 not-italic text-brand-500">
-                                پیش‌نمایش
-                              </em>
+                                {copy(locale, "maae3833000f8")}</em>
                             ) : null}
                             {lesson.durationMinutes != null
-                              ? ` · ${lesson.durationMinutes.toLocaleString("fa-IR")} دقیقه`
+                              ? copy(locale, "mc358841dbb52", { v0: lesson.durationMinutes.toLocaleString(locale === "en" ? "en-US" : "fa-IR") })
                               : ""}
                             {lesson.videoAsset
-                              ? " · ویدیوی سایت"
-                              : " · بدون ویدیوی سایت"}
+                              ? copy(locale, "mffeacdf90d4e")
+                              : copy(locale, "mc025605f856c")}
                             {lesson.playbackProvider === "SPOTPLAYER"
-                              ? " · اسپات‌پلیر"
+                              ? copy(locale, "ma66bf5e4818f")
                               : null}
                             {lesson.playbackProvider === "DX_VOD"
                               ? " · DX VOD"
@@ -285,8 +277,7 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
                             {lesson.progressiveUnmigrated ||
                             lesson.playbackProvider === "SITE_PROGRESSIVE" ? (
                               <em className="ms-1 not-italic text-amber-600 dark:text-amber-400">
-                                progressive قدیمی · مهاجرت‌نشده
-                              </em>
+                                {copy(locale, "me156789a084c")}</em>
                             ) : null}
                           </p>
                           <div className="flex flex-wrap gap-2">
@@ -297,8 +288,7 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
                               disabled={loading}
                               onClick={() => setEditingLesson(lesson.id)}
                             >
-                              ویرایش
-                            </Button>
+                              {copy(locale, "mac60ae7a6877")}</Button>
                             <Button
                               type="button"
                               variant="ghost"
@@ -306,8 +296,7 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
                               disabled={loading}
                               onClick={() => removeLesson(lesson)}
                             >
-                              حذف
-                            </Button>
+                              {copy(locale, "m2d2bbdc2d694")}</Button>
                           </div>
                         </div>
                       )}
@@ -320,8 +309,7 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
                   onSubmit={(event) => addLesson(mod.id, event)}
                 >
                   <h3 className="text-sm font-medium text-gray-800 dark:text-white/90">
-                    جلسه جدید
-                  </h3>
+                    {copy(locale, "m0749bb5c836d")}</h3>
                   <LessonFields
                     key={`${mod.id}-${draftKey}`}
                     idPrefix={`new-${mod.id}-${draftKey}`}
@@ -337,8 +325,7 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
                     variant="outline"
                     disabled={loading}
                   >
-                    افزودن جلسه
-                  </Button>
+                    {copy(locale, "m319d1bc4b0fc")}</Button>
                 </form>
               </details>
             </li>
@@ -351,25 +338,23 @@ function CurriculumEditorContent({ course }: { course: AdminCourseDraft }) {
         onSubmit={addModule}
       >
         <h3 className="text-sm font-medium text-gray-800 sm:col-span-2 dark:text-white/90">
-          سرفصل جدید
-        </h3>
-        <FieldLabel label="عنوان سرفصل">
+          {copy(locale, "mcb95fc47a1da")}</h3>
+        <FieldLabel label={copy(locale, "med92b7800f73")}>
           <Input name="title" required />
         </FieldLabel>
-        <FieldLabel label="ترتیب">
+        <FieldLabel label={copy(locale, "m1444ee0065a6")}>
           <Input
             name="sortOrder"
             type="number"
             defaultValue={String(course.modules.length + 1)}
           />
         </FieldLabel>
-        <FieldLabel label="خلاصه سرفصل" className="sm:col-span-2">
+        <FieldLabel label={copy(locale, "me259f20b062f")} className="sm:col-span-2">
           <Textarea name="summary" rows={2} />
         </FieldLabel>
         <div className="sm:col-span-2">
           <Button type="submit" disabled={loading}>
-            افزودن سرفصل
-          </Button>
+            {copy(locale, "mae1732fc52b2")}</Button>
         </div>
       </form>
     </div>
@@ -412,9 +397,11 @@ function LessonFields({
   isPreview: boolean;
   video: string;
 }) {
+  const locale = useLocale();
+
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <FieldLabel label="عنوان جلسه">
+      <FieldLabel label={copy(locale, "mc00d0ca96037")}>
         <Input
           id={`${idPrefix}-title`}
           name="title"
@@ -422,7 +409,7 @@ function LessonFields({
           required
         />
       </FieldLabel>
-      <FieldLabel label="ترتیب">
+      <FieldLabel label={copy(locale, "m1444ee0065a6")}>
         <Input
           id={`${idPrefix}-order`}
           name="sortOrder"
@@ -430,7 +417,7 @@ function LessonFields({
           defaultValue={sortOrder}
         />
       </FieldLabel>
-      <FieldLabel label="خلاصه" className="sm:col-span-2">
+      <FieldLabel label={copy(locale, "m133bc3507ca3")} className="sm:col-span-2">
         <Textarea
           id={`${idPrefix}-summary`}
           name="summary"
@@ -438,7 +425,7 @@ function LessonFields({
           defaultValue={summary}
         />
       </FieldLabel>
-      <FieldLabel label="دقیقه (از ویدیو)">
+      <FieldLabel label={copy(locale, "m33bc59660ec0")}>
         <Input
           id={`${idPrefix}-minutes`}
           name="durationMinutes"
@@ -454,8 +441,7 @@ function LessonFields({
           defaultChecked={isPreview}
           className="size-4 rounded border-gray-300"
         />
-        پیش‌نمایش عمومی
-      </label>
+        {copy(locale, "mbea0ef9c348d")}</label>
       <div className="sm:col-span-2">
         <VideoSource
           inputId={`${idPrefix}-video`}
@@ -463,10 +449,7 @@ function LessonFields({
           durationInputId={`${idPrefix}-minutes`}
         />
         <p className="mt-2 text-theme-xs text-gray-500 dark:text-gray-400">
-          مدت جلسه از متادیتای ویدیوی بارگذاری‌شده گرفته می‌شود. ویدیوی سایت
-          اختیاری است؛ برای دوره‌های اسپات‌پلیر فقط جلسات پیش‌نمایش روی سایت
-          پخش می‌شوند.
-        </p>
+          {copy(locale, "mc886376156a9")}</p>
       </div>
     </div>
   );
@@ -481,13 +464,15 @@ function VideoSource({
   initial: string;
   durationInputId: string;
 }) {
+  const locale = useLocale();
+
   const [link, setLink] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   async function upload(file: File) {
     if (file.size <= 0 || file.size > MAX_VIDEO_BYTES) {
-      setNote("حجم ویدیو باید کمتر از ۱۵۰ مگابایت باشد.");
+      setNote(copy(locale, "mcccecf003004"));
       return;
     }
     const body = new FormData();
@@ -503,9 +488,10 @@ function VideoSource({
         url?: string;
         durationMinutes?: number | null;
         message?: string;
+        code?: string;
       };
       if (!res.ok || !data.url) {
-        throw new Error(data.message || "بارگذاری ویدیو ناموفق بود.");
+        throw new Error(translateAdminPayload(data, locale, copy(locale, "m72799a2941a6")));
       }
       setLink(data.url);
       if (
@@ -520,16 +506,16 @@ function VideoSource({
           minutesInput.value = String(data.durationMinutes);
         }
         setNote(
-          `فایل بارگذاری شد · مدت از ویدیو: ${data.durationMinutes.toLocaleString("fa-IR")} دقیقه. ذخیره جلسه را بزنید.`,
+          copy(locale, "m2cab96f847b9", { v0: data.durationMinutes.toLocaleString(locale === "en" ? "en-US" : "fa-IR") }),
         );
       } else {
         setNote(
-          "فایل بارگذاری شد. ذخیره جلسه را بزنید تا روی سرفصل بنشیند.",
+          copy(locale, "m1a67ad012e17"),
         );
       }
     } catch (err) {
       setNote(
-        err instanceof Error ? err.message : "بارگذاری ویدیو ناموفق بود.",
+        err instanceof Error ? err.message : copy(locale, "m72799a2941a6"),
       );
     } finally {
       setBusy(false);
@@ -538,21 +524,21 @@ function VideoSource({
 
   return (
     <div className="space-y-2">
-      <FieldLabel label="ویدیوی سایت (اختیاری)">
+      <FieldLabel label={copy(locale, "mfb608e7040ec")}>
         <Input
           id={inputId}
           name="videoAsset"
           dir="ltr"
           value={link}
-          placeholder="خالی بگذارید اگر فقط اسپات‌پلیر است — یا لینک mp4"
+          placeholder={copy(locale, "md8ab99eae739")}
           onChange={(event) => setLink(event.target.value)}
         />
       </FieldLabel>
       <label className="flex cursor-pointer flex-col gap-1 rounded-xl border border-dashed border-gray-200 px-3 py-2 text-sm text-gray-600 dark:border-gray-700 dark:text-gray-400">
         <span>
           {busy
-            ? "در حال بارگذاری…"
-            : "یا فایل mp4، webm یا ogg را بارگذاری کنید"}
+            ? copy(locale, "m51617f693972")
+            : copy(locale, "m734a1d4fef12")}
         </span>
         <input
           type="file"

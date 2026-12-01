@@ -2,8 +2,7 @@ import Error404 from "@/components/main/pages/error-404";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "صفحه یافت نشد | DXCode",
-  description: "مسیر درخواستی در پنل مدیریت DXCode یافت نشد.",
+  title: "404 | DXCode Admin",
 };
 
 export default function Error404Page() {

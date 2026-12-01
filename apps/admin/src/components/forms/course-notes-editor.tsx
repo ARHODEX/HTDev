@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { FormEvent, useEffect, useState } from "react";
 import { withAdminPermission } from "@/components/dxc/admin-access";
 import { Button } from "@/components/ui/button";
@@ -34,6 +36,8 @@ function CourseNotesEditorContent({
   title: string;
   hint?: string;
 }) {
+  const locale = useLocale();
+
   const scope = courseId ? "course" : "global";
   const [notes, setNotes] = useState<CourseNoteRow[]>([]);
   const [draft, setDraft] = useState<Draft>(EMPTY);
@@ -54,7 +58,7 @@ function CourseNotesEditorContent({
       );
       setNotes(rows);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "خواندن نکات ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m0115567472e8"));
     } finally {
       setBooting(false);
     }
@@ -90,7 +94,7 @@ function CourseNotesEditorContent({
         if (!controller.signal.aborted) {
           setError(err instanceof Error
             ? err.message
-            : "خواندن نکات ناموفق بود.");
+            : copy(locale, "m0115567472e8"));
         }
       })
       .finally(() => {
@@ -142,14 +146,14 @@ function CourseNotesEditorContent({
       resetDraft();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره نکته ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "me7cdbfda9c5a"));
     } finally {
       setLoading(false);
     }
   }
 
   async function removeNote(id: string) {
-    if (!window.confirm("این نکته حذف شود؟")) return;
+    if (!window.confirm(copy(locale, "m98ec2033adb8"))) return;
     setLoading(true);
     setError(null);
     try {
@@ -159,7 +163,7 @@ function CourseNotesEditorContent({
       if (editingId === id) resetDraft();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "حذف نکته ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "meb1ffd80dd29"));
     } finally {
       setLoading(false);
     }
@@ -179,7 +183,7 @@ function CourseNotesEditorContent({
           ) : null}
         </div>
         <span className="inline-flex items-center rounded-full border border-gray-200 px-3 py-1 text-theme-xs font-medium text-gray-600 dark:border-gray-700 dark:text-gray-300">
-          {scope === "global" ? "عمومی · همه دوره‌ها" : "انحصاری · این دوره"}
+          {scope === "global" ? copy(locale, "m7710e3d7222f") : copy(locale, "maa604260da5e")}
         </span>
       </div>
 
@@ -191,12 +195,10 @@ function CourseNotesEditorContent({
 
       {booting ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          در حال بارگذاری…
-        </p>
+          {copy(locale, "m51617f693972")}</p>
       ) : notes.length === 0 ? (
         <p className="rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
-          هنوز نکته‌ای ثبت نشده.
-        </p>
+          {copy(locale, "m8a0b7613228b")}</p>
       ) : (
         <ul className="space-y-3">
           {notes.map((note) => (
@@ -209,9 +211,9 @@ function CourseNotesEditorContent({
                   {note.body}
                 </p>
                 <p className="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">
-                  ترتیب {note.sortOrder.toLocaleString("fa-IR")}
+                  {copy(locale, "m1444ee0065a6")}{note.sortOrder.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
                   {" · "}
-                  {note.published ? "منتشر" : "پیش‌نویس"}
+                  {note.published ? copy(locale, "m5c58e7b3bf56") : copy(locale, "m7d739ea1cc07")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -222,8 +224,7 @@ function CourseNotesEditorContent({
                   onClick={() => startEdit(note)}
                   disabled={loading}
                 >
-                  ویرایش
-                </Button>
+                  {copy(locale, "mac60ae7a6877")}</Button>
                 <Button
                   type="button"
                   variant="destructive"
@@ -231,8 +232,7 @@ function CourseNotesEditorContent({
                   onClick={() => void removeNote(note.id)}
                   disabled={loading}
                 >
-                  حذف
-                </Button>
+                  {copy(locale, "m2d2bbdc2d694")}</Button>
               </div>
             </li>
           ))}
@@ -244,12 +244,11 @@ function CourseNotesEditorContent({
         onSubmit={onSubmit}
       >
         <h3 className="text-sm font-medium text-gray-800 dark:text-white/90">
-          {editingId ? "ویرایش نکته" : "نکتهٔ جدید"}
+          {editingId ? copy(locale, "m8a914dbd58ea") : copy(locale, "m9dff83bbb206")}
         </h3>
         <label className="block text-sm text-gray-700 dark:text-gray-300">
           <span className="mb-1.5 block text-theme-xs font-medium text-gray-600 dark:text-gray-400">
-            متن نکته
-          </span>
+            {copy(locale, "mf6864ff0d69f")}</span>
           <Textarea
             id={`note-body-${scope}`}
             name="body"
@@ -262,14 +261,12 @@ function CourseNotesEditorContent({
             maxLength={1000}
           />
           <span className="mt-1 block text-theme-xs text-gray-500 dark:text-gray-400">
-            برای درج لینک، از قالب [عنوان](https://example.com) استفاده کنید.
-          </span>
+            {copy(locale, "m219c80f85308")}</span>
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm text-gray-700 dark:text-gray-300">
             <span className="mb-1.5 block text-theme-xs font-medium text-gray-600 dark:text-gray-400">
-              ترتیب
-            </span>
+              {copy(locale, "m1444ee0065a6")}</span>
             <Input
               id={`note-sort-${scope}`}
               name="sortOrder"
@@ -288,17 +285,15 @@ function CourseNotesEditorContent({
               }
               className="size-4 rounded border-gray-300"
             />
-            منتشر شود
-          </label>
+            {copy(locale, "m581c28495c10")}</label>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={loading}>
-            {editingId ? "ذخیره تغییرات" : "افزودن نکته"}
+            {editingId ? copy(locale, "m36ed0c520871") : copy(locale, "m8cd6e69b8726")}
           </Button>
           {editingId ? (
             <Button type="button" variant="outline" onClick={resetDraft}>
-              انصراف
-            </Button>
+              {copy(locale, "m106dfb4e0f62")}</Button>
           ) : null}
         </div>
       </form>

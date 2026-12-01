@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { Button } from "@/components/ui/button";
 import { authFetch } from "@/lib/api-client";
 import { useRouter } from "@/i18n/navigation";
@@ -7,6 +9,8 @@ import { useState } from "react";
 import { DxcFormNotice } from "./form-notice";
 
 export function ContentAutomationRunForm() {
+  const locale = useLocale();
+
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -14,8 +18,8 @@ export function ContentAutomationRunForm() {
 
   async function runNow(enqueue: boolean) {
     const confirmText = enqueue
-      ? "صف حداکثر ۳ مقاله تولید می‌کند. ادامه؟"
-      : "اجرای هم‌زمان تا ۳ مقاله. ادامه؟";
+      ? copy(locale, "m60e6ab429688")
+      : copy(locale, "m04c9278cfecd");
     if (!window.confirm(confirmText)) return;
 
     setBusy(true);
@@ -30,14 +34,14 @@ export function ContentAutomationRunForm() {
         body: JSON.stringify({ limit: 3, enqueue }),
       });
       if (enqueue) {
-        setMessage(`در صف قرار گرفت (jobId: ${data.jobId ?? "—"}).`);
+        setMessage(copy(locale, "m73cd48b69803", { v0: data.jobId ?? "—" }));
       } else {
         const ok = data.results?.filter((r) => r.ok).length ?? 0;
-        setMessage(`تمام شد: ${ok} موفق از ${data.results?.length ?? 0}.`);
+        setMessage(copy(locale, "ma7070c4c2a88", { v0: ok, v1: data.results?.length ?? 0 }));
         router.refresh();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "اجرای اتوماسیون ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "mfeea55226a0c"));
     } finally {
       setBusy(false);
     }
@@ -53,16 +57,14 @@ export function ContentAutomationRunForm() {
           disabled={busy}
           onClick={() => void runNow(false)}
         >
-          اجرای فوری
-        </Button>
+          {copy(locale, "ma98b83729c74")}</Button>
         <Button
           type="button"
           variant="outline"
           disabled={busy}
           onClick={() => void runNow(true)}
         >
-          افزودن به صف
-        </Button>
+          {copy(locale, "m5fc71b385be1")}</Button>
       </div>
     </div>
   );

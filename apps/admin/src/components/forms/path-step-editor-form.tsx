@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +18,8 @@ export function PathStepEditorForm({
   stepId?: string;
   initial?: { title: string; summary: string; sortOrder: string };
 }) {
+  const locale = useLocale();
+
   const router = useRouter();
   const values = {
     title: "",
@@ -48,7 +52,7 @@ export function PathStepEditorForm({
       router.push(`/paths/${pathId}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره گام ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m8a20eed640e5"));
     } finally {
       setLoading(false);
     }
@@ -58,20 +62,16 @@ export function PathStepEditorForm({
     <form className="space-y-4" onSubmit={onSubmit}>
       {error ? <p className="text-sm text-error-600">{error}</p> : null}
       <label className="block space-y-1 text-sm">
-        عنوان
-        <Input name="title" defaultValue={values.title} required />
+        {copy(locale, "m1a9bdb20dee4")}<Input name="title" defaultValue={values.title} required />
       </label>
       <label className="block space-y-1 text-sm">
-        خلاصه
-        <Textarea name="summary" defaultValue={values.summary} rows={3} />
+        {copy(locale, "m133bc3507ca3")}<Textarea name="summary" defaultValue={values.summary} rows={3} />
       </label>
       <label className="block space-y-1 text-sm">
-        ترتیب
-        <Input name="sortOrder" type="number" defaultValue={values.sortOrder} />
+        {copy(locale, "m1444ee0065a6")}<Input name="sortOrder" type="number" defaultValue={values.sortOrder} />
       </label>
       <Button type="submit" disabled={loading}>
-        ذخیره
-      </Button>
+        {copy(locale, "m08545fb67811")}</Button>
     </form>
   );
 }

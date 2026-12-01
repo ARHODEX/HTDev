@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
+import { seoIssueLabel } from "@/i18n/seo-issues";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { authFetch } from "@/lib/api-client";
@@ -67,39 +70,46 @@ type Suggestion = {
   draft: string;
 };
 
-const ACTIONS: Array<{
+function ACTIONS(locale: string): Array<{
   id: Suggestion["action"];
   label: string;
   field?: keyof SeoAssistantValues;
-}> = [
-  { id: "seo_title", label: "عنوان SEO", field: "seoTitle" },
-  { id: "seo_description", label: "توضیح متا", field: "seoDescription" },
-  { id: "slug", label: "اسلاگ", field: "slug" },
-  { id: "intro", label: "مقدمه / خلاصه", field: "summary" },
-  { id: "outline", label: "ساختار تیترها" },
-  { id: "faq", label: "FAQ پیشنهادی" },
+}> {
+  return [
+  { id: "seo_title", label: copy(locale, "m7ccef4802131"), field: "seoTitle" },
+  { id: "seo_description", label: copy(locale, "m1a0bfac447e2"), field: "seoDescription" },
+  { id: "slug", label: copy(locale, "ma5df06bf169d"), field: "slug" },
+  { id: "intro", label: copy(locale, "m367c655e3e22"), field: "summary" },
+  { id: "outline", label: copy(locale, "m10062c828712") },
+  { id: "faq", label: copy(locale, "mbc8e5a7b4767") },
 ];
+}
 
-const SCORE_LABELS = [
-  ["metadata", "متاداده"],
-  ["onpage", "آن‌پیج"],
-  ["content", "محتوا"],
-  ["media", "رسانه"],
-  ["structure", "ساختار"],
-  ["links", "لینک"],
+function SCORE_LABELS(locale: string) {
+  return [
+  ["metadata", copy(locale, "mb0771a69ecc5")],
+  ["onpage", copy(locale, "m5a931a463f73")],
+  ["content", copy(locale, "m72a133dbd52e")],
+  ["media", copy(locale, "ma2a067b8b06d")],
+  ["structure", copy(locale, "meb904cbaf7e9")],
+  ["links", copy(locale, "m3d5159de29b6")],
 ] as const;
+}
 
 function Meter({
   label,
   value,
   ideal,
-  unit = "نویسه",
+  unit,
 }: {
   label: string;
   value: number;
   ideal: [number, number];
   unit?: string;
 }) {
+  const locale = useLocale();
+  const unitLabel = unit ?? copy(locale, "m72cc89dc3a57");
+
   const [min, max] = ideal;
   const ok = value >= min && value <= max;
   const softMax = Math.max(max * 1.4, max + 40);
@@ -109,15 +119,15 @@ function Meter({
       <div className="seo-assistant__meter-head">
         <span>{label}</span>
         <strong>
-          {value.toLocaleString("fa-IR")} {unit}
+          {value.toLocaleString(locale === "en" ? "en-US" : "fa-IR")} {unitLabel}
         </strong>
       </div>
       <div className="seo-assistant__meter-track" aria-hidden="true">
         <span style={{ width: `${pct}%` }} />
       </div>
       <p>
-        بازهٔ استاندارد: {min.toLocaleString("fa-IR")}–
-        {max.toLocaleString("fa-IR")}
+        {copy(locale, "m1ac05f00cf89")}{min.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}–
+        {max.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
       </p>
     </div>
   );
@@ -130,6 +140,8 @@ export function SeoAssistantPanel({
   values: SeoAssistantValues;
   onApply: (patch: Partial<SeoAssistantValues>) => void;
 }) {
+  const locale = useLocale();
+
   const [analysis, setAnalysis] = useState<AnalyzeResult | null>(null);
   const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -215,7 +227,7 @@ export function SeoAssistantPanel({
         ...prev.filter((item) => item.action !== action),
       ]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "پیشنهاد ساخته نشد.");
+      setError(err instanceof Error ? err.message : copy(locale, "mea2591e5b2ff"));
     } finally {
       setBusyAction(null);
     }
@@ -243,7 +255,7 @@ export function SeoAssistantPanel({
       return;
     }
 
-    const meta = ACTIONS.find((a) => a.id === item.action);
+    const meta = ACTIONS(locale).find((a) => a.id === item.action);
     if (meta?.field) {
       onApply({ [meta.field]: item.draft } as Partial<SeoAssistantValues>);
     }
@@ -261,10 +273,10 @@ export function SeoAssistantPanel({
           : "weak";
 
   return (
-    <aside className="seo-assistant" aria-label="دستیار SEO" data-tone={tone}>
+    <aside className="seo-assistant" aria-label={copy(locale, "m99d9e59fb6d5")} data-tone={tone}>
       <header className="seo-assistant__head">
         <p className="seo-assistant__eyebrow">SEO Analyzer</p>
-        <h2>دستیار بهینه‌سازی</h2>
+        <h2>{copy(locale, "m3cf07be740c1")}</h2>
         {score != null ? (
           <div className="seo-assistant__score">
             <div
@@ -272,32 +284,32 @@ export function SeoAssistantPanel({
               style={{ "--seo-score": score } as CSSProperties}
               aria-hidden="true"
             >
-              <strong>{score.toLocaleString("fa-IR")}</strong>
+              <strong>{score.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}</strong>
             </div>
             <div>
-              <p>امتیاز استاندارد</p>
-              <span>از ۱۰۰ · وزن‌دهی محتوا و متاداده</span>
+              <p>{copy(locale, "ma96022cd0d87")}</p>
+              <span>{copy(locale, "m2463fd479c8e")}</span>
             </div>
           </div>
         ) : (
-          <p className="seo-assistant__score-pending">در حال تحلیل دقیق…</p>
+          <p className="seo-assistant__score-pending">{copy(locale, "mb775b7e860f1")}</p>
         )}
       </header>
 
       {analysis?.diagnostics ? (
         <div className="seo-assistant__meters">
           <Meter
-            label="طول عنوان SEO"
+            label={copy(locale, "mbbd0ccfde5a7")}
             value={analysis.diagnostics.titleLength}
             ideal={analysis.diagnostics.titleIdeal}
           />
           <Meter
-            label="طول توضیح متا"
+            label={copy(locale, "mfaa8c61118b6")}
             value={analysis.diagnostics.descriptionLength}
             ideal={analysis.diagnostics.descriptionIdeal}
           />
           <Meter
-            label="حجم محتوا"
+            label={copy(locale, "m92fe4b386f7b")}
             value={analysis.diagnostics.bodyWords}
             ideal={
               values.entityType === "ARTICLE"
@@ -306,22 +318,21 @@ export function SeoAssistantPanel({
                   ? [180, 800]
                   : [40, 200]
             }
-            unit="واژه"
+            unit={copy(locale, "mcc9c7f28c5f9")}
           />
         </div>
       ) : null}
 
       {analysis ? (
         <ul className="seo-assistant__scores">
-          {SCORE_LABELS.map(([key, label]) => (
+          {SCORE_LABELS(locale).map(([key, label]) => (
             <li key={key}>
               <span>{label}</span>
               <div className="seo-assistant__bar" aria-hidden="true">
                 <span style={{ width: `${analysis.scores[key]}%` }} />
               </div>
               <strong>
-                {analysis.scores[key].toLocaleString("fa-IR")}٪
-              </strong>
+                {analysis.scores[key].toLocaleString(locale === "en" ? "en-US" : "fa-IR")}{copy(locale, "ma367d4888a1a")}</strong>
             </li>
           ))}
         </ul>
@@ -333,13 +344,16 @@ export function SeoAssistantPanel({
             <li key={issue.id} data-severity={issue.severity}>
               <strong>
                 {issue.severity === "critical"
-                  ? "بحرانی"
+                  ? copy(locale, "m1ffaead6fd91")
                   : issue.severity === "warning"
-                    ? "هشدار"
-                    : "پیشنهاد"}
+                    ? copy(locale, "me161777334d4")
+                    : copy(locale, "m17ce2758548f")}
               </strong>
-              <span>{issue.message}</span>
-              {issue.fixHint ? <em>{issue.fixHint}</em> : null}
+              <span>{seoIssueLabel(locale, issue.id, issue.message)}</span>
+              {issue.fixHint &&
+              !(locale === "en" && /[\u0600-\u06FF]/.test(issue.fixHint)) ? (
+                <em>{issue.fixHint}</em>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -347,12 +361,10 @@ export function SeoAssistantPanel({
 
       {aiConfigured === false ? (
         <p className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:border-gray-800 dark:bg-white/3 dark:text-gray-400">
-          برای پیشنهادهای AI، کلید را در{" "}
+          {copy(locale, "m931fb82270cf")}{" "}
           <Link href="/integrations" className="text-brand-500 underline">
-            یکپارچه‌سازی‌ها
-          </Link>{" "}
-          ذخیره کنید. تحلیل قطعی همین‌جا بدون کلید کار می‌کند.
-        </p>
+            {copy(locale, "madc72a7c049b")}</Link>{" "}
+          {copy(locale, "m910863fcc4e6")}</p>
       ) : null}
 
       {error ? (
@@ -362,7 +374,7 @@ export function SeoAssistantPanel({
       ) : null}
 
       <div className="seo-assistant__actions">
-        {ACTIONS.map((action) => (
+        {ACTIONS(locale).map((action) => (
           <Button
             key={action.id}
             type="button"
@@ -379,7 +391,7 @@ export function SeoAssistantPanel({
       {suggestions.map((item) => (
         <div key={item.id} className="seo-assistant__card">
           <p className="seo-assistant__card-action">
-            {ACTIONS.find((a) => a.id === item.action)?.label ?? item.action}
+            {ACTIONS(locale).find((a) => a.id === item.action)?.label ?? item.action}
           </p>
           {item.rationale ? (
             <p className="seo-assistant__rationale">{item.rationale}</p>
@@ -407,23 +419,20 @@ export function SeoAssistantPanel({
                 )
               }
             >
-              اعمال
-            </Button>
+              {copy(locale, "m72513b9f3f37")}</Button>
             <Button
               type="button"
               size="sm"
               variant="outline"
               onClick={() => void requestSuggestion(item.action)}
             >
-              تولید مجدد
-            </Button>
+              {copy(locale, "m33e5f81a6111")}</Button>
             <button
               type="button"
               className="seo-assistant__reject"
               onClick={() => void decide(item, "REJECTED")}
             >
-              رد
-            </button>
+              {copy(locale, "ma86cfeaabc52")}</button>
           </div>
         </div>
       ))}

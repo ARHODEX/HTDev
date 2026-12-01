@@ -1,22 +1,22 @@
 "use client";
 
+import { translateAdminPayload } from "@/i18n/api-error";
+
+function browserLocale(): "fa" | "en" {
+  if (typeof document === "undefined") return "fa";
+  return document.documentElement.lang === "en" ? "en" : "fa";
+}
+
 async function parseError(res: Response): Promise<string> {
   try {
     const data = (await res.json()) as {
       message?: string | string[];
       code?: string;
     };
-    if (data.code === "AI_NOT_CONFIGURED") {
-      return typeof data.message === "string"
-        ? data.message
-        : "کلید AI پیکربندی نشده است.";
-    }
-    if (Array.isArray(data.message)) return data.message.join("، ");
-    if (typeof data.message === "string") return data.message;
+    return translateAdminPayload(data, browserLocale());
   } catch {
-    /* ignore */
+    return translateAdminPayload(null, browserLocale());
   }
-  return "خطایی رخ داد. دوباره تلاش کنید.";
 }
 
 /** Cookie BFF under `/api/admin/*`. */

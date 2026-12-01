@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -23,6 +25,8 @@ export function CouponEditorForm({
   couponId?: string;
   initial?: Record<string, string | boolean>;
 }) {
+  const locale = useLocale();
+
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -48,7 +52,7 @@ export function CouponEditorForm({
       router.push("/coupons");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره کوپن ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m9881e46a21c3"));
     } finally {
       setLoading(false);
     }
@@ -65,35 +69,30 @@ export function CouponEditorForm({
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={fieldLabelClass}>
-          کد
-          <Input name="code" defaultValue={v("code")} required dir="ltr" />
+          {copy(locale, "m022863c2faf2")}<Input name="code" defaultValue={v("code")} required dir="ltr" />
         </label>
         <label className={fieldLabelClass}>
-          نوع تخفیف
-          <select
+          {copy(locale, "m67f7d761f192")}<select
             name="discountType"
             defaultValue={v("discountType", "PERCENT")}
             className={selectClass}
           >
-            <option value="PERCENT">درصدی</option>
-            <option value="FIXED">مبلغ ثابت</option>
+            <option value="PERCENT">{copy(locale, "me0845cf9bf08")}</option>
+            <option value="FIXED">{copy(locale, "m98046ae9528e")}</option>
           </select>
         </label>
         <label className={fieldLabelClass}>
-          درصد
-          <Input name="percentOff" type="number" defaultValue={v("percentOff", "0")} />
+          {copy(locale, "m7ba42ab95f13")}<Input name="percentOff" type="number" defaultValue={v("percentOff", "0")} />
         </label>
         <label className={fieldLabelClass}>
-          مبلغ (تومان)
-          <Input
+          {copy(locale, "mde62f9ca2d12")}<Input
             name="amountOffToman"
             type="number"
             defaultValue={v("amountOffToman", "0")}
           />
         </label>
         <label className={fieldLabelClass}>
-          سقف استفاده
-          <Input
+          {copy(locale, "m9bbaa1ef46b6")}<Input
             name="maxRedemptions"
             type="number"
             defaultValue={v("maxRedemptions", "")}
@@ -106,12 +105,11 @@ export function CouponEditorForm({
             defaultChecked={initial?.active !== false}
             className="size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500/30 dark:border-gray-600 dark:bg-gray-900"
           />
-          فعال
-        </label>
+          {copy(locale, "m6f637966671d")}</label>
       </div>
       <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-5 dark:border-white/8">
         <Button type="submit" size="lg" disabled={loading}>
-          {loading ? "…" : couponId ? "ذخیره" : "ایجاد"}
+          {loading ? "…" : couponId ? copy(locale, "m08545fb67811") : copy(locale, "m15802062d864")}
         </Button>
         <Button
           type="button"
@@ -119,8 +117,7 @@ export function CouponEditorForm({
           variant="outline"
           onClick={() => router.push("/coupons")}
         >
-          بازگشت
-        </Button>
+          {copy(locale, "m972515c439c7")}</Button>
       </div>
     </form>
   );

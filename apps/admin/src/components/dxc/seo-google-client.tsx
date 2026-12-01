@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { Button } from "@/components/ui/button";
 import {
   DxcMetricGrid,
@@ -31,20 +33,22 @@ function codeTone(code: string) {
   return "unknown" as const;
 }
 
-function codeFa(code: string) {
+function codeFa(locale: string, code: string) {
   switch (code) {
     case "CONNECTED":
-      return "متصل";
+      return copy(locale, "mebd4b515baa3");
     case "NOT_CONNECTED":
-      return "پیکربندی‌شده · بدون اتصال";
+      return copy(locale, "mcaa6451788e1");
     case "NOT_CONFIGURED":
-      return "پیکربندی نشده";
+      return copy(locale, "m866f6a8ed4f5");
     default:
-      return code || "نامشخص";
+      return code || copy(locale, "me97fd251c8fe");
   }
 }
 
 export default function SeoGoogleClient() {
+  const locale = useLocale();
+
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,44 +56,43 @@ export default function SeoGoogleClient() {
     void authFetch<Status>("/api/admin/seo/google/status")
       .then(setStatus)
       .catch((err) =>
-        setError(err instanceof Error ? err.message : "خطا در دریافت وضعیت"),
+        setError(err instanceof Error ? err.message : copy(locale, "m3f08f8a94c33")),
       );
   }, []);
 
   return (
   <>
       <DxcPageHeader
-        eyebrow="سئو · Google"
-        title="تحلیل و Search Console"
-        description="فقط وضعیت واقعی اتصال نمایش داده می‌شود؛ تا همگام‌سازی موفق متریک جعلی نشان داده نمی‌شود."
+        eyebrow={copy(locale, "mb92b16e27eea")}
+        title={copy(locale, "mfc7b57e11ac6")}
+        description={copy(locale, "m1591af143a0d")}
         actions={
           <Link href="/seo">
             <Button variant="outline" size="sm" type="button">
-              بازگشت به مرکز سئو
-            </Button>
+              {copy(locale, "m93832f2554a6")}</Button>
           </Link>
         }
       />
       {error ? <DxcFormNotice tone="error" title={error} /> : null}
       {status ? (
-        <DxcPanel title="وضعیت یکپارچه‌سازی">
+        <DxcPanel title={copy(locale, "m65b2c385dbbe")}>
           <DxcMetricGrid>
             <p className="text-sm text-gray-500">
-              کد:{" "}
-              <DxcStatusChip status={codeTone(status.code)} label={codeFa(status.code)} />
+              {copy(locale, "m01f431f1b3e8")}{" "}
+              <DxcStatusChip status={codeTone(status.code)} label={codeFa(locale, status.code)} />
             </p>
             <p className="text-sm text-gray-500">
               OAuth:{" "}
               <DxcStatusChip
                 status={status.credentialsPresent ? "ok" : "unavailable"}
-                label={status.credentialsPresent ? "موجود" : "ندارد"}
+                label={status.credentialsPresent ? copy(locale, "m5ad7cf172cdb") : copy(locale, "m2caaa3e4d8f3")}
               />
             </p>
             <p className="text-sm text-gray-500">
-              ملک:{" "}
+              {copy(locale, "m88741064d21c")}{" "}
               <DxcStatusChip
                 status={status.connected ? "ok" : "attention"}
-                label={status.connected ? "متصل" : "متصل نیست"}
+                label={status.connected ? copy(locale, "mebd4b515baa3") : copy(locale, "m391574995e17")}
               />
             </p>
           </DxcMetricGrid>
@@ -103,26 +106,25 @@ export default function SeoGoogleClient() {
           ) : null}
           {status.lastSyncAt ? (
             <p className="mt-2 text-sm text-gray-500">
-              آخرین همگام‌سازی: {formatDateFa(status.lastSyncAt)}
+              {copy(locale, "mbd73dd467ba2")}{formatDateFa(locale, status.lastSyncAt)}
             </p>
           ) : null}
           {status.lastSyncError ? (
             <DxcFormNotice tone="error" title={status.lastSyncError} />
           ) : null}
           <p className="mt-4 text-sm text-gray-500">
-            مسیر authorize در API:{" "}
+            {copy(locale, "mab98374b3430")}{" "}
             <code dir="ltr" className="text-xs">
               /admin/seo/google/authorize-url
             </code>{" "}
-            — کلیدها از{" "}
+            {copy(locale, "m0863a971d242")}{" "}
             <Link href="/integrations" className="text-brand-500">
-              یکپارچه‌سازی‌ها
-            </Link>
+              {copy(locale, "madc72a7c049b")}</Link>
             .
           </p>
         </DxcPanel>
       ) : !error ? (
-        <p className="text-sm text-gray-500">در حال بارگذاری…</p>
+        <p className="text-sm text-gray-500">{copy(locale, "m51617f693972")}</p>
       ) : null}
   </>
   );

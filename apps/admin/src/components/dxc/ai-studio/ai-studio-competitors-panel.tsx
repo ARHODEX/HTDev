@@ -1,10 +1,11 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useEffect, useState } from "react";
 import { Button, Notice } from "@/components/dxc/zharfa-ui-shim";
 import {
   DisinabBadge,
-  DisinabMark,
   DisinabPlate,
 } from "@/components/dxc/disinab-shim";
 import { useAdminAccess } from "@/components/dxc/admin-access";
@@ -43,6 +44,8 @@ type Comparison = {
 };
 
 export function AiStudioCompetitorsPanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const allowed = can("ai_studio.research");
   const [rows, setRows] = useState<Competitor[]>([]);
@@ -74,7 +77,7 @@ export function AiStudioCompetitorsPanel() {
 
     void fetchInitial().catch((err: unknown) => {
       if (!cancelled) {
-        setError(err instanceof Error ? err.message : "بارگذاری ناموفق");
+        setError(err instanceof Error ? err.message : copy(locale, "mdc110938deec"));
       }
     });
 
@@ -97,56 +100,52 @@ export function AiStudioCompetitorsPanel() {
         body: JSON.stringify({}),
       });
       setScanNote(
-        `اسکن ${res.results.length} رقیب تمام شد (job ${res.jobId.slice(0, 8)}…)`,
+        copy(locale, "m13cd54a643e2", { v0: res.results.length, v1: res.jobId.slice(0, 8) }),
       );
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "اسکن ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m7a3282eb3b8e"));
     } finally {
       setBusy(false);
     }
   }
 
   if (!allowed) {
-    return <Notice tone="warning" title="توجه">مجوز ai_studio.research لازم است.</Notice>;
+    return <Notice tone="warning" title={copy(locale, "m0d28b280e4d6")}>{copy(locale, "m66fd1dc7ca4a")}</Notice>;
   }
 
   return (
-    <div className="stack-lg">
+    <div className="space-y-4">
       <DisinabPlate className="disinab--admin-hero">
-        <DisinabMark>رقبا</DisinabMark>
-        <DisinabBadge>Wave 17</DisinabBadge>
+<DisinabBadge>Wave 17</DisinabBadge>
         <p className="disinab__kicker">Competitive Intelligence</p>
-        <h1 className="disinab__title">هوش رقابتی DXCode</h1>
+        <h1 className="disinab__title">{copy(locale, "m290faa8435a1")}</h1>
         <p className="disinab__lede">
-          رجیستری قابل‌ویرایش پنج رقیب اولیه، اسکن محترمانهٔ صفحات عمومی، و مقایسهٔ
-          پوشش موضوعی — بدون کپی محتوا و بدون متریک ساختگی.
-        </p>
+          {copy(locale, "m1fd89caec905")}</p>
         <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
           <Button type="button" onClick={() => void scanAll()} disabled={busy}>
-            {busy ? "در حال اسکن…" : "اسکن رقبا"}
+            {busy ? copy(locale, "m3953e6e962cd") : copy(locale, "mbf2a2279fc87")}
           </Button>
           <Button type="button" variant="ghost" onClick={() => void refresh()} disabled={busy}>
-            تازه‌سازی
-          </Button>
+            {copy(locale, "mb98662b701dd")}</Button>
         </div>
       </DisinabPlate>
 
-      {error ? <Notice tone="error" title="خطا">{error}</Notice> : null}
-      {scanNote ? <Notice tone="success" title="انجام شد">{scanNote}</Notice> : null}
+      {error ? <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>{error}</Notice> : null}
+      {scanNote ? <Notice tone="success" title={copy(locale, "m92c111cb9aa3")}>{scanNote}</Notice> : null}
 
       <DisinabPlate aura={false}>
-        <h2 className="disinab__section-title">رجیستری رقبا</h2>
+        <h2 className="disinab__section-title">{copy(locale, "m663dd9d0109c")}</h2>
         <div className="table-wrap">
           <table className="data-table">
             <thead>
               <tr>
-                <th>نام</th>
-                <th>دامنه</th>
-                <th>اولویت</th>
-                <th>صفحات</th>
-                <th>آخرین اسکن</th>
-                <th>وضعیت</th>
+                <th>{copy(locale, "m45dd06ba40e4")}</th>
+                <th>{copy(locale, "mecb3db892bda")}</th>
+                <th>{copy(locale, "m390db7381358")}</th>
+                <th>{copy(locale, "m0d5070c9cf43")}</th>
+                <th>{copy(locale, "m31816817241e")}</th>
+                <th>{copy(locale, "m55518965c603")}</th>
               </tr>
             </thead>
             <tbody>
@@ -156,7 +155,7 @@ export function AiStudioCompetitorsPanel() {
                   <td dir="ltr">{r.domain}</td>
                   <td>{r.priority}</td>
                   <td>{r.pageCount}</td>
-                  <td>{r.lastScanAt ? new Date(r.lastScanAt).toLocaleString("fa-IR") : "—"}</td>
+                  <td>{r.lastScanAt ? new Date(r.lastScanAt).toLocaleString(locale === "en" ? "en-US" : "fa-IR") : "—"}</td>
                   <td>
                     <DisinabBadge tone={r.enabled ? "live" : "muted"}>
                       {r.lastScanStatus}
@@ -171,22 +170,22 @@ export function AiStudioCompetitorsPanel() {
 
       {comparison ? (
         <DisinabPlate aura={false}>
-          <h2 className="disinab__section-title">مقایسه DXCode در برابر رقبا</h2>
+          <h2 className="disinab__section-title">{copy(locale, "m71b23be393ac")}</h2>
           <p className="muted">{comparison.dxcode.note}</p>
           <p className="muted">
-            DXCode — مقالات: {comparison.dxcode.articles} · دوره‌ها:{" "}
+            {copy(locale, "maac1fd2ab2a5")}{comparison.dxcode.articles} {copy(locale, "m4c04a9823f7b")}{" "}
             {comparison.dxcode.courses}
           </p>
           <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>رقیب</th>
-                  <th>صفحات مشاهده‌شده</th>
-                  <th>مقاله/دوره‌مانند</th>
-                  <th>ترافیک</th>
-                  <th>رتبه</th>
-                  <th>بک‌لینک</th>
+                  <th>{copy(locale, "m3f67f4428cbd")}</th>
+                  <th>{copy(locale, "mf7bf6417bb01")}</th>
+                  <th>{copy(locale, "mc9bd213b6ea1")}</th>
+                  <th>{copy(locale, "m7ea4dcca5c5a")}</th>
+                  <th>{copy(locale, "m4494ed37f3fb")}</th>
+                  <th>{copy(locale, "m82b69438621f")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -205,16 +204,16 @@ export function AiStudioCompetitorsPanel() {
               </tbody>
             </table>
           </div>
-          <h3 className="disinab__section-title">موضوعات تکراری بین رقبا</h3>
+          <h3 className="disinab__section-title">{copy(locale, "ma3f7b1fdaa8c")}</h3>
           <ul className="stack-sm">
             {comparison.repeatedSubjects.slice(0, 12).map((s) => (
               <li key={s.title}>
                 {s.title}{" "}
-                <span className="muted">({s.competitorMentions} رقیب)</span>
+                <span className="muted">({s.competitorMentions} {copy(locale, "m828cc0773690")}</span>
               </li>
             ))}
             {comparison.repeatedSubjects.length === 0 ? (
-              <li className="muted">پس از اسکن موفق پر می‌شود.</li>
+              <li className="muted">{copy(locale, "m940d9131de49")}</li>
             ) : null}
           </ul>
           <p className="muted">{comparison.gapsNote}</p>

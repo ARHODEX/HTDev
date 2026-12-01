@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { Button } from "@/components/ui/button";
 import {
   DxcDataTable,
@@ -46,6 +48,8 @@ export function AiStudioResourcePanel({
   columns: Array<{ key: string; header: string }>;
   title?: string;
 }) {
+  const locale = useLocale();
+
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +79,7 @@ export function AiStudioResourcePanel({
       })
       .catch((e: unknown) => {
         if (!controller.signal.aborted) {
-          setError(e instanceof Error ? e.message : "خطا");
+          setError(e instanceof Error ? e.message : copy(locale, "mb6f51cadc402"));
         }
       });
 
@@ -88,10 +92,10 @@ export function AiStudioResourcePanel({
     setError(null);
     try {
       await authFetch(scanPath, { method: "POST", body: "{}" });
-      setMsg("اسکن ثبت شد.");
+      setMsg(copy(locale, "m69c31b6b986c"));
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "اسکن ناموفق بود.");
+      setError(e instanceof Error ? e.message : copy(locale, "m7a3282eb3b8e"));
     } finally {
       setBusy(false);
     }
@@ -103,11 +107,10 @@ export function AiStudioResourcePanel({
       actions={
         <div className="flex gap-2">
           <Button type="button" size="sm" variant="outline" onClick={() => void load()}>
-            بازخوانی
-          </Button>
+            {copy(locale, "mfd4a2fb3f18e")}</Button>
           {scanPath ? (
             <Button type="button" size="sm" disabled={busy} onClick={() => void scan()}>
-              {busy ? "…" : "اجرای اسکن"}
+              {busy ? "…" : copy(locale, "m4975abd52677")}
             </Button>
           ) : null}
         </div>
@@ -116,10 +119,10 @@ export function AiStudioResourcePanel({
       {error ? <DxcFormNotice tone="error" title={error} /> : null}
       {msg ? <DxcFormNotice tone="success" title={msg} /> : null}
       <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">
-        تعداد: {total.toLocaleString("fa-IR")}
+        {copy(locale, "m37de179c9ec7")}{total.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
       </p>
       {rows.length === 0 ? (
-        <DxcEmptyState title="بدون رکورد" description="داده‌ای از API نیامد." />
+        <DxcEmptyState title={copy(locale, "m3fbf9ea4d501")} description={copy(locale, "m1a999a31b83b")} />
       ) : (
         <DxcDataTable headers={headers}>
           {rows.map((row, i) => (

@@ -1,3 +1,4 @@
+import { copy } from "@/i18n/copy";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -24,6 +25,7 @@ import {
   credentialsStatusLabel,
   integrationStatusLabel,
 } from "@/lib/status-labels";
+import { getTranslations, getLocale } from "next-intl/server";
 import { requireAdminPage } from "@/lib/require-admin";
 
 type SearchParams = Promise<{
@@ -47,7 +49,10 @@ export default async function SpotPlayerPage({
 }: {
   searchParams: SearchParams;
 }) {
+  const locale = await getLocale();
+
   const principal = await requireAdminPage("/spotplayer");
+  const t = await getTranslations("ops");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const [diagnostics, mappings, licenses] = await Promise.all([
@@ -65,21 +70,21 @@ export default async function SpotPlayerPage({
   return (
     <div>
                 {principal.user.role === "OWNER" && diagnostics?.reconciliation ? <article className="admin-panel">
-            <h2>بررسی بازپرداخت و دسترسی قدیمی</h2>
-            <p>لغو دسترسی در اسپات‌پلیر تأیید نشده است. محدودیت داخلی، محتوای دانلودشده یا کلید قبلی را باطل نمی‌کند.</p>
-            <p>نگاشت‌های قدیمی دوره رایگان: {diagnostics.reconciliation.legacyFreeMappings.toLocaleString("fa-IR")}</p>
-            <p>لایسنس‌های مربوط به سفارش بازپرداخت‌شده: {diagnostics.reconciliation.total.toLocaleString("fa-IR")}</p>
-            {diagnostics.reconciliation.truncated ? <p>۱۰۰ مورد اخیر نمایش داده می‌شود؛ این فهرست کامل نیست.</p> : null}
+            <h2>{copy(locale, "m0d298d1e745b")}</h2>
+            <p>{copy(locale, "m9b4736a6fd12")}</p>
+            <p>{copy(locale, "m354239e285a4")}{diagnostics.reconciliation.legacyFreeMappings.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}</p>
+            <p>{copy(locale, "m4c0a446ecab5")}{diagnostics.reconciliation.total.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}</p>
+            {diagnostics.reconciliation.truncated ? <p>{copy(locale, "m2ee8b15a0215")}</p> : null}
             <ul className="admin-list">{diagnostics.reconciliation.refundedLicenses.map(row => <li key={row.id}>
-              سفارش <code dir="ltr">{row.orderId}</code> · لایسنس <code dir="ltr">{row.id}</code> · شناسه ارائه‌دهنده <code dir="ltr">{row.spotPlayerLicenseId ?? "ثبت نشده"}</code> · وضعیت داخلی {row.status}
+              {copy(locale, "mbea6a97262e0")}<code dir="ltr">{row.orderId}</code> {copy(locale, "m6a368ebffe28")}<code dir="ltr">{row.id}</code> {copy(locale, "m121bfdd34c00")}<code dir="ltr">{row.spotPlayerLicenseId ?? copy(locale, "mdc1017382848")}</code> {copy(locale, "mcf9d8f76077e")}{row.status}
             </li>)}</ul>
-            <p>پیش از هر اصلاح، سابقه سفارش و شناسه ارائه‌دهنده را بررسی و مدرک تأیید ارائه‌دهنده را نگه‌داری کنید. این گزارش فقط خواندنی است.</p>
+            <p>{copy(locale, "m58eaabff732c")}</p>
           </article> : null}
 
       <DxcPageHeader
         eyebrow="SpotPlayer"
-        title="عملیات اسپات‌پلیر"
-        description="پیکربندی، نگاشت دوره و لایسنس‌ها از API."
+        title={t("spotTitle")}
+        description={t("spotDescription")}
         actions={
           <DxcLink href="/vod-ops">
             <DxcButton size="sm" variant="outline">
@@ -90,32 +95,32 @@ export default async function SpotPlayerPage({
       />
 
       {!diagnostics ? (
-        <DxcErrorState title="خطا" description="تشخیص SpotPlayer ناموفق بود." />
+        <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "m7d3ddfca04b7")} />
       ) : (
         <DxcMetricGrid>
           <DxcMetricCard
-            label="یکپارچه‌سازی"
-            value={integrationStatusLabel(diagnostics.config.integrationStatus)}
+            label={copy(locale, "m8a0b47349a76")}
+            value={integrationStatusLabel(locale, diagnostics.config.integrationStatus)}
           />
           <DxcMetricCard
-            label="اعتبارنامه"
-            value={credentialsStatusLabel(diagnostics.config.credentialsStatus)}
+            label={copy(locale, "mf6b22befd576")}
+            value={credentialsStatusLabel(locale, diagnostics.config.credentialsStatus)}
           />
           <DxcMetricCard
-            label="ناموفق"
-            value={(diagnostics.counts.failed ?? 0).toLocaleString("fa-IR")}
+            label={copy(locale, "mfb873d2e3706")}
+            value={(diagnostics.counts.failed ?? 0).toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
           />
           <DxcMetricCard
-            label="موفق"
-            value={(diagnostics.counts.succeeded ?? 0).toLocaleString("fa-IR")}
+            label={copy(locale, "mf16db5fdd49c")}
+            value={(diagnostics.counts.succeeded ?? 0).toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
           />
         </DxcMetricGrid>
       )}
 
       {diagnostics ? (
         <DxcPanel
-          title="پیکربندی"
-          description={`منبع: ${configSourceLabel(diagnostics.config.source)}`}
+          title={copy(locale, "mc55f641cd48c")}
+          description={copy(locale, "mbe1f34ff41ed", { v0: configSourceLabel(locale, diagnostics.config.source) })}
           className="mb-6"
         >
           <p className="text-sm text-gray-600 dark:text-gray-300" dir="ltr">
@@ -124,25 +129,25 @@ export default async function SpotPlayerPage({
         </DxcPanel>
       ) : null}
 
-      <DxcPanel title="نگاشت دوره" className="mb-6">
+      <DxcPanel title={copy(locale, "mc9ec9730f2ad")} className="mb-6">
         {mappings.length === 0 ? (
-          <DxcEmptyState title="نگاشتی نیست" />
+          <DxcEmptyState title={copy(locale, "m59634408eaa0")} />
         ) : (
           <ul className="space-y-2 text-sm">
             {mappings.map((m) => (
               <li key={m.id}>
                 {m.course.title} → <code dir="ltr">{m.spotPlayerCourseId}</code>
-                {!m.enabled ? " (غیرفعال)" : ""}
+                {!m.enabled ? copy(locale, "m68b218a576f5") : ""}
               </li>
             ))}
           </ul>
         )}
       </DxcPanel>
 
-      <DxcPanel title="لایسنس‌ها">
+      <DxcPanel title={copy(locale, "m2b59fdd57771")}>
         <DxcFilterBar>
           <label className="text-sm">
-            <span className="mb-1 block text-gray-500">جستجو</span>
+            <span className="mb-1 block text-gray-500">{copy(locale, "m1fc039e00500")}</span>
             <input
               name="q"
               defaultValue={sp.q ?? ""}
@@ -150,13 +155,13 @@ export default async function SpotPlayerPage({
             />
           </label>
           <label className="text-sm">
-            <span className="mb-1 block text-gray-500">وضعیت</span>
+            <span className="mb-1 block text-gray-500">{copy(locale, "m55518965c603")}</span>
             <select
               name="status"
               defaultValue={sp.status ?? ""}
               className="w-full rounded-lg border border-gray-200 px-3 py-2 dark:border-gray-700 dark:bg-gray-900"
             >
-              <option value="">همه</option>
+              <option value="">{copy(locale, "mbf742c5a3d64")}</option>
               <option value="PENDING">PENDING</option>
               <option value="SUCCEEDED">SUCCEEDED</option>
               <option value="FAILED">FAILED</option>
@@ -165,13 +170,13 @@ export default async function SpotPlayerPage({
         </DxcFilterBar>
 
         {!licenses ? (
-          <DxcErrorState title="خطا" description="فهرست لایسنس ناموفق بود." />
+          <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "m9f94267e86e7")} />
         ) : licenses.items.length === 0 ? (
-          <DxcEmptyState title="لایسنسی نیست" />
+          <DxcEmptyState title={copy(locale, "m45cd5fab70f8")} />
         ) : (
           <>
             <DxcDataTable
-              headers={["دوره", "کاربر", "وضعیت", "تطبیق", "خطا"]}
+              headers={[copy(locale, "m053abf8d2b90"), copy(locale, "m32398f044b55"), copy(locale, "m55518965c603"), copy(locale, "mab5077cc7fed"), copy(locale, "mb6f51cadc402")]}
             >
               {licenses.items.map((lic) => (
                 <DxcRow
@@ -184,7 +189,7 @@ export default async function SpotPlayerPage({
                       variant="light"
                       color={statusColor(lic.status)}
                     >
-                      {licenseStatusLabel(lic.status as never)}
+                      {licenseStatusLabel(locale, lic.status as never)}
                     </Badge>,
                     lic.providerReconcileStatus ?? "—",
                     <span key="e" className="text-xs text-gray-500">
@@ -193,7 +198,7 @@ export default async function SpotPlayerPage({
                         <>
                           {" "}
                           ·{" "}
-                          <Link href={`/orders/${lic.orderId}`}>سفارش</Link>
+                          <Link href={`/orders/${lic.orderId}`}>{copy(locale, "mbea6a97262e0")}</Link>
                         </>
                       ) : null}
                     </span>,
@@ -202,10 +207,8 @@ export default async function SpotPlayerPage({
               ))}
             </DxcDataTable>
             <p className="mt-4 text-sm text-gray-500">
-              صفحه {licenses.page.toLocaleString("fa-IR")} از{" "}
-              {licenses.totalPages.toLocaleString("fa-IR")} · retry/reconcile در
-              موج بعدی
-            </p>
+              {copy(locale, "m58210d64d8a1")}{licenses.page.toLocaleString(locale === "en" ? "en-US" : "fa-IR")} {copy(locale, "m9aeccd708e7e")}{" "}
+              {licenses.totalPages.toLocaleString(locale === "en" ? "en-US" : "fa-IR")} {copy(locale, "ma834e96cdfe4")}</p>
           </>
         )}
       </DxcPanel>

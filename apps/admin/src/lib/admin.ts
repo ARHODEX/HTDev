@@ -271,6 +271,7 @@ export type AdminCourseListItem = {
   coverAsset: string | null;
   publicationStatus: string;
   offerKind: string;
+  priceToman: number;
   priceLabel: string;
   featured: boolean;
   sortOrder?: number;
@@ -597,9 +598,7 @@ export async function fetchAiStudioResearchAllowlist() {
     "/admin/ai-studio/research/allowlist",
   );
   if (!data) {
-    throw new Error(
-      "دسترسی Research Lab ممکن نیست (AI_STUDIO_V1 یا مجوز research).",
-    );
+    throw new Error("RESEARCH_FORBIDDEN");
   }
   return data;
 }

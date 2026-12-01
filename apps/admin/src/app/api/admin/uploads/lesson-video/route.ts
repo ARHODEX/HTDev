@@ -51,8 +51,7 @@ export async function POST(request: Request) {
   if (!access.ok) {
     return NextResponse.json(
       {
-        message:
-          access.status === 403 ? "مجوز کافی نیست." : "یافت نشد.",
+        code: access.status === 403 ? "UPLOAD_FORBIDDEN" : "NOT_FOUND",
       },
       { status: access.status },
     );
@@ -62,20 +61,20 @@ export async function POST(request: Request) {
   const file = form.get("file");
   if (!(file instanceof File)) {
     return NextResponse.json(
-      { message: "فایل ویدیو انتخاب نشده." },
+      { code: "VIDEO_MISSING" },
       { status: 400 },
     );
   }
   const kind = kindFor(file);
   if (!kind) {
     return NextResponse.json(
-      { message: "فقط فایل mp4، webm یا ogg پذیرفته می‌شود." },
+      { code: "VIDEO_TYPE" },
       { status: 400 },
     );
   }
   if (file.size <= 0 || file.size > MAX_BYTES) {
     return NextResponse.json(
-      { message: "حجم ویدیو باید بین یک بایت و ۱۵۰ مگابایت باشد." },
+      { code: "VIDEO_SIZE" },
       { status: 400 },
     );
   }
@@ -83,7 +82,7 @@ export async function POST(request: Request) {
   const bytes = Buffer.from(await file.arrayBuffer());
   if (!kind.check(bytes)) {
     return NextResponse.json(
-      { message: "محتوای فایل با نوع ویدیو هم‌خوان نیست." },
+      { code: "VIDEO_CONTENT" },
       { status: 400 },
     );
   }

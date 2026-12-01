@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import { DxcStatusChip, type DxcStatusTone } from "@/components/dxc/status-chip";
 import { DxcEmptyState, DxcErrorState, DxcPanel } from "@/components/dxc/page-kit";
 import { Link } from "@/i18n/navigation";
@@ -19,23 +21,25 @@ export type GoogleStatusBundle = {
   ga4: GoogleServiceStatus;
 };
 
-const SERVICE_META: Record<
+function SERVICE_META(locale: string): Record<
   keyof GoogleStatusBundle,
   { title: string; subtitle: string }
-> = {
+> {
+  return {
   searchConsole: {
     title: "Search Console",
-    subtitle: "ایندکس و کوئری‌های جستجو",
+    subtitle: copy(locale, "mf5923f6a7c74"),
   },
   ads: {
     title: "Google Ads",
-    subtitle: "Keyword Planner و حجم جستجو",
+    subtitle: copy(locale, "m49e19f7eae78"),
   },
   ga4: {
     title: "GA4",
-    subtitle: "آنالیتیکس و عملکرد",
+    subtitle: copy(locale, "m482f9d0563bd"),
   },
 };
+}
 
 function codeTone(code: string): DxcStatusTone {
   switch (code) {
@@ -58,33 +62,35 @@ function codeTone(code: string): DxcStatusTone {
   }
 }
 
-function codeLabel(code: string): string {
+function codeLabel(locale: string, code: string): string {
   switch (code) {
     case "CONNECTED":
-      return "متصل";
+      return copy(locale, "mebd4b515baa3");
     case "NOT_CONNECTED":
-      return "بدون اتصال";
+      return copy(locale, "m49eeacb6d699");
     case "NOT_CONFIGURED":
-      return "پیکربندی‌نشده";
+      return copy(locale, "m5f80bc51afca");
     case "BLOCKED":
-      return "مسدود";
+      return copy(locale, "m24d58e184cd4");
     case "READY":
-      return "آماده";
+      return copy(locale, "m8be68b94e603");
     case "OK":
-      return "سالم";
+      return copy(locale, "mf4428304d8f2");
     default:
-      return code || "نامشخص";
+      return code || copy(locale, "me97fd251c8fe");
   }
 }
 
-function ServiceCard({
+async function ServiceCard({
   id,
   status,
 }: {
   id: keyof GoogleStatusBundle;
   status: GoogleServiceStatus;
 }) {
-  const meta = SERVICE_META[id];
+  const locale = await getLocale();
+
+  const meta = SERVICE_META(locale)[id];
   const missing = status.missing?.filter(Boolean) ?? [];
 
   return (
@@ -100,40 +106,40 @@ function ServiceCard({
         </div>
         <DxcStatusChip
           status={codeTone(status.code)}
-          label={codeLabel(status.code)}
+          label={codeLabel(locale, status.code)}
         />
       </header>
 
       <p className="text-sm leading-6 text-gray-700 dark:text-gray-300">
-        {status.message || "پیامی از API دریافت نشد."}
+        {status.message || copy(locale, "m64fec0f3f93e")}
       </p>
 
       <dl className="grid gap-2 text-xs text-gray-500 dark:text-gray-400">
         {typeof status.credentialsPresent === "boolean" ? (
           <div className="flex items-center justify-between gap-2">
-            <dt>اعتبارنامه‌ها</dt>
+            <dt>{copy(locale, "m090a75aa1b9c")}</dt>
             <dd>
               <DxcStatusChip
                 status={status.credentialsPresent ? "ok" : "unavailable"}
-                label={status.credentialsPresent ? "موجود" : "ندارد"}
+                label={status.credentialsPresent ? copy(locale, "m5ad7cf172cdb") : copy(locale, "m2caaa3e4d8f3")}
               />
             </dd>
           </div>
         ) : null}
         {typeof status.connected === "boolean" ? (
           <div className="flex items-center justify-between gap-2">
-            <dt>اتصال OAuth</dt>
+            <dt>{copy(locale, "m30ded287b05f")}</dt>
             <dd>
               <DxcStatusChip
                 status={status.connected ? "ok" : "attention"}
-                label={status.connected ? "متصل" : "متصل نیست"}
+                label={status.connected ? copy(locale, "mebd4b515baa3") : copy(locale, "m391574995e17")}
               />
             </dd>
           </div>
         ) : null}
         {status.volumeStatus ? (
           <div className="flex items-center justify-between gap-2">
-            <dt>حجم جستجو</dt>
+            <dt>{copy(locale, "mad93f7a82333")}</dt>
             <dd dir="ltr" className="font-medium text-gray-700 dark:text-gray-300">
               {status.volumeStatus}
             </dd>
@@ -144,8 +150,7 @@ function ServiceCard({
       {missing.length > 0 ? (
         <div className="mt-auto rounded-lg border border-dashed border-gray-200 px-3 py-2 dark:border-gray-700">
           <p className="mb-1.5 text-xs font-medium text-gray-600 dark:text-gray-300">
-            موارد ناقص
-          </p>
+            {copy(locale, "m9b86ec090435")}</p>
           <ul className="flex flex-wrap gap-1.5" dir="ltr">
             {missing.map((item) => (
               <li
@@ -166,19 +171,22 @@ function ServiceCard({
   );
 }
 
-export function GoogleStatusPanel({
+export async function GoogleStatusPanel({
   data,
-  title = "وضعیت سرویس‌های گوگل",
+  title: titleProp,
 }: {
   data: GoogleStatusBundle | null;
   title?: string;
 }) {
+  const locale = await getLocale();
+  const title = titleProp ?? copy(locale, "m7fd0f7bacfb5");
+
   if (!data) {
     return (
       <DxcPanel title={title}>
         <DxcErrorState
-          title="بارگذاری وضعیت ناموفق بود"
-          description="دریافت وضعیت از Nest ممکن نشد."
+          title={copy(locale, "m051bc7e20c2e")}
+          description={copy(locale, "md21c6a97adeb")}
         />
       </DxcPanel>
     );
@@ -191,7 +199,7 @@ export function GoogleStatusPanel({
   if (services.length === 0) {
     return (
       <DxcPanel title={title}>
-        <DxcEmptyState title="وضعیتی برای نمایش نیست" />
+        <DxcEmptyState title={copy(locale, "m26f6cf8bee2a")} />
       </DxcPanel>
     );
   }
@@ -201,12 +209,10 @@ export function GoogleStatusPanel({
       title={title}
       description={
         <>
-          وضعیت واقعی از Nest. کلیدها را در{" "}
+          {copy(locale, "mb6b8f78f4297")}{" "}
           <Link href="/integrations" className="text-brand-500">
-            یکپارچه‌سازی‌ها
-          </Link>{" "}
-          تنظیم کنید.
-        </>
+            {copy(locale, "madc72a7c049b")}</Link>{" "}
+          {copy(locale, "mb4d3921983ad")}</>
       }
     >
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

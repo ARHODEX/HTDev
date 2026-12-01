@@ -1,3 +1,7 @@
+"use client";
+
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { formatBadgeCount } from "@/lib/nav-badges";
 import { cn } from "@/utils";
 
@@ -10,8 +14,10 @@ export default function NavCountBadge({
   active?: boolean;
   className?: string;
 }) {
+  const locale = useLocale();
+
   if (count <= 0) return null;
-  const label = formatBadgeCount(count);
+  const label = formatBadgeCount(locale, count);
   return (
     <span
       className={cn(
@@ -20,7 +26,7 @@ export default function NavCountBadge({
         className,
       )}
       dir="ltr"
-      aria-label={`${count.toLocaleString("fa-IR")} مورد نیازمند توجه`}
+      aria-label={copy(locale, "m583bb4f7ea5b", { v0: count.toLocaleString(locale === "en" ? "en-US" : "fa-IR") })}
     >
       {/* Optical nudge: IRANSans Persian digits sit slightly above the geometric center. */}
       <span className="translate-y-px">{label}</span>

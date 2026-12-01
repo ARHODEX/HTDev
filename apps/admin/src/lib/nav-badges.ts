@@ -21,9 +21,10 @@ export function sumBadgeCounts(
   return appPaths.reduce((sum, path) => sum + badgeCount(badges, path), 0);
 }
 
-/** Persian digits; caps display at ۹۹+. */
-export function formatBadgeCount(count: number): string {
+/** Locale digits; caps the visible count at 99+. */
+export function formatBadgeCount(locale: string, count: number): string {
+  const tag = locale === "en" ? "en-US" : "fa-IR";
   if (count <= 0) return "";
-  if (count > 99) return `${(99).toLocaleString("fa-IR")}+`;
-  return count.toLocaleString("fa-IR");
+  if (count > 99) return `${(99).toLocaleString(tag)}+`;
+  return count.toLocaleString(tag);
 }

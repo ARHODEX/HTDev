@@ -1,3 +1,5 @@
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +27,7 @@ import {
 } from "@/icons";
 import { dxcGlassThemeClass } from "@/components/dxc/dxcode-brand";
 import { userRoleBadgeColor } from "@/lib/status-labels";
+import { PaginationChrome } from "@/components/dxc/pagination-chrome";
 import { cn } from "@/utils";
 
 const rowActionIconClass =
@@ -42,11 +45,13 @@ export function DxcRowActions({
   previewHref?: string | null;
   className?: string;
 }) {
+  const locale = useLocale();
+
   return (
     <div
       className={cn("flex items-center justify-end gap-0.5", className)}
       role="group"
-      aria-label="عملیات ردیف"
+      aria-label={copy(locale, "meab5592dfbcd")}
     >
       {previewHref ? (
         <a
@@ -54,8 +59,8 @@ export function DxcRowActions({
           target="_blank"
           rel="noreferrer"
           className={rowActionIconClass}
-          aria-label="پیش‌نمایش"
-          title="پیش‌نمایش"
+          aria-label={copy(locale, "maae3833000f8")}
+          title={copy(locale, "maae3833000f8")}
         >
           <EyeIcon className="size-4" />
         </a>
@@ -65,8 +70,8 @@ export function DxcRowActions({
           type="button"
           onClick={onEdit}
           className={rowActionIconClass}
-          aria-label="ویرایش"
-          title="ویرایش"
+          aria-label={copy(locale, "mac60ae7a6877")}
+          title={copy(locale, "mac60ae7a6877")}
         >
           <PencilIcon className="size-4" />
         </button>
@@ -74,8 +79,8 @@ export function DxcRowActions({
         <Link
           href={editHref}
           className={rowActionIconClass}
-          aria-label="ویرایش"
-          title="ویرایش"
+          aria-label={copy(locale, "mac60ae7a6877")}
+          title={copy(locale, "mac60ae7a6877")}
         >
           <PencilIcon className="size-4" />
         </Link>
@@ -110,11 +115,11 @@ export function DxcPageHeader({
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">
+        <h1 className="text-[32px] leading-[38px] font-bold tracking-normal text-ink dark:text-white">
           {title}
         </h1>
         {description ? (
-          <p className="max-w-3xl text-sm leading-relaxed text-gray-500 dark:text-gray-400">
+          <p className="max-w-3xl text-sm leading-relaxed text-ink-muted dark:text-gray-400">
             {description}
           </p>
         ) : null}
@@ -138,22 +143,29 @@ export function DxcMetricCard({
   className?: string;
 }) {
   return (
-    <Card
-      size="sm"
-      className={cn("dxc-metric-card gap-1.5 py-3", className)}
+    <div
+      data-node-id="1267:3669"
+      className={cn(
+        "dxc-metric-card flex flex-col gap-[15px] rounded-[8px] bg-white p-5 text-ink shadow-[0_0_4px_rgba(0,0,0,0.15)] dark:bg-gray-900 dark:text-white",
+        className,
+      )}
     >
-      <CardHeader className="gap-0.5">
-        <CardDescription className="text-theme-xs leading-snug">
-          {label}
-        </CardDescription>
-        <CardTitle className="text-lg tracking-tight sm:text-theme-xl">
-          {value}
-        </CardTitle>
-        {hint ? (
-          <p className="text-theme-xs text-gray-500 dark:text-gray-400">{hint}</p>
-        ) : null}
-      </CardHeader>
-    </Card>
+      <div className="flex items-center gap-[15px]">
+        <span
+          className="grid size-[30px] shrink-0 place-items-center rounded-[8px] bg-brand-100"
+          aria-hidden
+        >
+          <span className="size-[18px] rounded-[4px] bg-brand-500" />
+        </span>
+        <p className="min-w-0 truncate text-base font-medium">{label}</p>
+      </div>
+      <p className="max-w-full break-words text-[clamp(1.25rem,1.6vw,1.75rem)] leading-snug font-bold tracking-normal">
+        {value}
+      </p>
+      {hint ? (
+        <p className="text-sm text-ink-muted dark:text-gray-400">{hint}</p>
+      ) : null}
+    </div>
   );
 }
 
@@ -167,7 +179,7 @@ export function DxcMetricGrid({
   return (
     <div
       className={cn(
-        "mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4",
+        "mb-6 grid grid-cols-1 gap-[15px] sm:grid-cols-2 xl:grid-cols-4",
         className,
       )}
     >
@@ -409,7 +421,7 @@ export function DxcStatusTabs({
 
 export function DxcFilterBar({
   children,
-  title = "فیلتر و مرتب‌سازی",
+  title,
   hint,
   actions,
   clearHref,
@@ -420,26 +432,25 @@ export function DxcFilterBar({
   hint?: string;
   /** Extra actions rendered beside the submit button (e.g. reset). */
   actions?: ReactNode;
-  /** Optional GET reset target shown as «پاک‌سازی». */
+  /* Localized copy lives in the message catalog. */
   clearHref?: string;
   className?: string;
 }) {
+  const locale = useLocale();
+  const barTitle = title ?? copy(locale, "m5e6b6884af86");
+
   return (
     <form
       method="get"
       className={cn(
-        "dxc-filter-bar mb-5 overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.02]",
+        "dxc-filter-bar mb-5 overflow-hidden rounded-[8px] border border-transparent bg-white shadow-[0_0_4px_rgba(0,0,0,0.15)] dark:border-gray-800 dark:bg-gray-900 dark:shadow-none",
         className,
       )}
     >
-      <div className="relative flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-3.5 dark:border-gray-800">
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-brand-400/50 to-transparent"
-          aria-hidden
-        />
+      <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-gray-800">
         <div className="min-w-0">
-          <p className="text-theme-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">
-            {title}
+          <p className="text-base font-medium text-ink dark:text-white">
+            {barTitle}
           </p>
           {hint ? (
             <p className="mt-0.5 text-theme-xs text-gray-400 dark:text-gray-500">
@@ -453,21 +464,19 @@ export function DxcFilterBar({
               href={clearHref}
               className={buttonVariants({ variant: "outline", size: "sm" })}
             >
-              پاک‌سازی
-            </Link>
+              {copy(locale, "mc29e9318b46b")}</Link>
           ) : null}
           {actions}
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-3 bg-gradient-to-b from-gray-50/80 to-white p-4 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))_auto] xl:items-end dark:from-white/[0.03] dark:to-transparent">
+      <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 2xl:items-end">
         {children}
-        <div className="flex min-w-[8.5rem] items-end xl:justify-self-end">
+        <div className="flex items-end">
           <Button
             type="submit"
-            className="h-11 w-full xl:w-auto xl:min-w-[7.5rem]"
+            className="h-[46px] w-full"
           >
-            اعمال فیلتر
-          </Button>
+            {copy(locale, "me0cd6db155aa")}</Button>
         </div>
       </div>
     </form>
@@ -515,6 +524,8 @@ export function DxcRow({
   /** Rendered as a final cell outside the row link (avoids nested anchors). */
   actions?: ReactNode;
 }) {
+  const locale = useLocale();
+
   const dataCells = cells.map((c, i) => (
     <TableCell
       key={i}
@@ -525,7 +536,7 @@ export function DxcRow({
           href={href}
           className="absolute inset-0 z-0 rounded-sm focus-visible:outline-2 focus-visible:outline-brand-500"
         >
-          <span className="sr-only">باز کردن</span>
+          <span className="sr-only">{copy(locale, "m4aecb73fe0eb")}</span>
         </Link>
       ) : null}
       <span
@@ -570,49 +581,21 @@ export function DxcPagination({
   total: number;
   buildHref: (page: number) => string;
 }) {
-  if (totalPages <= 1) {
-    return (
-      <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
-        {total.toLocaleString("fa-IR")} مورد
-      </p>
-    );
-  }
   const prev = page > 1 ? page - 1 : null;
   const next = page < totalPages ? page + 1 : null;
   return (
-    <nav
-      className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
-      aria-label="صفحه‌بندی"
-    >
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        صفحه {page.toLocaleString("fa-IR")} از{" "}
-        {totalPages.toLocaleString("fa-IR")} · {total.toLocaleString("fa-IR")}{" "}
-        مورد
-      </p>
-      <div className="flex gap-2">
-        {prev ? (
-          <Link
-            href={buildHref(prev)}
-            className={buttonVariants({ size: "sm", variant: "outline" })}
-          >
-            قبلی
-          </Link>
-        ) : null}
-        {next ? (
-          <Link
-            href={buildHref(next)}
-            className={buttonVariants({ size: "sm", variant: "outline" })}
-          >
-            بعدی
-          </Link>
-        ) : null}
-      </div>
-    </nav>
+    <PaginationChrome
+      page={page}
+      totalPages={totalPages}
+      total={total}
+      prevHref={prev ? buildHref(prev) : null}
+      nextHref={next ? buildHref(next) : null}
+    />
   );
 }
 
 const filterControlClass =
-  "dxc-native-select h-11 w-full rounded-[10px] border border-gray-200 bg-white text-sm text-gray-800 shadow-theme-xs outline-hidden transition-colors placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-gray-500 dark:focus:border-brand-500/40";
+  "dxc-native-select h-[46px] w-full rounded-[8px] border border-line bg-surface-muted text-sm text-ink shadow-none outline-hidden transition-colors placeholder:text-field-placeholder focus:border-brand-500 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-gray-500 dark:focus:border-brand-400";
 
 export function DxcFilterField({
   label,
@@ -631,12 +614,12 @@ export function DxcFilterField({
       <div
         className={cn(
           "dxc-filter-field__control min-w-0",
-          "[&_input]:h-11 [&_input]:w-full [&_input]:rounded-[10px] [&_input]:border [&_input]:border-gray-200 [&_input]:bg-white [&_input]:px-3 [&_input]:text-sm [&_input]:shadow-theme-xs",
-          "[&_input]:outline-hidden [&_input]:focus:border-brand-300 [&_input]:focus:ring-3 [&_input]:focus:ring-brand-500/20",
+          "[&_input]:h-[46px] [&_input]:w-full [&_input]:rounded-[8px] [&_input]:border [&_input]:border-line [&_input]:bg-surface-muted [&_input]:px-3.5 [&_input]:text-sm [&_input]:shadow-none",
+          "[&_input]:outline-hidden [&_input]:focus:border-brand-500 [&_input]:focus:ring-3 [&_input]:focus:ring-brand-500/20",
           "dark:[&_input]:border-gray-700 dark:[&_input]:bg-gray-900 dark:[&_input]:text-white/90",
           /* Padding/chevron come from .dxc-filter-field__control select — avoid px-* clobbering RTL end space */
-          "[&_select]:h-11 [&_select]:w-full [&_select]:rounded-[10px] [&_select]:border [&_select]:border-gray-200 [&_select]:bg-white [&_select]:text-sm [&_select]:shadow-theme-xs",
-          "[&_select]:outline-hidden [&_select]:focus:border-brand-300 [&_select]:focus:ring-3 [&_select]:focus:ring-brand-500/20",
+          "[&_select]:h-[46px] [&_select]:w-full [&_select]:rounded-[8px] [&_select]:border [&_select]:border-line [&_select]:bg-surface-muted [&_select]:text-sm [&_select]:shadow-none",
+          "[&_select]:outline-hidden [&_select]:focus:border-brand-500 [&_select]:focus:ring-3 [&_select]:focus:ring-brand-500/20",
           "dark:[&_select]:border-gray-700 dark:[&_select]:bg-gray-900 dark:[&_select]:text-white/90",
         )}
       >

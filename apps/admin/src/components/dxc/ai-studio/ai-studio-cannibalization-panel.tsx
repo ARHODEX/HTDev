@@ -1,14 +1,18 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useEffect, useState } from "react";
 import { Button, Notice } from "@/components/dxc/zharfa-ui-shim";
-import { DisinabBadge, DisinabMark, DisinabPlate } from "@/components/dxc/disinab-shim";
+import { DisinabBadge, DisinabPlate } from "@/components/dxc/disinab-shim";
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { authFetch } from "@/lib/api-client";
 
 type Row = Record<string, unknown>;
 
 export function AiStudioCannibalizationPanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const allowed = can("ai_studio.research");
   const [items, setItems] = useState<Row[]>([]);
@@ -61,7 +65,7 @@ export function AiStudioCannibalizationPanel() {
 
     void fetchInitial().catch((err: unknown) => {
       if (!cancelled) {
-        setError(err instanceof Error ? err.message : "خطا");
+        setError(err instanceof Error ? err.message : copy(locale, "mb6f51cadc402"));
       }
     });
 
@@ -82,7 +86,7 @@ export function AiStudioCannibalizationPanel() {
       setMsg(JSON.stringify(res).slice(0, 240));
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "ناموفق");
+      setError(e instanceof Error ? e.message : copy(locale, "mfb873d2e3706"));
     } finally {
       setBusy(false);
     }
@@ -90,47 +94,45 @@ export function AiStudioCannibalizationPanel() {
 
   if (!allowed) {
     return (
-      <Notice tone="warning" title="توجه">
-        مجوز لازم است.
-      </Notice>
+      <Notice tone="warning" title={copy(locale, "m0d28b280e4d6")}>
+        {copy(locale, "m512b42c89b34")}</Notice>
     );
   }
 
   return (
-    <div className="stack-lg">
+    <div className="space-y-4">
       <DisinabPlate className="disinab--admin-hero">
-        <DisinabMark>CB</DisinabMark>
-        <DisinabBadge>Cannibalization</DisinabBadge>
+<DisinabBadge>Cannibalization</DisinabBadge>
         <p className="disinab__kicker">Keyword Cannibalization</p>
-        <h1 className="disinab__title">تشخیص تداخل کلمات کلیدی</h1>
-        <p className="disinab__lede">یافته‌ها صرفاً توصیه‌ای هستند — بدون ادغام یا حذف خودکار.</p>
+        <h1 className="disinab__title">{copy(locale, "mc4a02969f02b")}</h1>
+        <p className="disinab__lede">{copy(locale, "m2e885f1f9d77")}</p>
         <Button type="button" disabled={busy} onClick={() => void scan()}>
-          {busy ? "در حال اجرا…" : "اجرای تحلیل"}
+          {busy ? copy(locale, "ma8c5184bf8ca") : copy(locale, "mebec364635ec")}
         </Button>
       </DisinabPlate>
       {error ? (
-        <Notice tone="error" title="خطا">
+        <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>
           {error}
         </Notice>
       ) : null}
       {msg ? (
-        <Notice tone="success" title="نتیجه">
+        <Notice tone="success" title={copy(locale, "m7daf35dff762")}>
           {msg}
         </Notice>
       ) : null}
       {extra ? <p className="dxc-table__muted">{extra}</p> : null}
-      <p className="dxc-table__muted">تعداد: {total}</p>
+      <p className="dxc-table__muted">{copy(locale, "m37de179c9ec7")} {new Intl.NumberFormat(locale).format(total)}</p>
       <div className="dxc-table-wrap">
         <table className="dxc-table">
           <thead>
             <tr>
-              <th>کلمه</th><th>شدت</th><th>اعتماد</th><th>اقدام</th>
+              <th>{copy(locale, "m16536ea48366")}</th><th>{copy(locale, "m6dd344e64ea7")}</th><th>{copy(locale, "mf8ad8d2321d3")}</th><th>{copy(locale, "m201d3738e41a")}</th>
             </tr>
           </thead>
           <tbody>
             {items.length === 0 ? (
               <tr>
-                <td colSpan={8}>خالی</td>
+                <td colSpan={8}>{copy(locale, "m8add49191a07")}</td>
               </tr>
             ) : (
               items.map((row, idx) => (

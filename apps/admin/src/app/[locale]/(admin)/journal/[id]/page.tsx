@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import { ArticleEditorForm } from "@/components/dxc/article-editor-form";
 import { ArticleInsightsPanel } from "@/components/dxc/article-insights-panel";
 import { DxcPageHeader } from "@/components/dxc/page-kit";
@@ -26,6 +28,8 @@ function defaultInsightRange() {
 }
 
 export default async function EditArticlePage({ params }: { params: Params }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/journal/[id]");
   const { id } = await params;
   const [article, topicOptions] = await Promise.all([
@@ -47,18 +51,16 @@ export default async function EditArticlePage({ params }: { params: Params }) {
     <div>
       <DxcPageHeader
         title={article.title}
-        description="ویرایشگر محتوا، آمار بازدید، SEO Analyzer و انتشار."
+        description={copy(locale, "mf76ea2f3dbdf")}
         actions={
           <div className="flex gap-2">
             <a href={`${web}/journal/${article.slug}`} target="_blank" rel="noreferrer">
               <Button variant="outline" size="sm" type="button">
-                پیش‌نمایش
-              </Button>
+                {copy(locale, "maae3833000f8")}</Button>
             </a>
             <Link href="/journal">
               <Button variant="outline" size="sm" type="button">
-                فهرست
-              </Button>
+                {copy(locale, "md0a83471114b")}</Button>
             </Link>
           </div>
         }

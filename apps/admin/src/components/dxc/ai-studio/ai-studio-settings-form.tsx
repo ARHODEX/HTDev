@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { FormEvent, useState } from "react";
 import { Button, Field, Notice } from "@/components/dxc/zharfa-ui-shim";
 import { useAdminAccess } from "@/components/dxc/admin-access";
@@ -19,6 +21,8 @@ export function AiStudioSettingsForm({
   initial: AiStudioSettings;
   models: ModelRow[];
 }) {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const canManage = can("ai_studio.providers.manage");
   const [defaultModel, setDefaultModel] = useState(initial.defaultModel ?? "");
@@ -61,9 +65,9 @@ export function AiStudioSettingsForm({
             perJobBudgetUsd === "" ? null : Number(perJobBudgetUsd),
         }),
       });
-      setOk("تنظیمات ذخیره شد.");
+      setOk(copy(locale, "m836653f2b997"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "mbfa3c981250c"));
     } finally {
       setBusy(false);
     }
@@ -83,13 +87,13 @@ export function AiStudioSettingsForm({
       }>("/api/admin/ai-studio/providers/xai/test", { method: "POST" });
       if (res.ok) {
         setOk(
-          `اتصال موفق · مدل ${res.model ?? "—"} · ${res.latencyMs ?? "?"}ms`,
+          copy(locale, "mcb1cafe5cac7", { v0: res.model ?? "—", v1: res.latencyMs ?? "?" }),
         );
       } else {
-        setError(res.error ?? "تست ناموفق بود.");
+        setError(res.error ?? copy(locale, "mcb7b78c8434e"));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تست ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "mcb7b78c8434e"));
     } finally {
       setBusy(false);
     }
@@ -104,9 +108,9 @@ export function AiStudioSettingsForm({
         method: "POST",
         body: JSON.stringify({ provider: "XAI", clearSecret: true }),
       });
-      setOk("کلید xAI پاک شد.");
+      setOk(copy(locale, "m147c5add60e7"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "پاک‌سازی ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "mc078e1a3735f"));
     } finally {
       setBusy(false);
     }
@@ -115,31 +119,31 @@ export function AiStudioSettingsForm({
   return (
     <form className="admin-stack" onSubmit={saveSettings}>
       {ok ? (
-        <Notice tone="success" title="انجام شد">
+        <Notice tone="success" title={copy(locale, "m92c111cb9aa3")}>
           {ok}
         </Notice>
       ) : null}
       {error ? (
-        <Notice tone="error" title="خطا">
+        <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>
           {error}
         </Notice>
       ) : null}
 
       <Field
         id="xai-key"
-        label="کلید API xAI (فقط یک‌بار نمایش داده می‌شود)"
+        label={copy(locale, "mcf4ded8d99c8")}
         type="password"
         autoComplete="off"
         dir="ltr"
         value={xaiKey}
         disabled={!canManage || busy}
         onChange={(e) => setXaiKey(e.target.value)}
-        placeholder="xai-… (خالی = بدون تغییر)"
+        placeholder={copy(locale, "m42108075ddb3")}
       />
 
       <Field
         id="xai-default-model"
-        label="مدل پیش‌فرض"
+        label={copy(locale, "m49cdf36b75cc")}
         list="ai-studio-models"
         dir="ltr"
         value={defaultModel}
@@ -156,7 +160,7 @@ export function AiStudioSettingsForm({
       <div className="admin-kpi-grid">
         <Field
           id="budget-daily"
-          label="سقف هزینه روزانه (USD)"
+          label={copy(locale, "m56fa165107c7")}
           type="number"
           min={0}
           step="0.01"
@@ -167,7 +171,7 @@ export function AiStudioSettingsForm({
         />
         <Field
           id="budget-monthly"
-          label="سقف هزینه ماهانه (USD)"
+          label={copy(locale, "mb758c0f7a051")}
           type="number"
           min={0}
           step="0.01"
@@ -178,7 +182,7 @@ export function AiStudioSettingsForm({
         />
         <Field
           id="budget-job"
-          label="سقف هر Job (USD)"
+          label={copy(locale, "me817919dae62")}
           type="number"
           min={0}
           step="0.01"
@@ -189,31 +193,27 @@ export function AiStudioSettingsForm({
         />
       </div>
 
-      <div className="admin-actions-row">
+      <div className="flex flex-wrap items-end gap-3">
         <Button type="submit" disabled={!canManage || busy}>
-          ذخیره
-        </Button>
+          {copy(locale, "m08545fb67811")}</Button>
         <Button
           type="button"
           variant="secondary"
           disabled={!canManage || busy}
           onClick={() => void testConnection()}
         >
-          تست اتصال واقعی
-        </Button>
+          {copy(locale, "m65477f9c25e3")}</Button>
         <Button
           type="button"
           variant="ghost"
           disabled={!canManage || busy}
           onClick={() => void clearKey()}
         >
-          پاک کردن کلید
-        </Button>
+          {copy(locale, "m1452781f80ac")}</Button>
       </div>
       {!canManage ? (
         <p className="dxc-table__muted">
-          مدیریت کلید فقط برای OWNER / مجوز providers.manage است.
-        </p>
+          {copy(locale, "md5688e7993dd")}</p>
       ) : null}
     </form>
   );

@@ -1,3 +1,5 @@
+import { getLocale, getTranslations } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import {
   DxcBadge,
   DxcDataTable,
@@ -11,23 +13,26 @@ import { fetchAiStudioJobs, formatDateFa } from "@/lib/admin";
 import { requireAdminPage } from "@/lib/require-admin";
 
 export default async function Page() {
+  const locale = await getLocale();
+  const nav = await getTranslations("sidebar.items");
+
   await requireAdminPage("/ai-studio/history");
   const data = await fetchAiStudioJobs();
   const items = data?.items ?? [];
   return (
     <div>
       <DxcPageHeader
-        eyebrow="AI Studio"
-        title="تاریخچه جاب‌ها"
-        description="جاب‌های واقعی موتور AI Studio."
+        eyebrow={nav("aiStudio")}
+        title={copy(locale, "m880f3fc9b0ae")}
+        description={copy(locale, "m400ae7675007")}
       />
       <DxcPanel>
         {!data ? (
-          <DxcErrorState title="بارگذاری جاب‌ها ناموفق بود" />
+          <DxcErrorState title={copy(locale, "mcfdaf5d75d16")} />
         ) : items.length === 0 ? (
-          <DxcEmptyState title="جابی ثبت نشده" />
+          <DxcEmptyState title={copy(locale, "md5f77bf8e41c")} />
         ) : (
-          <DxcDataTable headers={["نوع", "وضعیت", "مدل", "ایجاد"]}>
+          <DxcDataTable headers={[copy(locale, "md2e35a1f2c99"), copy(locale, "m55518965c603"), copy(locale, "m5432ab7955a9"), copy(locale, "m15802062d864")]}>
             {items.map((j) => (
               <DxcRow
                 key={j.id}
@@ -37,7 +42,7 @@ export default async function Page() {
                     {j.status}
                   </DxcBadge>,
                   j.model || "—",
-                  formatDateFa(j.createdAt),
+                  formatDateFa(locale, j.createdAt),
                 ]}
               />
             ))}

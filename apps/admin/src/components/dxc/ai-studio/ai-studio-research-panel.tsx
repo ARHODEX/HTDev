@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { FormEvent, useState } from "react";
 import { Button, Field, Notice } from "@/components/dxc/zharfa-ui-shim";
 import { useAdminAccess } from "@/components/dxc/admin-access";
@@ -46,10 +48,12 @@ const DEFAULT_URLS = [
 ].join("\n");
 
 export function AiStudioResearchPanel({ hosts }: { hosts: string[] }) {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const allowed = can("ai_studio.research");
   const [urlsText, setUrlsText] = useState(DEFAULT_URLS);
-  const [topic, setTopic] = useState("آموزش Flutter");
+  const [topic, setTopic] = useState(copy(locale, "m92b622babc82"));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [captures, setCaptures] = useState<Capture[]>([]);
@@ -75,7 +79,7 @@ export function AiStudioResearchPanel({ hosts }: { hosts: string[] }) {
       );
       setCaptures(res.captures);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "تحقیق ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m99b1f94acf84"));
     } finally {
       setBusy(false);
     }
@@ -95,7 +99,7 @@ export function AiStudioResearchPanel({ hosts }: { hosts: string[] }) {
       );
       setKeywords(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "پیشنهاد کیورد ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m8ecf5c963734"));
     } finally {
       setBusy(false);
     }
@@ -103,21 +107,20 @@ export function AiStudioResearchPanel({ hosts }: { hosts: string[] }) {
 
   return (
     <div className="admin-stack">
-      {error ? <Notice tone="error" title="خطا">{error}</Notice> : null}
+      {error ? <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>{error}</Notice> : null}
 
       <form className="admin-stack" onSubmit={runResearch}>
         <Field
           id="research-topic"
-          label="موضوع"
+          label={copy(locale, "m3931f20711c0")}
           value={topic}
           disabled={!allowed || busy}
           onChange={(e) => setTopic(e.target.value)}
-          placeholder="مثلاً آموزش Flutter"
+          placeholder={copy(locale, "mdd66c2f5ca10")}
         />
         <label className="z-field" htmlFor="research-urls">
           <span className="z-field__label">
-            URLهای تحقیق (حداکثر ۶ · فقط allowlist · https)
-          </span>
+            {copy(locale, "m8c66a33d200d")}</span>
           <textarea
             id="research-urls"
             className="z-field__control"
@@ -131,24 +134,22 @@ export function AiStudioResearchPanel({ hosts }: { hosts: string[] }) {
         <p className="dxc-table__muted" dir="ltr">
           allowlist: {hosts.join(", ")}
         </p>
-        <div className="admin-actions-row">
+        <div className="flex flex-wrap items-end gap-3">
           <Button type="submit" disabled={!allowed || busy}>
-            اجرای تحقیق رقبا
-          </Button>
+            {copy(locale, "m2585ba0e53d6")}</Button>
           <Button
             type="button"
             variant="secondary"
             disabled={!allowed || busy || !topic.trim()}
             onClick={() => void suggestKeywords()}
           >
-            پیشنهاد Long-tail (AI_SUGGESTED)
-          </Button>
+            {copy(locale, "m472bb20aa728")}</Button>
         </div>
       </form>
 
       {captures.length > 0 ? (
         <div className="admin-stack">
-          <h3>نتایج مشاهده‌شده (OBSERVED)</h3>
+          <h3>{copy(locale, "m3c28e011fa05")}</h3>
           {captures.map((c) => (
             <article key={c.url} className="dxc-table-wrap" style={{ padding: 12 }}>
               <div dir="ltr">
@@ -172,12 +173,10 @@ export function AiStudioResearchPanel({ hosts }: { hosts: string[] }) {
 
       {keywords ? (
         <div className="admin-stack">
-          <h3>کلمات کلیدی</h3>
-          <Notice tone="information" title="اعتبار داده">
+          <h3>{copy(locale, "m88c6a2a285c8")}</h3>
+          <Notice tone="information" title={copy(locale, "m44d5e01c1790")}>
             provenance={keywords.opportunity.provenance} · volume=
-            {keywords.opportunity.volumeProvenance} (حجم جست‌وجوی Google جعل
-            نشده)
-          </Notice>
+            {keywords.opportunity.volumeProvenance} {copy(locale, "m0863b0f2709d")}</Notice>
           <p>
             <strong>{keywords.opportunity.primaryKeyword}</strong>
             {keywords.opportunity.searchIntent
@@ -190,21 +189,21 @@ export function AiStudioResearchPanel({ hosts }: { hosts: string[] }) {
           <p dir="ltr">
             long-tail: {(keywords.opportunity.longTailKeywords ?? []).join(" · ")}
           </p>
-          <h4>حافظه محتوایی DXCode</h4>
+          <h4>{copy(locale, "m18650902b85b")}</h4>
           <ul>
             {keywords.contentMemory.articles.map((a) => (
               <li key={a.id}>
-                مقاله: {a.title} ({a.published ? "منتشر" : "پیش‌نویس"})
+                {copy(locale, "md8e2e8a7fea2")}{a.title} ({a.published ? copy(locale, "m5c58e7b3bf56") : copy(locale, "m7d739ea1cc07")})
               </li>
             ))}
             {keywords.contentMemory.courses.map((c) => (
               <li key={c.id}>
-                دوره: {c.title} ({c.publicationStatus})
+                {copy(locale, "m38d158cbea76")}{c.title} ({c.publicationStatus})
               </li>
             ))}
             {keywords.contentMemory.articles.length === 0 &&
             keywords.contentMemory.courses.length === 0 ? (
-              <li>مورد مشابهی در کاتالوگ پیدا نشد.</li>
+              <li>{copy(locale, "medddabce8c7b")}</li>
             ) : null}
           </ul>
         </div>

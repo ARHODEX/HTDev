@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { translateAdminPayload } from "@/i18n/api-error";
+import { copy } from "@/i18n/copy";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,16 +36,20 @@ const VIDEO_ACCEPT = "video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg";
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 150 * 1024 * 1024;
 
-const CATEGORY_LABEL: Record<MediaCategory, string> = {
-  covers: "جلد و تصاویر",
-  lessons: "جلسات و ویدیو",
+function CATEGORY_LABEL(locale: string): Record<MediaCategory, string> {
+  return {
+  covers: copy(locale, "m0b6d21cd93e0"),
+  lessons: copy(locale, "m69752a5d5ef4"),
 };
+}
 
-const CATEGORY_FILTERS: { id: CategoryFilter; label: string }[] = [
-  { id: "all", label: "همه" },
-  { id: "covers", label: "جلد و تصاویر" },
-  { id: "lessons", label: "جلسات و ویدیو" },
+function CATEGORY_FILTERS(locale: string): { id: CategoryFilter; label: string }[] {
+  return [
+  { id: "all", label: copy(locale, "mbf742c5a3d64") },
+  { id: "covers", label: copy(locale, "m0b6d21cd93e0") },
+  { id: "lessons", label: copy(locale, "m69752a5d5ef4") },
 ];
+}
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -65,9 +72,11 @@ export function EditorMediaPicker({
   onClose: () => void;
   onInsert: (payload: { url: string; alt: string }) => void;
 }) {
+  const locale = useLocale();
+
   const [tab, setTab] = useState<"upload" | "link" | "library">("upload");
   const [url, setUrl] = useState("");
-  const [alt, setAlt] = useState(kind === "video" ? "ویدیو" : "تصویر");
+  const [alt, setAlt] = useState(kind === "video" ? copy(locale, "m76d6c01aa106") : copy(locale, "mde5560842bdf"));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [library, setLibrary] = useState<LibraryItem[]>([]);
@@ -85,7 +94,7 @@ export function EditorMediaPicker({
     if (open) {
       setTab("upload");
       setUrl("");
-      setAlt(kind === "video" ? "ویدیو" : "تصویر");
+      setAlt(kind === "video" ? copy(locale, "m76d6c01aa106") : copy(locale, "mde5560842bdf"));
       setError(null);
       setBusy(false);
       setLibrary([]);
@@ -124,7 +133,7 @@ export function EditorMediaPicker({
           message?: string;
         };
         if (!res.ok) {
-          throw new Error(data.message || "بارگذاری کتابخانه ناموفق بود.");
+          throw new Error(translateAdminPayload(data, locale, copy(locale, "mc3013b169a73")));
         }
         if (!cancelled) {
           const items = (data.items ?? []).filter(
@@ -137,7 +146,7 @@ export function EditorMediaPicker({
         if (!cancelled) {
           setLibrary([]);
           setError(
-            err instanceof Error ? err.message : "بارگذاری کتابخانه ناموفق بود.",
+            err instanceof Error ? err.message : copy(locale, "mc3013b169a73"),
           );
         }
       } finally {
@@ -186,15 +195,15 @@ export function EditorMediaPicker({
 
   const previewUrl = url.trim();
   const canInsert = Boolean(previewUrl);
-  const title = kind === "video" ? "درج ویدیو در متن" : "درج تصویر در متن";
+  const title = kind === "video" ? copy(locale, "mb7244212b526") : copy(locale, "md6cefbbaba7d");
 
   async function uploadFile(file: File) {
     const max = kind === "video" ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
     if (file.size <= 0 || file.size > max) {
       setError(
         kind === "video"
-          ? "حجم ویدیو باید کمتر از ۱۵۰ مگابایت باشد."
-          : "حجم تصویر باید کمتر از ۸ مگابایت باشد.",
+          ? copy(locale, "mcccecf003004")
+          : copy(locale, "m48e96456db06"),
       );
       return;
     }
@@ -208,14 +217,14 @@ export function EditorMediaPicker({
           ? "/api/admin/uploads/lesson-video"
           : "/api/admin/uploads/image";
       const res = await fetch(endpoint, { method: "POST", body });
-      const data = (await res.json()) as { url?: string; message?: string };
+      const data = (await res.json()) as { url?: string; message?: string; code?: string };
       if (!res.ok || !data.url) {
-        throw new Error(data.message || "بارگذاری ناموفق بود.");
+        throw new Error(translateAdminPayload(data, locale, copy(locale, "m3153b8fd4084")));
       }
       setUrl(data.url);
       setTab("link");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "بارگذاری ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m3153b8fd4084"));
     } finally {
       setBusy(false);
     }
@@ -225,7 +234,7 @@ export function EditorMediaPicker({
     if (!canInsert) return;
     onInsert({
       url: previewUrl,
-      alt: alt.trim() || (kind === "video" ? "ویدیو" : "تصویر"),
+      alt: alt.trim() || (kind === "video" ? copy(locale, "m76d6c01aa106") : copy(locale, "mde5560842bdf")),
     });
     onClose();
   }
@@ -249,9 +258,9 @@ export function EditorMediaPicker({
           <div className="editor-media-picker__tabs" role="tablist">
             {(
               [
-                ["upload", "آپلود"],
-                ["link", "لینک"],
-                ["library", "کتابخانه"],
+                ["upload", copy(locale, "me725aae2002d")],
+                ["link", copy(locale, "m3d5159de29b6")],
+                ["library", copy(locale, "mcbc131383ab9")],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -282,15 +291,15 @@ export function EditorMediaPicker({
             <label className="editor-media-picker__drop">
               <strong>
                 {busy
-                  ? "در حال بارگذاری…"
+                  ? copy(locale, "m51617f693972")
                   : kind === "video"
-                    ? "فایل ویدیو را انتخاب یا رها کنید"
-                    : "فایل تصویر را انتخاب یا رها کنید"}
+                    ? copy(locale, "maeb0ffacce97")
+                    : copy(locale, "ma2d2455118b5")}
               </strong>
               <span>
                 {kind === "video"
-                  ? "mp4 / webm / ogg تا ۱۵۰ مگابایت"
-                  : "jpg / png / webp / gif تا ۸ مگابایت"}
+                  ? copy(locale, "m86b6aba84b02")
+                  : copy(locale, "md1eb21f7efe8")}
               </span>
               <input
                 type="file"
@@ -309,7 +318,7 @@ export function EditorMediaPicker({
             <div className="editor-media-picker__fields">
               <Field>
                 <FieldLabel>
-                  {kind === "video" ? "نشانی ویدیو" : "نشانی تصویر"}
+                  {kind === "video" ? copy(locale, "mb698cfb02238") : copy(locale, "mfb806ced86bd")}
                 </FieldLabel>
                 <Input
                   dir="ltr"
@@ -318,14 +327,14 @@ export function EditorMediaPicker({
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder={
                     kind === "video"
-                      ? "/media/lessons/… یا https://…"
+                      ? copy(locale, "mecef6efb8b73")
                       : "/media/covers/…"
                   }
                 />
               </Field>
               <Field>
                 <FieldLabel>
-                  {kind === "video" ? "عنوان ویدیو" : "متن جایگزین (alt)"}
+                  {kind === "video" ? copy(locale, "mceee8731c8d6") : copy(locale, "mf729429c0afc")}
                 </FieldLabel>
                 <Input value={alt} onChange={(e) => setAlt(e.target.value)} />
               </Field>
@@ -338,9 +347,9 @@ export function EditorMediaPicker({
                 <div
                   className="editor-media-picker__filters"
                   role="toolbar"
-                  aria-label="فیلتر دستهٔ رسانه"
+                  aria-label={copy(locale, "mbe879f3c7c2d")}
                 >
-                  {CATEGORY_FILTERS.map((filter) => {
+                  {CATEGORY_FILTERS(locale).map((filter) => {
                     const count = categoryCounts[filter.id];
                     const disabled = filter.id !== "all" && count === 0;
                     return (
@@ -357,7 +366,7 @@ export function EditorMediaPicker({
                         onClick={() => setCategoryFilter(filter.id)}
                       >
                         {filter.label}
-                        <em>{count.toLocaleString("fa-IR")}</em>
+                        <em>{count.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}</em>
                       </button>
                     );
                   })}
@@ -366,21 +375,19 @@ export function EditorMediaPicker({
                   type="search"
                   value={libraryQuery}
                   onChange={(e) => setLibraryQuery(e.target.value)}
-                  placeholder="جستجو نام فایل…"
+                  placeholder={copy(locale, "mbe5e1fe33a25")}
                   disabled={libraryLoading || library.length === 0}
                 />
               </div>
 
               {libraryLoading ? (
-                <p className="text-sm text-gray-500">در حال بارگذاری کتابخانه…</p>
+                <p className="text-sm text-gray-500">{copy(locale, "m7faa84a02852")}</p>
               ) : library.length === 0 ? (
                 <p className="text-sm text-gray-500">
-                  هنوز فایلی در کتابخانه نیست. از تب آپلود شروع کنید.
-                </p>
+                  {copy(locale, "m40305cdbd943")}</p>
               ) : filteredLibrary.length === 0 ? (
                 <p className="text-sm text-gray-500">
-                  با این فیلتر یا جستجو رسانه‌ای پیدا نشد.
-                </p>
+                  {copy(locale, "m5672ef62cd1d")}</p>
               ) : (
                 <div className="editor-media-picker__groups">
                   {groupedLibrary.map((group) => (
@@ -389,10 +396,9 @@ export function EditorMediaPicker({
                       className="editor-media-picker__group"
                     >
                       <header className="editor-media-picker__group-head">
-                        <h3>{CATEGORY_LABEL[group.category]}</h3>
+                        <h3>{CATEGORY_LABEL(locale)[group.category]}</h3>
                         <span>
-                          {group.items.length.toLocaleString("fa-IR")} مورد
-                        </span>
+                          {group.items.length.toLocaleString(locale === "en" ? "en-US" : "fa-IR")} {copy(locale, "mf3418b3a2d50")}</span>
                       </header>
                       <ul className="editor-media-picker__grid">
                         {group.items.map((item) => {
@@ -410,7 +416,7 @@ export function EditorMediaPicker({
                                 aria-pressed={selected}
                               >
                                 <span className="editor-media-picker__tile-badge">
-                                  {CATEGORY_LABEL[item.category]}
+                                  {CATEGORY_LABEL(locale)[item.category]}
                                 </span>
                                 {item.kind === "image" ? (
                                   // eslint-disable-next-line @next/next/no-img-element
@@ -446,7 +452,7 @@ export function EditorMediaPicker({
               {previewUrl ? (
                 <Field>
                   <FieldLabel>
-                    {kind === "video" ? "عنوان ویدیو" : "متن جایگزین (alt)"}
+                    {kind === "video" ? copy(locale, "mceee8731c8d6") : copy(locale, "mf729429c0afc")}
                   </FieldLabel>
                   <Input
                     value={alt}
@@ -460,8 +466,7 @@ export function EditorMediaPicker({
           {previewUrl ? (
             <div className="editor-media-picker__preview">
               <p className="text-xs font-semibold tracking-wide text-gray-500 uppercase">
-                پیش‌نمایش
-              </p>
+                {copy(locale, "maae3833000f8")}</p>
               {kind === "image" ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={previewUrl} alt={alt || ""} />
@@ -484,15 +489,13 @@ export function EditorMediaPicker({
             disabled={busy}
             onClick={onClose}
           >
-            انصراف
-          </Button>
+            {copy(locale, "m106dfb4e0f62")}</Button>
           <Button
             type="button"
             disabled={busy || !canInsert}
             onClick={insert}
           >
-            درج در متن
-          </Button>
+            {copy(locale, "mff5ffcbc6b5f")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

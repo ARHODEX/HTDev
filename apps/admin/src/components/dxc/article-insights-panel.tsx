@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import {
   DxcDataTable,
   DxcEmptyState,
@@ -9,13 +11,15 @@ import {
 import { Link } from "@/i18n/navigation";
 import type { AdminPathInsights } from "@/lib/admin";
 
-export function ArticleInsightsPanel({
+export async function ArticleInsightsPanel({
   slug,
   insights,
 }: {
   slug: string;
   insights: AdminPathInsights | null;
 }) {
+  const locale = await getLocale();
+
   const path = `/journal/${slug}`;
   const trafficHref = `/analytics/traffic?from=${encodeURIComponent(
     insights?.range.from.slice(0, 10) ?? "",
@@ -23,11 +27,11 @@ export function ArticleInsightsPanel({
 
   return (
     <DxcPanel
-      title="آمار بازدید مقاله"
+      title={copy(locale, "m6ed4b7dd85c9")}
       className="mb-6"
       description={
         <>
-          مسیر عمومی{" "}
+          {copy(locale, "m95aa7a92464b")}{" "}
           <span dir="ltr" className="font-mono text-xs">
             {path}
           </span>
@@ -36,36 +40,35 @@ export function ArticleInsightsPanel({
             href={trafficHref || "/analytics/traffic"}
             className="text-brand-500 hover:underline"
           >
-            ترافیک کل سایت
-          </Link>
+            {copy(locale, "m0ebca99ec2ce")}</Link>
         </>
       }
     >
       {!insights ? (
         <DxcEmptyState
-          title="آمار در دسترس نیست"
-          description="API تحلیل مسیر پاسخ نداد؛ بعداً دوباره باز کنید."
+          title={copy(locale, "mbf734e271202")}
+          description={copy(locale, "mb28be5e0065b")}
         />
       ) : insights.summary.pageViews === 0 ? (
         <DxcEmptyState
-          title="هنوز بازدیدی ثبت نشده"
-          description="بعد از انتشار، بازدیدهای first-party و کانال ورودی (گوگل، اینستاگرام، تلگرام و…) اینجا می‌آید."
+          title={copy(locale, "mdf915adccc61")}
+          description={copy(locale, "m78f170bcb420")}
         />
       ) : (
         <div className="space-y-5">
           <DxcMetricGrid>
             <DxcMetricCard
-              label="بازدید صفحه"
-              value={insights.summary.pageViews.toLocaleString("fa-IR")}
+              label={copy(locale, "mb6ad65f6dfed")}
+              value={insights.summary.pageViews.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
             />
             <DxcMetricCard
-              label="نشست"
-              value={insights.summary.sessions.toLocaleString("fa-IR")}
+              label={copy(locale, "m4c3690d673bb")}
+              value={insights.summary.sessions.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
             />
             <DxcMetricCard
-              label="بازدیدکننده (تقریبی)"
+              label={copy(locale, "m99aa6928ceac")}
               value={insights.summary.uniqueVisitorsApprox.toLocaleString(
-                "fa-IR",
+                locale === "en" ? "en-US" : "fa-IR",
               )}
             />
           </DxcMetricGrid>
@@ -73,18 +76,17 @@ export function ArticleInsightsPanel({
           <div className="grid gap-5 xl:grid-cols-2">
             <div>
               <h3 className="mb-2 text-sm font-semibold text-gray-800 dark:text-white/90">
-                از کجا آمدند؟
-              </h3>
+                {copy(locale, "mbcea2cc2621d")}</h3>
               {insights.channelBreakdown.length === 0 ? (
-                <DxcEmptyState title="بدون کانال" />
+                <DxcEmptyState title={copy(locale, "me67f3ce207ee")} />
               ) : (
-                <DxcDataTable headers={["کانال", "بازدید"]}>
+                <DxcDataTable headers={[copy(locale, "m44a20123a410"), copy(locale, "m61746c26ea56")]}>
                   {insights.channelBreakdown.map((row) => (
                     <DxcRow
                       key={row.channel}
                       cells={[
                         row.label,
-                        row.views.toLocaleString("fa-IR"),
+                        row.views.toLocaleString(locale === "en" ? "en-US" : "fa-IR"),
                       ]}
                     />
                   ))}
@@ -93,16 +95,15 @@ export function ArticleInsightsPanel({
             </div>
             <div>
               <h3 className="mb-2 text-sm font-semibold text-gray-800 dark:text-white/90">
-                دامنه‌های ارجاع
-              </h3>
+                {copy(locale, "mb100967cedfb")}</h3>
               {insights.referrerHosts.length === 0 ? (
-                <DxcEmptyState title="بدون referrer خارجی" />
+                <DxcEmptyState title={copy(locale, "mdc59e39a9d94")} />
               ) : (
-                <DxcDataTable headers={["دامنه", "بازدید"]}>
+                <DxcDataTable headers={[copy(locale, "mecb3db892bda"), copy(locale, "m61746c26ea56")]}>
                   {insights.referrerHosts.map((row) => (
                     <DxcRow
                       key={row.host}
-                      cells={[row.host, row.views.toLocaleString("fa-IR")]}
+                      cells={[row.host, row.views.toLocaleString(locale === "en" ? "en-US" : "fa-IR")]}
                     />
                   ))}
                 </DxcDataTable>
@@ -115,11 +116,11 @@ export function ArticleInsightsPanel({
               <h3 className="mb-2 text-sm font-semibold text-gray-800 dark:text-white/90">
                 utm_source
               </h3>
-              <DxcDataTable headers={["source", "بازدید"]}>
+              <DxcDataTable headers={["source", copy(locale, "m61746c26ea56")]}>
                 {insights.sourceBreakdown.map((row) => (
                   <DxcRow
                     key={row.source}
-                    cells={[row.source, row.views.toLocaleString("fa-IR")]}
+                    cells={[row.source, row.views.toLocaleString(locale === "en" ? "en-US" : "fa-IR")]}
                   />
                 ))}
               </DxcDataTable>

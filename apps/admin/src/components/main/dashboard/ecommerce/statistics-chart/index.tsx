@@ -56,7 +56,7 @@ export default function StatisticsChart() {
       },
       colors,
       chart: {
-        fontFamily: "Outfit, sans-serif",
+        fontFamily: "inherit",
         height: 310,
         type: "area",
         toolbar: {
@@ -181,7 +181,7 @@ export default function StatisticsChart() {
         labels: {
           style: {
             fontSize: "12px",
-            fontFamily: "Outfit, sans-serif",
+            fontFamily: "inherit",
             colors: theme === "dark" ? "#94A3B8" : "#6B7280",
           },
         },
@@ -190,7 +190,7 @@ export default function StatisticsChart() {
         labels: {
           style: {
             fontSize: "12px",
-            fontFamily: "Outfit, sans-serif",
+            fontFamily: "inherit",
             colors: theme === "dark" ? "#94A3B8" : "#6B7280",
           },
         },

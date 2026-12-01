@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import {
   DxcFactGrid,
   DxcLink,
@@ -20,6 +22,8 @@ export default async function InstructorDetailPage({
 }: {
   params: Params;
 }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/instructors/[id]");
   const { id } = await params;
   const raw = await fetchAdminInstructor(id);
@@ -39,35 +43,34 @@ export default async function InstructorDetailPage({
         title={instructor.publicName}
         actions={
           <DxcLink href="/instructors" className="text-sm text-brand-500">
-            بازگشت
-          </DxcLink>
+            {copy(locale, "m972515c439c7")}</DxcLink>
         }
       />
-      <DxcPanel title="پروفایل مدرس">
+      <DxcPanel title={copy(locale, "m1957bafae19a")}>
         <DxcFactGrid
           facts={[
             {
-              label: "وضعیت",
+              label: copy(locale, "m55518965c603"),
               value: (
                 <DxcStatusBadge status={instructor.status} label={instructor.status} />
               ),
             },
-            { label: "کاربر", value: instructor.user.displayName },
-            { label: "ایمیل", value: instructor.user.email },
+            { label: copy(locale, "m32398f044b55"), value: instructor.user.displayName },
+            { label: copy(locale, "mf1ad423d68cf"), value: instructor.user.email },
             {
-              label: "کمیسیون",
+              label: copy(locale, "m3806923c4ab9"),
               value:
                 instructor.commissionBps != null
                   ? `${(instructor.commissionBps / 100).toFixed(2)}%`
                   : "—",
             },
             {
-              label: "موجودی قابل برداشت",
+              label: copy(locale, "mf9a8b9fc0a0e"),
               value: instructor.wallet
-                ? formatTomanFa(Number(instructor.wallet.availableToman))
+                ? formatTomanFa(locale, Number(instructor.wallet.availableToman))
                 : "—",
             },
-            { label: "عضویت", value: formatDateFa(instructor.createdAt) },
+            { label: copy(locale, "mdd82969f5c95"), value: formatDateFa(locale, instructor.createdAt) },
           ]}
         />
       </DxcPanel>

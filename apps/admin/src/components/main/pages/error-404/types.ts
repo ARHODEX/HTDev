@@ -1,6 +1,6 @@
 export interface Error404Props {
-  title?: string;
   kicker?: string;
+  message?: string;
   homeLinkText?: string;
   homeHref?: string;
   className?: string;

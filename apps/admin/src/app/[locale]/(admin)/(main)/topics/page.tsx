@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import {
   DxcActionLink,
   DxcDataTable,
@@ -24,6 +26,8 @@ export default async function TopicsPage({
 }: {
   searchParams: Promise<{ q?: string; status?: string; page?: string }>;
 }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/topics");
   const sp = await searchParams;
   const page = parsePage(sp.page);
@@ -38,48 +42,48 @@ export default async function TopicsPage({
   return (
     <>
       <DxcPageHeader
-        eyebrow="کاتالوگ"
-        title="تاپیک‌ها"
-        description="واژگان و صفحات موضوعی SEO با شمارش دوره و مقاله."
+        eyebrow={copy(locale, "m83f8b96a07c2")}
+        title={copy(locale, "m1217ed895224")}
+        description={copy(locale, "m7d9c88c24b8b")}
         actions={
-          <DxcActionLink href="/topics/new">تاپیک جدید</DxcActionLink>
+          <DxcActionLink href="/topics/new">{copy(locale, "mcfca337e5d93")}</DxcActionLink>
         }
       />
       <DxcPanel>
         <DxcFilterBar>
-          <DxcFilterField label="جستجو">
+          <DxcFilterField label={copy(locale, "m1fc039e00500")}>
             <Input name="q" defaultValue={sp.q ?? ""} />
           </DxcFilterField>
-          <DxcFilterField label="وضعیت">
+          <DxcFilterField label={copy(locale, "m55518965c603")}>
             <select
               name="status"
               defaultValue={sp.status ?? ""}
               className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm dark:border-gray-800 dark:bg-transparent"
             >
-              <option value="">همه</option>
-              <option value="DRAFT">پیش‌نویس</option>
-              <option value="PUBLISHED">منتشرشده</option>
-              <option value="ARCHIVED">بایگانی</option>
+              <option value="">{copy(locale, "mbf742c5a3d64")}</option>
+              <option value="DRAFT">{copy(locale, "m7d739ea1cc07")}</option>
+              <option value="PUBLISHED">{copy(locale, "m082d672dafc4")}</option>
+              <option value="ARCHIVED">{copy(locale, "m5ac3e17b1057")}</option>
             </select>
           </DxcFilterField>
           <input type="hidden" name="page" value="1" />
         </DxcFilterBar>
         {!data ? (
-          <DxcErrorState title="خطا" description="دریافت تاپیک‌ها ممکن نشد." />
+          <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "ma73137ce0e0e")} />
         ) : data.items.length === 0 ? (
-          <DxcEmptyState title="تاپیکی یافت نشد" />
+          <DxcEmptyState title={copy(locale, "meaf1d6fcfe2d")} />
         ) : (
           <>
             <DxcDataTable
               headers={[
-                "نام",
-                "اسلاگ",
-                "والد",
-                "وضعیت",
-                "دوره",
-                "مقاله",
-                "ترتیب",
-                "عملیات",
+                copy(locale, "m45dd06ba40e4"),
+                copy(locale, "ma5df06bf169d"),
+                copy(locale, "m8ae54bd449de"),
+                copy(locale, "m55518965c603"),
+                copy(locale, "m053abf8d2b90"),
+                copy(locale, "m00dd211644fd"),
+                copy(locale, "m1444ee0065a6"),
+                copy(locale, "m8d1cc546f412"),
               ]}
             >
               {data.items.map((t) => (
@@ -95,11 +99,11 @@ export default async function TopicsPage({
                     <DxcStatusBadge
                       key="st"
                       status={t.status}
-                      label={publicationStatusLabel(t.status)}
+                      label={publicationStatusLabel(locale, t.status)}
                     />,
-                    t.courseCount.toLocaleString("fa-IR"),
-                    t.articleCount.toLocaleString("fa-IR"),
-                    t.sortOrder.toLocaleString("fa-IR"),
+                    t.courseCount.toLocaleString(locale === "en" ? "en-US" : "fa-IR"),
+                    t.articleCount.toLocaleString(locale === "en" ? "en-US" : "fa-IR"),
+                    t.sortOrder.toLocaleString(locale === "en" ? "en-US" : "fa-IR"),
                   ]}
                   actions={
                     <DxcRowActions

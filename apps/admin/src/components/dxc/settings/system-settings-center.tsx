@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import {
   Alert,
@@ -133,45 +135,47 @@ type SectionId = "overview" | CategoryId | "audit";
 
 type SecretMode = "keep" | "replace" | "clear";
 
-const ENUM_OPTIONS: Record<string, Array<{ value: string; label: string }>> = {
+function ENUM_OPTIONS(locale: string): Record<string, Array<{ value: string; label: string }>> {
+  return {
   "finance.unassignedOrderRule": [
-    { value: "PLATFORM_ONLY", label: "فقط پلتفرم (PLATFORM_ONLY)" },
+    { value: "PLATFORM_ONLY", label: copy(locale, "mce6eeb8a2379") },
   ],
   "video.security.segmentDeliveryMode": [
     { value: "secure_link", label: "secure_link" },
     { value: "auth_request", label: "auth_request" },
   ],
 };
+}
 
-function statusLabel(status: string) {
+function statusLabel(locale: string, status: string) {
   switch (status) {
     case "configured":
-      return "پیکربندی‌شده";
+      return copy(locale, "m96e9944e6c0c");
     case "env_managed":
-      return "محیط";
+      return copy(locale, "m0350109646e2");
     case "missing":
-      return "ناقص";
+      return copy(locale, "m05a98b4f0db9");
     case "invalid":
-      return "نامعتبر";
+      return copy(locale, "mf9a4c35d0349");
     case "defaulted":
-      return "پیش‌فرض";
+      return copy(locale, "m523e2d7ccf9e");
     case "not_implemented":
-      return "پیاده‌سازی نشده";
+      return copy(locale, "m55a00ae3cb8e");
     default:
       return status;
   }
 }
 
-function sourceLabel(source: string) {
+function sourceLabel(locale: string, source: string) {
   switch (source) {
     case "environment":
-      return "محیط";
+      return copy(locale, "m0350109646e2");
     case "database":
-      return "پایگاه‌داده";
+      return copy(locale, "mdfb58719a939");
     case "default":
-      return "پیش‌فرض";
+      return copy(locale, "m523e2d7ccf9e");
     case "missing":
-      return "ندارد";
+      return copy(locale, "m2caaa3e4d8f3");
     case "not_implemented":
       return "—";
     default:
@@ -179,18 +183,18 @@ function sourceLabel(source: string) {
   }
 }
 
-function valueTypeLabel(t: ValueType) {
+function valueTypeLabel(locale: string, t: ValueType) {
   switch (t) {
     case "boolean":
-      return "بولین";
+      return copy(locale, "m14beba8aa768");
     case "number":
-      return "عدد";
+      return copy(locale, "m8bc43dce18cf");
     case "json":
       return "JSON";
     case "secret":
-      return "سکرت";
+      return copy(locale, "m6a83606a0457");
     default:
-      return "متن";
+      return copy(locale, "m40b3121565cb");
   }
 }
 
@@ -220,10 +224,10 @@ function adminHref(deepLink: string | null): string | null {
   return deepLink;
 }
 
-function formatDateTimeFa(iso: string | null): string {
+function formatDateTimeFa(locale: string, iso: string | null): string {
   if (!iso) return "—";
   try {
-    return new Date(iso).toLocaleString("fa-IR", {
+    return new Date(iso).toLocaleString(locale === "en" ? "en-US" : "fa-IR", {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -236,11 +240,11 @@ function formatDateTimeFa(iso: string | null): string {
   }
 }
 
-function displayValuePreview(s: SettingView): string {
-  if (s.isSecret) return s.secretMasked ?? (s.secretPresent ? "••••••••" : "تنظیم نشده");
+function displayValuePreview(locale: string, s: SettingView): string {
+  if (s.isSecret) return s.secretMasked ?? (s.secretPresent ? "••••••••" : copy(locale, "m9ecc687d819e"));
   if (s.valueType === "boolean") {
-    if (s.value === true) return "فعال";
-    if (s.value === false) return "غیرفعال";
+    if (s.value === true) return copy(locale, "m6f637966671d");
+    if (s.value === false) return copy(locale, "md9ba41681180");
     return "—";
   }
   if (s.value == null || s.value === "") return "—";
@@ -268,38 +272,40 @@ function canInlineEdit(s: SettingView, manage: boolean): boolean {
   return Boolean(manage && s.editable && !isHubManaged(s));
 }
 
-function validateDraft(
+function validateDraft(locale: string, 
   setting: SettingView,
   draft: string,
   secretMode: SecretMode,
 ): string | null {
   if (setting.isSecret) {
     if (secretMode === "replace" && !draft.trim()) {
-      return "برای جایگزینی سکرت، مقدار جدید را وارد کنید.";
+      return copy(locale, "mb8d055a51766");
     }
     return null;
   }
   if (setting.valueType === "number") {
-    if (draft.trim() === "") return "مقدار عددی الزامی است.";
-    if (!Number.isFinite(Number(draft))) return "عدد نامعتبر است.";
+    if (draft.trim() === "") return copy(locale, "m5ead0e07aeb6");
+    if (!Number.isFinite(Number(draft))) return copy(locale, "m4f97123e259c");
     return null;
   }
   if (setting.valueType === "json") {
     try {
       JSON.parse(draft || "null");
     } catch {
-      return "JSON نامعتبر است.";
+      return copy(locale, "m38d11c386508");
     }
     return null;
   }
   if (setting.valueType === "boolean") return null;
-  if (ENUM_OPTIONS[setting.key] && draft && !ENUM_OPTIONS[setting.key]?.some((o) => o.value === draft)) {
-    return "مقدار خارج از گزینه‌های مجاز است.";
+  if (ENUM_OPTIONS(locale)[setting.key] && draft && !ENUM_OPTIONS(locale)[setting.key]?.some((o) => o.value === draft)) {
+    return copy(locale, "mfd126f9eb85e");
   }
   return null;
 }
 
 export function SystemSettingsCenter() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const canManage = can("settings.manage");
   const canRead = can("settings.read") || canManage;
@@ -341,7 +347,7 @@ export function SystemSettingsCenter() {
         if (!controller.signal.aborted) {
           setError(err instanceof Error
             ? err.message
-            : "بارگذاری ناموفق");
+            : copy(locale, "mdc110938deec"));
         }
       });
 
@@ -376,7 +382,7 @@ export function SystemSettingsCenter() {
         if (!controller.signal.aborted) {
           setError(err instanceof Error
             ? err.message
-            : "بارگذاری تاریخچه ناموفق");
+            : copy(locale, "m05cf85072397"));
         }
       })
       .finally(() => {
@@ -448,7 +454,7 @@ export function SystemSettingsCenter() {
 
   function requestSave() {
     if (!editing) return;
-    const ve = validateDraft(editing, draft, secretMode);
+    const ve = validateDraft(locale, editing, draft, secretMode);
     if (ve) {
       setFieldError(ve);
       return;
@@ -490,11 +496,11 @@ export function SystemSettingsCenter() {
           body: JSON.stringify({ key: editing.key, value }),
         });
       }
-      setOk(`«${editing.label}» ذخیره شد.`);
+      setOk(copy(locale, "md0556d7d85af", { v0: editing.label }));
       closeEditor();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره ناموفق");
+      setError(err instanceof Error ? err.message : copy(locale, "mae385d2e9c7c"));
     } finally {
       setBusy(false);
     }
@@ -519,7 +525,7 @@ export function SystemSettingsCenter() {
       else setError(result.message);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "آزمون ناموفق");
+      setError(err instanceof Error ? err.message : copy(locale, "ma383b3514a37"));
     } finally {
       setBusy(false);
     }
@@ -528,10 +534,9 @@ export function SystemSettingsCenter() {
   if (!canRead) {
     return (
       <Alert variant="destructive">
-        <AlertTitle>دسترسی ندارید</AlertTitle>
+        <AlertTitle>{copy(locale, "m97269691acc8")}</AlertTitle>
         <AlertDescription>
-          برای مشاهده تنظیمات به مجوز settings.read نیاز است.
-        </AlertDescription>
+          {copy(locale, "m5b7d6d0cde6b")}</AlertDescription>
       </Alert>
     );
   }
@@ -540,49 +545,41 @@ export function SystemSettingsCenter() {
     return (
       <Card>
         <CardContent className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">
-          در حال بارگذاری مرکز پیکربندی سیستم…
-        </CardContent>
+          {copy(locale, "mb2ce774fff19")}</CardContent>
       </Card>
     );
   }
 
   return (
-    <div className="space-y-5" aria-label="مرکز پیکربندی سیستم">
+    <div className="space-y-5" aria-label={copy(locale, "m7d99b10499c8")}>
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        تولید: {formatDateTimeFa(overview.generatedAt)} · منبع واقعی
-        SystemConfigEntry / دامنهٔ هیبرید — بدون دادهٔ ساختگی. سکرت‌ها هرگز
-        به‌صورت خام نمایش داده نمی‌شوند.
-      </p>
+        {copy(locale, "m6baed3dd867a")}{formatDateTimeFa(locale, overview.generatedAt)} {copy(locale, "m20831de9f905")}</p>
 
       {!canManage ? (
         <Alert variant="info">
-          <AlertTitle>فقط مشاهده</AlertTitle>
+          <AlertTitle>{copy(locale, "mda9c752a55ba")}</AlertTitle>
           <AlertDescription>
-            مجوز settings.manage ندارید؛ ویرایش غیرفعال است. Nest مرجع نهایی
-            مجوز است.
-          </AlertDescription>
+            {copy(locale, "m420de080df40")}</AlertDescription>
         </Alert>
       ) : null}
 
       {!overview.integrations.encryption.ready ? (
         <Alert variant="warning">
-          <AlertTitle>رمزنگاری آماده نیست</AlertTitle>
+          <AlertTitle>{copy(locale, "m1415caab5496")}</AlertTitle>
           <AlertDescription>
-            کلید {overview.integrations.encryption.keyEnv} تنظیم نشده؛ ذخیرهٔ
-            سکرت‌های جدید ممکن نیست (fail-closed).
-          </AlertDescription>
+            {copy(locale, "m9433de2b52ff")}{overview.integrations.encryption.keyEnv} {copy(locale, "m4298ece09fae")}</AlertDescription>
         </Alert>
       ) : null}
 
       {error ? (
         <Alert variant="destructive">
-          <AlertTitle>خطا</AlertTitle>
+          <AlertTitle>{copy(locale, "mb6f51cadc402")}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : null}
       {ok ? (
         <Alert variant="success">
-          <AlertTitle>انجام شد</AlertTitle>
+          <AlertTitle>{copy(locale, "m92c111cb9aa3")}</AlertTitle>
           <AlertDescription>{ok}</AlertDescription>
         </Alert>
       ) : null}
@@ -590,18 +587,18 @@ export function SystemSettingsCenter() {
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         {(
           [
-            ["کل تنظیمات", overview.totals.settings],
-            ["پیکربندی‌شده", overview.totals.configured],
-            ["ناقص", overview.totals.missing],
-            ["سکرت", overview.totals.secrets],
-            ["قابل ویرایش", overview.totals.editable],
+            [copy(locale, "mf2cd73f43d4a"), overview.totals.settings],
+            [copy(locale, "m96e9944e6c0c"), overview.totals.configured],
+            [copy(locale, "m05a98b4f0db9"), overview.totals.missing],
+            [copy(locale, "m6a83606a0457"), overview.totals.secrets],
+            [copy(locale, "m848d6678d4ab"), overview.totals.editable],
           ] as const
         ).map(([label, value]) => (
           <Card key={label} className="gap-2 py-4">
             <CardHeader className="gap-1 px-4">
               <CardDescription>{label}</CardDescription>
               <CardTitle className="text-xl tabular-nums">
-                {value.toLocaleString("fa-IR")}
+                {value.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
               </CardTitle>
             </CardHeader>
           </Card>
@@ -612,16 +609,15 @@ export function SystemSettingsCenter() {
         <aside className="space-y-3">
           <Card className="overflow-hidden">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">دسته‌بندی</CardTitle>
+              <CardTitle className="text-base">{copy(locale, "ma4dfaeb7ad8e")}</CardTitle>
               <CardDescription>
-                فقط دسته‌های واقعی رجیستری Backend
-              </CardDescription>
+                {copy(locale, "mc004b4c54953")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-1 px-2 pb-3">
               <NavButton
                 active={section === "overview"}
                 onClick={() => setSection("overview")}
-                label="نمای کلی"
+                label={copy(locale, "mcdcef6d04af1")}
               />
               {categoryNav.map((c) => (
                 <NavButton
@@ -629,9 +625,11 @@ export function SystemSettingsCenter() {
                   active={section === c.id}
                   onClick={() => setSection(c.id)}
                   label={c.label}
-                  meta={`${c.total.toLocaleString("fa-IR")}${
+                  meta={`${c.total.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}${
                     c.missing
-                      ? ` · ${c.missing.toLocaleString("fa-IR")} ناقص`
+                      ? copy(locale, "mMissingCount", {
+                          v0: c.missing.toLocaleString(locale === "en" ? "en-US" : "fa-IR"),
+                        })
                       : ""
                   }`}
                 />
@@ -639,7 +637,7 @@ export function SystemSettingsCenter() {
               <NavButton
                 active={section === "audit"}
                 onClick={() => setSection("audit")}
-                label="تاریخچه تغییرات"
+                label={copy(locale, "m76e53e990dd7")}
               />
             </CardContent>
           </Card>
@@ -649,18 +647,17 @@ export function SystemSettingsCenter() {
           {section === "overview" ? (
             <Card>
               <CardHeader>
-                <CardTitle>وضعیت یکپارچه‌سازی‌ها</CardTitle>
+                <CardTitle>{copy(locale, "mb82e8d4255b2")}</CardTitle>
                 <CardDescription>
-                  خلاصهٔ سلامت — ویرایش دقیق از جدول یا هاب اختصاصی
-                </CardDescription>
+                  {copy(locale, "m600262b75fe6")}</CardDescription>
               </CardHeader>
               <CardContent>
                 <ul className="divide-y divide-gray-100 dark:divide-gray-800">
                   {(
                     [
-                      ["پرداخت", overview.integrations.payments, "/payments"],
-                      ["پیامک", overview.integrations.sms, null],
-                      ["ایمیل", overview.integrations.email, null],
+                      [copy(locale, "m29444d5c436f"), overview.integrations.payments, "/payments"],
+                      [copy(locale, "m79d5dcaa4fa4"), overview.integrations.sms, null],
+                      [copy(locale, "mf1ad423d68cf"), overview.integrations.email, null],
                       [
                         "SpotPlayer",
                         overview.integrations.spotplayer,
@@ -685,15 +682,14 @@ export function SystemSettingsCenter() {
                         color={statusBadgeColor(status)}
                         size="sm"
                       >
-                        {statusLabel(status)}
+                        {statusLabel(locale, status)}
                       </Badge>
                       {href ? (
                         <Link
                           href={href}
                           className="text-brand-500 hover:underline"
                         >
-                          هاب
-                        </Link>
+                          {copy(locale, "m9901306859c1")}</Link>
                       ) : null}
                     </li>
                   ))}
@@ -705,16 +701,15 @@ export function SystemSettingsCenter() {
           {section === "audit" ? (
             <Card>
               <CardHeader>
-                <CardTitle>تاریخچه تغییرات پیکربندی</CardTitle>
+                <CardTitle>{copy(locale, "m224b47433e37")}</CardTitle>
                 <CardDescription>
-                  رویدادهای ممیزی SystemConfig — بدون افشای سکرت
-                </CardDescription>
+                  {copy(locale, "m274073312e17")}</CardDescription>
               </CardHeader>
               <CardContent>
                 {auditLoading ? (
-                  <p className="text-sm text-gray-500">در حال بارگذاری…</p>
+                  <p className="text-sm text-gray-500">{copy(locale, "m51617f693972")}</p>
                 ) : audit.length === 0 ? (
-                  <p className="text-sm text-gray-500">موردی ثبت نشده است.</p>
+                  <p className="text-sm text-gray-500">{copy(locale, "m65dc597cda87")}</p>
                 ) : (
                   <div className="overflow-x-auto">
                     <Table>
@@ -724,26 +719,22 @@ export function SystemSettingsCenter() {
                             isHeader
                             className="px-3 py-2 text-start text-xs font-medium text-gray-500"
                           >
-                            زمان
-                          </TableCell>
+                            {copy(locale, "m0890e940239c")}</TableCell>
                           <TableCell
                             isHeader
                             className="px-3 py-2 text-start text-xs font-medium text-gray-500"
                           >
-                            عملیات
-                          </TableCell>
+                            {copy(locale, "m8d1cc546f412")}</TableCell>
                           <TableCell
                             isHeader
                             className="px-3 py-2 text-start text-xs font-medium text-gray-500"
                           >
-                            خلاصه
-                          </TableCell>
+                            {copy(locale, "m133bc3507ca3")}</TableCell>
                           <TableCell
                             isHeader
                             className="px-3 py-2 text-start text-xs font-medium text-gray-500"
                           >
-                            کلید
-                          </TableCell>
+                            {copy(locale, "m9433de2b52ff")}</TableCell>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -753,7 +744,7 @@ export function SystemSettingsCenter() {
                             className="border-b border-gray-50 dark:border-gray-800/60"
                           >
                             <TableCell className="px-3 py-2 text-sm whitespace-nowrap">
-                              {formatDateTimeFa(row.createdAt)}
+                              {formatDateTimeFa(locale, row.createdAt)}
                             </TableCell>
                             <TableCell className="px-3 py-2 text-sm">
                               {row.action}
@@ -781,14 +772,12 @@ export function SystemSettingsCenter() {
                   <div>
                     <CardTitle>
                       {section === "overview"
-                        ? "همهٔ تنظیمات"
+                        ? copy(locale, "mfcf56fe5470f")
                         : categoryNav.find((c) => c.id === section)?.label ??
-                          "تنظیمات"}
+                          copy(locale, "m98bfeaf67861")}
                     </CardTitle>
                     <CardDescription>
-                      {filtered.length.toLocaleString("fa-IR")} مورد ·
-                      جست‌وجو، فیلتر و ویرایش از کشوی ویرایشگر
-                    </CardDescription>
+                      {filtered.length.toLocaleString(locale === "en" ? "en-US" : "fa-IR")} {copy(locale, "m3464d353afa2")}</CardDescription>
                   </div>
                 </div>
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -796,30 +785,29 @@ export function SystemSettingsCenter() {
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="جست‌وجو در نام یا کلید…"
+                    placeholder={copy(locale, "m017081f72b7a")}
                     className="sm:max-w-xs"
                   />
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
                     className="h-11 rounded-[10px] border border-gray-300 bg-white px-3 text-sm text-gray-800 shadow-theme-xs dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-                    aria-label="فیلتر وضعیت"
+                    aria-label={copy(locale, "m9241f4c39144")}
                   >
-                    <option value="">همه وضعیت‌ها</option>
-                    <option value="configured">پیکربندی‌شده</option>
-                    <option value="missing">ناقص</option>
-                    <option value="env_managed">محیط</option>
-                    <option value="defaulted">پیش‌فرض</option>
-                    <option value="invalid">نامعتبر</option>
-                    <option value="not_implemented">پیاده‌سازی نشده</option>
+                    <option value="">{copy(locale, "m7552ab354d1f")}</option>
+                    <option value="configured">{copy(locale, "m96e9944e6c0c")}</option>
+                    <option value="missing">{copy(locale, "m05a98b4f0db9")}</option>
+                    <option value="env_managed">{copy(locale, "m0350109646e2")}</option>
+                    <option value="defaulted">{copy(locale, "m523e2d7ccf9e")}</option>
+                    <option value="invalid">{copy(locale, "mf9a4c35d0349")}</option>
+                    <option value="not_implemented">{copy(locale, "m55a00ae3cb8e")}</option>
                   </select>
                 </div>
               </CardHeader>
               <CardContent className="px-0 sm:px-0">
                 {filtered.length === 0 ? (
                   <p className="px-6 py-8 text-center text-sm text-gray-500">
-                    تنظیمی با این فیلتر یافت نشد.
-                  </p>
+                    {copy(locale, "m7ec13fba3cf0")}</p>
                 ) : (
                   <>
                     <div className="hidden overflow-x-auto md:block">
@@ -828,12 +816,12 @@ export function SystemSettingsCenter() {
                           <TableRow className="border-y border-gray-100 dark:border-gray-800">
                             {(
                               [
-                                "تنظیم",
-                                "نوع",
-                                "وضعیت",
-                                "مقدار",
-                                "آخرین تغییر",
-                                "ویرایشگر",
+                                copy(locale, "m88604b7e5dd2"),
+                                copy(locale, "md2e35a1f2c99"),
+                                copy(locale, "m55518965c603"),
+                                copy(locale, "m65a8a8b7ac68"),
+                                copy(locale, "me5ee531b4c66"),
+                                copy(locale, "mb87247b28e24"),
                                 "",
                               ] as const
                             ).map((h) => (
@@ -862,7 +850,7 @@ export function SystemSettingsCenter() {
                                 </code>
                               </TableCell>
                               <TableCell className="px-4 py-3 text-sm whitespace-nowrap">
-                                {valueTypeLabel(s.valueType)}
+                                {valueTypeLabel(locale, s.valueType)}
                               </TableCell>
                               <TableCell className="px-4 py-3">
                                 <Badge
@@ -870,14 +858,14 @@ export function SystemSettingsCenter() {
                                   color={statusBadgeColor(s.status)}
                                   size="sm"
                                 >
-                                  {statusLabel(s.status)}
+                                  {statusLabel(locale, s.status)}
                                 </Badge>
                               </TableCell>
                               <TableCell className="max-w-[180px] truncate px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
-                                {displayValuePreview(s)}
+                                {displayValuePreview(locale, s)}
                               </TableCell>
                               <TableCell className="px-4 py-3 text-sm whitespace-nowrap text-gray-500">
-                                {formatDateTimeFa(s.updatedAt)}
+                                {formatDateTimeFa(locale, s.updatedAt)}
                               </TableCell>
                               <TableCell className="px-4 py-3 text-xs text-gray-400">
                                 {s.updatedById ? (
@@ -894,7 +882,7 @@ export function SystemSettingsCenter() {
                                   variant={canInlineEdit(s, canManage) ? "outline" : "ghost"}
                                   onClick={() => openEditor(s)}
                                 >
-                                  {canInlineEdit(s, canManage) ? "ویرایش" : "جزئیات"}
+                                  {canInlineEdit(s, canManage) ? copy(locale, "mac60ae7a6877") : copy(locale, "m5bccf844114d")}
                                 </Button>
                               </TableCell>
                             </TableRow>
@@ -923,15 +911,15 @@ export function SystemSettingsCenter() {
                               color={statusBadgeColor(s.status)}
                               size="sm"
                             >
-                              {statusLabel(s.status)}
+                              {statusLabel(locale, s.status)}
                             </Badge>
                           </div>
                           <p className="mb-1 text-xs text-gray-500">
-                            {valueTypeLabel(s.valueType)} ·{" "}
-                            {displayValuePreview(s)}
+                            {valueTypeLabel(locale, s.valueType)} ·{" "}
+                            {displayValuePreview(locale, s)}
                           </p>
                           <p className="mb-3 text-xs text-gray-400">
-                            {formatDateTimeFa(s.updatedAt)}
+                            {formatDateTimeFa(locale, s.updatedAt)}
                             {s.updatedById
                               ? ` · ${s.updatedById.slice(0, 8)}…`
                               : ""}
@@ -942,7 +930,7 @@ export function SystemSettingsCenter() {
                             className="w-full"
                             onClick={() => openEditor(s)}
                           >
-                            {canInlineEdit(s, canManage) ? "ویرایش" : "جزئیات"}
+                            {canInlineEdit(s, canManage) ? copy(locale, "mac60ae7a6877") : copy(locale, "m5bccf844114d")}
                           </Button>
                         </div>
                       ))}
@@ -979,18 +967,17 @@ export function SystemSettingsCenter() {
                     color={statusBadgeColor(editing.status)}
                     size="sm"
                   >
-                    {statusLabel(editing.status)}
+                    {statusLabel(locale, editing.status)}
                   </Badge>
                   <Badge variant="light" color="gray" size="sm">
-                    {valueTypeLabel(editing.valueType)}
+                    {valueTypeLabel(locale, editing.valueType)}
                   </Badge>
                   <Badge variant="light" color="info" size="sm">
-                    منبع: {sourceLabel(editing.source)}
+                    {copy(locale, "m4772504e28d9")}{sourceLabel(locale, editing.source)}
                   </Badge>
                   {editing.restartRequired ? (
                     <Badge variant="light" color="warning" size="sm">
-                      نیاز به ری‌استارت
-                    </Badge>
+                      {copy(locale, "m0e3e9017a279")}</Badge>
                   ) : null}
                 </div>
               </SheetHeader>
@@ -1001,21 +988,20 @@ export function SystemSettingsCenter() {
                     href={adminHref(editing.deepLink)!}
                     className="text-sm text-brand-500 hover:underline"
                   >
-                    باز کردن هاب اختصاصی
-                  </Link>
+                    {copy(locale, "mc6bd461d4f9c")}</Link>
                 ) : null}
 
                 {!canInlineEdit(editing, canManage) ? (
                   <Alert variant="info">
-                    <AlertTitle>فقط خواندنی / هاب اختصاصی</AlertTitle>
+                    <AlertTitle>{copy(locale, "m13c539c6e4c0")}</AlertTitle>
                     <AlertDescription>
                       {isHubManaged(editing)
-                        ? "این مورد از هاب اختصاصی مدیریت می‌شود؛ ذخیرهٔ مستقیم SystemConfig برای آن مجاز نیست."
+                        ? copy(locale, "m285d4e37666f")
                         : editing.ownership === "env" || editing.envPresent
-                          ? "این مقدار تحت مالکیت محیط استقرار است و از پنل بازنویسی نمی‌شود."
+                          ? copy(locale, "mc8465bb9e826")
                           : !canManage
-                            ? "مجوز settings.manage ندارید."
-                            : "این تنظیم از پنل قابل ویرایش نیست."}
+                            ? copy(locale, "m45bd8884d344")
+                            : copy(locale, "m771f18cbe7b5")}
                     </AlertDescription>
                   </Alert>
                 ) : null}
@@ -1023,21 +1009,20 @@ export function SystemSettingsCenter() {
                 {editing.isSecret ? (
                   <div className="space-y-3">
                     <p className="text-sm text-gray-600 dark:text-gray-300">
-                      وضعیت فعلی:{" "}
+                      {copy(locale, "mb9afc5c6e16a")}{" "}
                       <strong>
-                        {editing.secretMasked ?? "تنظیم نشده"}
+                        {editing.secretMasked ?? copy(locale, "m9ecc687d819e")}
                       </strong>
                     </p>
                     <p className="text-xs text-gray-400">
-                      خالی گذاشتن = حفظ مقدار قبلی. سکرت هرگز در API/UI برنمی‌گردد.
-                    </p>
+                      {copy(locale, "m3f121332e0a2")}</p>
                     <div className="flex flex-col gap-2">
                       {(
                         [
-                          ["keep", "نگه‌داشتن"],
-                          ["replace", "جایگزینی"],
+                          ["keep", copy(locale, "m97faa1f1c0f3")],
+                          ["replace", copy(locale, "m8042991ac946")],
                           ...(editing.clearable
-                            ? ([["clear", "پاک‌کردن"]] as const)
+                            ? ([["clear", copy(locale, "mfef8f32fe86c")]] as const)
                             : []),
                         ] as const
                       ).map(([mode, label]) => (
@@ -1058,7 +1043,7 @@ export function SystemSettingsCenter() {
                     </div>
                     {secretMode === "replace" ? (
                       <div className="space-y-1.5">
-                        <Label htmlFor="secret-draft">مقدار جدید</Label>
+                        <Label htmlFor="secret-draft">{copy(locale, "me5224c434ca7")}</Label>
                         <Input
                           id="secret-draft"
                           type="password"
@@ -1073,7 +1058,7 @@ export function SystemSettingsCenter() {
                   </div>
                 ) : editing.valueType === "boolean" ? (
                   <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-700">
-                    <Label htmlFor="bool-switch">فعال</Label>
+                    <Label htmlFor="bool-switch">{copy(locale, "m6f637966671d")}</Label>
                     <Switch
                       id="bool-switch"
                       checked={draft === "true"}
@@ -1081,9 +1066,9 @@ export function SystemSettingsCenter() {
                       onCheckedChange={(v) => setDraft(v ? "true" : "false")}
                     />
                   </div>
-                ) : ENUM_OPTIONS[editing.key] ? (
+                ) : ENUM_OPTIONS(locale)[editing.key] ? (
                   <div className="space-y-1.5">
-                    <Label htmlFor="enum-draft">مقدار</Label>
+                    <Label htmlFor="enum-draft">{copy(locale, "m65a8a8b7ac68")}</Label>
                     <select
                       id="enum-draft"
                       value={draft}
@@ -1091,7 +1076,7 @@ export function SystemSettingsCenter() {
                       onChange={(e) => setDraft(e.target.value)}
                       className="h-11 w-full rounded-[10px] border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                     >
-                      {ENUM_OPTIONS[editing.key]!.map((o) => (
+                      {ENUM_OPTIONS(locale)[editing.key]!.map((o) => (
                         <option key={o.value} value={o.value}>
                           {o.label}
                         </option>
@@ -1100,7 +1085,7 @@ export function SystemSettingsCenter() {
                   </div>
                 ) : editing.valueType === "number" ? (
                   <div className="space-y-1.5">
-                    <Label htmlFor="num-draft">مقدار</Label>
+                    <Label htmlFor="num-draft">{copy(locale, "m65a8a8b7ac68")}</Label>
                     <Input
                       id="num-draft"
                       type="number"
@@ -1113,7 +1098,7 @@ export function SystemSettingsCenter() {
                   editing.valueType === "json" ? (
                   <div className="space-y-1.5">
                     <Label htmlFor="text-draft">
-                      {editing.valueType === "json" ? "JSON" : "مقدار"}
+                      {editing.valueType === "json" ? "JSON" : copy(locale, "m65a8a8b7ac68")}
                     </Label>
                     <Textarea
                       id="text-draft"
@@ -1128,7 +1113,7 @@ export function SystemSettingsCenter() {
                   </div>
                 ) : (
                   <div className="space-y-1.5">
-                    <Label htmlFor="str-draft">مقدار</Label>
+                    <Label htmlFor="str-draft">{copy(locale, "m65a8a8b7ac68")}</Label>
                     <Input
                       id="str-draft"
                       value={draft}
@@ -1146,7 +1131,7 @@ export function SystemSettingsCenter() {
 
                 {editing.key === "sms.sms_ir.api_key" && editing.testable ? (
                   <div className="space-y-2 rounded-xl border border-dashed border-gray-200 p-3 dark:border-gray-700">
-                    <Label htmlFor="sms-dest">شماره آزمون (۰۹…)</Label>
+                    <Label htmlFor="sms-dest">{copy(locale, "m6e3a69351995")}</Label>
                     <Input
                       id="sms-dest"
                       value={smsTestDest}
@@ -1160,12 +1145,11 @@ export function SystemSettingsCenter() {
                       disabled={busy || !canManage}
                       onClick={() => void testSms()}
                     >
-                      ارسال پیامک آزمون
-                    </Button>
+                      {copy(locale, "m58fda38a7435")}</Button>
                     {editing.lastTestedAt ? (
                       <p className="text-xs text-gray-500">
-                        آخرین آزمون: {formatDateTimeFa(editing.lastTestedAt)} —{" "}
-                        {editing.lastTestOk ? "موفق" : "ناموفق"}
+                        {copy(locale, "me32f192a86e2")}{formatDateTimeFa(locale, editing.lastTestedAt)} —{" "}
+                        {editing.lastTestOk ? copy(locale, "mf16db5fdd49c") : copy(locale, "mfb873d2e3706")}
                         {editing.lastTestError
                           ? ` (${editing.lastTestError})`
                           : ""}
@@ -1175,12 +1159,12 @@ export function SystemSettingsCenter() {
                 ) : null}
 
                 <p className="text-xs text-gray-400">
-                  آخرین تغییر: {formatDateTimeFa(editing.updatedAt)}
+                  {copy(locale, "mbe24366dc18f")}{formatDateTimeFa(locale, editing.updatedAt)}
                   {editing.updatedById
-                    ? ` · ویرایشگر: ${editing.updatedById}`
+                    ? copy(locale, "mb5a162dcd0d5", { v0: editing.updatedById })
                     : ""}
                   {editing.version != null
-                    ? ` · نسخه ${editing.version.toLocaleString("fa-IR")}`
+                    ? copy(locale, "m8fc384f8cc95", { v0: editing.version.toLocaleString(locale === "en" ? "en-US" : "fa-IR") })
                     : ""}
                 </p>
               </div>
@@ -1192,15 +1176,14 @@ export function SystemSettingsCenter() {
                   onClick={closeEditor}
                   disabled={busy}
                 >
-                  انصراف
-                </Button>
+                  {copy(locale, "m106dfb4e0f62")}</Button>
                 {canInlineEdit(editing, canManage) ? (
                   <Button
                     type="button"
                     disabled={busy}
                     onClick={requestSave}
                   >
-                    {busy ? "…" : "ذخیره"}
+                    {busy ? "…" : copy(locale, "m08545fb67811")}
                   </Button>
                 ) : null}
               </SheetFooter>
@@ -1212,11 +1195,11 @@ export function SystemSettingsCenter() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>تأیید ذخیره</DialogTitle>
+            <DialogTitle>{copy(locale, "m8e8f34003825")}</DialogTitle>
             <DialogDescription>
               {editing?.isSecret
-                ? "در حال تغییر یک سکرت حساس هستید. مقدار قبلی هرگز در UI نمایش داده نمی‌شود."
-                : "این تنظیم ممکن است به ری‌استارت سرویس نیاز داشته باشد."}
+                ? copy(locale, "me76487614439")
+                : copy(locale, "m655caf607677")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -1225,11 +1208,9 @@ export function SystemSettingsCenter() {
               onClick={() => setConfirmOpen(false)}
               disabled={busy}
             >
-              بازگشت
-            </Button>
+              {copy(locale, "m972515c439c7")}</Button>
             <Button onClick={() => void persistSave()} disabled={busy}>
-              تأیید و ذخیره
-            </Button>
+              {copy(locale, "mf5c2e4175a37")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

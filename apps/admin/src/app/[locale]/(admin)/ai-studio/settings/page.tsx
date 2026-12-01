@@ -1,3 +1,5 @@
+import { getLocale, getTranslations } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import { AiStudioSettingsForm } from "@/components/dxc/ai-studio/ai-studio-settings-form";
 import {
   DxcErrorState,
@@ -11,6 +13,9 @@ import {
 import { requireAdminPage } from "@/lib/require-admin";
 
 export default async function Page() {
+  const locale = await getLocale();
+  const nav = await getTranslations("sidebar.items");
+
   await requireAdminPage("/ai-studio/settings");
   let settings = null;
   let models: Array<{ id: string; ownedBy?: string; contextLength?: number }> = [];
@@ -29,13 +34,13 @@ export default async function Page() {
   return (
     <div>
       <DxcPageHeader
-        eyebrow="AI Studio"
-        title="تنظیمات AI"
-        description="بودجه، مدل پیش‌فرض و کلید ارائه‌دهنده — بدون نمایش secret."
+        eyebrow={nav("aiStudio")}
+        title={copy(locale, "m09926c1b8f0b")}
+        description={copy(locale, "m195d757e6392")}
       />
       <DxcPanel>
         {!settings ? (
-          <DxcErrorState title="بارگذاری تنظیمات ناموفق بود" />
+          <DxcErrorState title={copy(locale, "m9f352d3b4d4e")} />
         ) : (
           <AiStudioSettingsForm initial={settings} models={models} />
         )}

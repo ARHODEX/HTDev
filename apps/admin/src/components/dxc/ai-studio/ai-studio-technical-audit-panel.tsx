@@ -1,14 +1,18 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useEffect, useState } from "react";
 import { Button, Notice } from "@/components/dxc/zharfa-ui-shim";
-import { DisinabBadge, DisinabMark, DisinabPlate } from "@/components/dxc/disinab-shim";
+import { DisinabBadge, DisinabPlate } from "@/components/dxc/disinab-shim";
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { authFetch } from "@/lib/api-client";
 
 type Row = Record<string, unknown>;
 
 export function AiStudioTechnicalAuditPanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const allowed = can("ai_studio.audit.read");
   const [items, setItems] = useState<Row[]>([]);
@@ -61,7 +65,7 @@ export function AiStudioTechnicalAuditPanel() {
 
     void fetchInitial().catch((err: unknown) => {
       if (!cancelled) {
-        setError(err instanceof Error ? err.message : "خطا");
+        setError(err instanceof Error ? err.message : copy(locale, "mb6f51cadc402"));
       }
     });
 
@@ -82,7 +86,7 @@ export function AiStudioTechnicalAuditPanel() {
       setMsg(JSON.stringify(res).slice(0, 240));
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "ناموفق");
+      setError(e instanceof Error ? e.message : copy(locale, "mfb873d2e3706"));
     } finally {
       setBusy(false);
     }
@@ -90,47 +94,45 @@ export function AiStudioTechnicalAuditPanel() {
 
   if (!allowed) {
     return (
-      <Notice tone="warning" title="توجه">
-        مجوز لازم است.
-      </Notice>
+      <Notice tone="warning" title={copy(locale, "m0d28b280e4d6")}>
+        {copy(locale, "m512b42c89b34")}</Notice>
     );
   }
 
   return (
-    <div className="stack-lg">
+    <div className="space-y-4">
       <DisinabPlate className="disinab--admin-hero">
-        <DisinabMark>TECH</DisinabMark>
-        <DisinabBadge>Rules v1</DisinabBadge>
+<DisinabBadge>Rules v1</DisinabBadge>
         <p className="disinab__kicker">Technical SEO Audit</p>
-        <h1 className="disinab__title">ممیزی فنی سئو</h1>
-        <p className="disinab__lede">فقط dxcode.ir — محافظت SSRF، امتیاز از قوانین مستند wave18-v1.</p>
+        <h1 className="disinab__title">{copy(locale, "m33d03457c07d")}</h1>
+        <p className="disinab__lede">{copy(locale, "m3b10787ab772")}</p>
         <Button type="button" disabled={busy} onClick={() => void scan()}>
-          {busy ? "در حال اجرا…" : "اجرای تحلیل"}
+          {busy ? copy(locale, "ma8c5184bf8ca") : copy(locale, "mebec364635ec")}
         </Button>
       </DisinabPlate>
       {error ? (
-        <Notice tone="error" title="خطا">
+        <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>
           {error}
         </Notice>
       ) : null}
       {msg ? (
-        <Notice tone="success" title="نتیجه">
+        <Notice tone="success" title={copy(locale, "m7daf35dff762")}>
           {msg}
         </Notice>
       ) : null}
       {extra ? <p className="dxc-table__muted">{extra}</p> : null}
-      <p className="dxc-table__muted">تعداد: {total}</p>
+      <p className="dxc-table__muted">{copy(locale, "m37de179c9ec7")} {new Intl.NumberFormat(locale).format(total)}</p>
       <div className="dxc-table-wrap">
         <table className="dxc-table">
           <thead>
             <tr>
-              <th>امتیاز</th><th>بحرانی</th><th>هشدار</th><th>فرصت</th><th>زمان</th>
+              <th>{copy(locale, "m96cd574175c6")}</th><th>{copy(locale, "m1ffaead6fd91")}</th><th>{copy(locale, "me161777334d4")}</th><th>{copy(locale, "me191dcaa10e8")}</th><th>{copy(locale, "m0890e940239c")}</th>
             </tr>
           </thead>
           <tbody>
             {items.length === 0 ? (
               <tr>
-                <td colSpan={8}>خالی</td>
+                <td colSpan={8}>{copy(locale, "m8add49191a07")}</td>
               </tr>
             ) : (
               items.map((row, idx) => (

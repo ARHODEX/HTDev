@@ -1,3 +1,5 @@
+import { enumLabel } from "@/i18n/enums";
+
 /** Client-safe ticket types + labels (no next/headers). */
 
 export type TicketStatus =
@@ -59,21 +61,8 @@ export type PublicTicket = {
   }[];
 };
 
-export function ticketStatusLabel(status: TicketStatus): string {
-  switch (status) {
-    case "OPEN":
-      return "باز";
-    case "IN_PROGRESS":
-      return "در حال رسیدگی";
-    case "WAITING_FOR_USER":
-      return "در انتظار پاسخ شما";
-    case "RESOLVED":
-      return "حل‌شده";
-    case "CLOSED":
-      return "بسته";
-    default:
-      return status;
-  }
+export function ticketStatusLabel(locale: string, status: TicketStatus): string {
+  return enumLabel(locale, "ticketStatus", status);
 }
 
 export function ticketStatusBadge(

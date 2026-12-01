@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { translateAdminPayload } from "@/i18n/api-error";
+import { copy } from "@/i18n/copy";
 import dynamic from "next/dynamic";
 import { useLayoutEffect,
   useCallback,
@@ -23,9 +26,14 @@ import { MarkdownMediaTextarea } from "./markdown-media-textarea";
 import "@uiw/react-md-editor/markdown-editor.css";
 import "@uiw/react-markdown-preview/markdown.css";
 
+function EditorLoading() {
+  const locale = useLocale();
+  return <div className="md-editor__loading">{copy(locale, "m602959a10247")}</div>;
+}
+
 const MDEditor = dynamic(() => import("@uiw/react-md-editor"), {
   ssr: false,
-  loading: () => <div className="md-editor__loading">بارگذاری ویرایشگر…</div>,
+  loading: () => <EditorLoading />,
 });
 
 const MarkdownPreview = dynamic(
@@ -74,27 +82,27 @@ function mediaSnippet(kind: EditorMediaKind, url: string, alt: string) {
   return `\n![${alt}](${url})\n`;
 }
 
-function zharfaFaq(): ICommand {
+function zharfaFaq(locale: string): ICommand {
   return {
     name: "zharfa-faq",
     keyCommand: "zharfa-faq",
-    buttonProps: { "aria-label": "پرسش‌وپاسخ", title: "پرسش‌وپاسخ" },
-    icon: labelIcon("پرسش"),
+    buttonProps: { "aria-label": copy(locale, "mad49201546b4"), title: copy(locale, "mad49201546b4") },
+    icon: labelIcon(copy(locale, "m169f6ec8c3d4")),
     execute: (state, api) => {
-      const answer = state.selectedText || "پاسخ این پرسش";
-      insertSnippet(api, `!faq[سؤال شما]\n${answer}\n!/faq\n`);
+      const answer = state.selectedText || copy(locale, "m6c00ac4ee1d0");
+      insertSnippet(api, copy(locale, "mf09894d37673", { v0: answer }));
     },
   };
 }
 
-function zharfaCourse(): ICommand {
+function zharfaCourse(locale: string): ICommand {
   return {
     name: "zharfa-course",
     keyCommand: "zharfa-course",
-    buttonProps: { "aria-label": "کارت دوره", title: "کارت دوره" },
-    icon: labelIcon("دوره"),
+    buttonProps: { "aria-label": copy(locale, "m6537fb5e691c"), title: copy(locale, "m6537fb5e691c") },
+    icon: labelIcon(copy(locale, "m053abf8d2b90")),
     execute: (_state, api) => {
-      const slug = window.prompt("اسلاگ دوره", "clean-architecture");
+      const slug = window.prompt(copy(locale, "m8e71182c17cc"), "clean-architecture");
       if (!slug) return;
       insertSnippet(api, `!course[${slug.trim()}]`);
     },
@@ -106,58 +114,60 @@ type MediaOpeners = {
   openVideo: (api: TextAreaTextApi) => void;
 };
 
-function buildCommands(media: MediaOpeners): ICommand[] {
+function buildCommands(locale: string, media: MediaOpeners): ICommand[] {
   const imageCmd: ICommand = {
     name: "zharfa-image",
     keyCommand: "zharfa-image",
-    buttonProps: { "aria-label": "عکس", title: "درج تصویر" },
-    icon: commands.image.icon ?? labelIcon("عکس"),
+    buttonProps: { "aria-label": copy(locale, "me682d1ad8da3"), title: copy(locale, "mdfca3899d18b") },
+    icon: commands.image.icon ?? labelIcon(copy(locale, "me682d1ad8da3")),
     execute: (_state, api) => media.openImage(api),
   };
   const videoCmd: ICommand = {
     name: "zharfa-video",
     keyCommand: "zharfa-video",
-    buttonProps: { "aria-label": "ویدیو", title: "درج ویدیو" },
-    icon: labelIcon("ویدیو"),
+    buttonProps: { "aria-label": copy(locale, "m76d6c01aa106"), title: copy(locale, "mf7651e7e6890") },
+    icon: labelIcon(copy(locale, "m76d6c01aa106")),
     execute: (_state, api) => media.openVideo(api),
   };
 
   return [
-    withFa(commands.bold, "بولد"),
-    withFa(commands.italic, "ایتالیک"),
-    withFa(commands.strikethrough, "خط‌خورده"),
-    withFa(commands.hr, "خط جداکننده"),
+    withFa(commands.bold, copy(locale, "m0d6b43013a68")),
+    withFa(commands.italic, copy(locale, "m3164c9b61ca7")),
+    withFa(commands.strikethrough, copy(locale, "mdf1bdcca1fde")),
+    withFa(commands.hr, copy(locale, "ma5c702090808")),
     commands.divider,
-    withFa(commands.title1, "عنوان H1"),
-    withFa(commands.title2, "عنوان H2"),
-    withFa(commands.title3, "زیرعنوان H3"),
-    withFa(commands.title4, "عنوان H4"),
+    withFa(commands.title1, copy(locale, "m7a6646a50b36")),
+    withFa(commands.title2, copy(locale, "meaa12494f9a2")),
+    withFa(commands.title3, copy(locale, "m328204feb30e")),
+    withFa(commands.title4, copy(locale, "mca552bfe127e")),
     commands.divider,
-    withFa(commands.link, "لینک"),
-    withFa(commands.quote, "نقل‌قول"),
-    withFa(commands.code, "کد درون‌خطی"),
-    withFa(commands.codeBlock, "بلوک کد"),
+    withFa(commands.link, copy(locale, "m3d5159de29b6")),
+    withFa(commands.quote, copy(locale, "ma8b30047cb87")),
+    withFa(commands.code, copy(locale, "md8008707d79d")),
+    withFa(commands.codeBlock, copy(locale, "ma4ed1923c6de")),
     commands.divider,
-    withFa(commands.unorderedListCommand, "فهرست"),
-    withFa(commands.orderedListCommand, "فهرست شماره‌دار"),
-    withFa(commands.checkedListCommand, "چک‌لیست"),
+    withFa(commands.unorderedListCommand, copy(locale, "md0a83471114b")),
+    withFa(commands.orderedListCommand, copy(locale, "maf6e82b25172")),
+    withFa(commands.checkedListCommand, copy(locale, "mf74b46eadf8c")),
     commands.divider,
-    withFa(commands.table, "جدول"),
+    withFa(commands.table, copy(locale, "mdce434d56a32")),
     imageCmd,
     commands.divider,
     videoCmd,
-    zharfaFaq(),
-    zharfaCourse(),
+    zharfaFaq(locale),
+    zharfaCourse(locale),
   ];
 }
 
-const EXTRA_COMMANDS: ICommand[] = [
-  withFa(commands.codeEdit, "فقط ویرایش"),
-  withFa(commands.codeLive, "ویرایش + پیش‌نمایش"),
-  withFa(commands.codePreview, "فقط پیش‌نمایش"),
+function EXTRA_COMMANDS(locale: string): ICommand[] {
+  return [
+  withFa(commands.codeEdit, copy(locale, "md1cf3c26b229")),
+  withFa(commands.codeLive, copy(locale, "mb211293739ff")),
+  withFa(commands.codePreview, copy(locale, "m47908419a027")),
   commands.divider,
-  withFa(commands.fullscreen, "تمام‌صفحه"),
+  withFa(commands.fullscreen, copy(locale, "m72aa3a0e3425")),
 ];
+}
 
 export function MarkdownEditor({
   id,
@@ -184,6 +194,8 @@ export function MarkdownEditor({
   hint?: string;
   dir?: "rtl" | "ltr" | "auto";
 }) {
+  const locale = useLocale();
+
   const autoId = useId();
   const fieldId = id ?? autoId;
   const [pickerApi, setPickerApi] =
@@ -205,7 +217,7 @@ export function MarkdownEditor({
   }, []);
 
   const toolbar = useMemo(
-    () => buildCommands({ openImage, openVideo }),
+    () => buildCommands(locale, { openImage, openVideo }),
     [openImage, openVideo],
   );
 
@@ -244,12 +256,12 @@ export function MarkdownEditor({
         ? "/api/admin/uploads/lesson-video"
         : "/api/admin/uploads/image";
     const res = await fetch(endpoint, { method: "POST", body });
-    const data = (await res.json()) as { url?: string; message?: string };
+    const data = (await res.json()) as { url?: string; message?: string; code?: string };
     if (!res.ok || !data.url) {
-      window.alert(data.message || "بارگذاری رسانه ناموفق بود.");
+      window.alert(translateAdminPayload(data, locale, copy(locale, "mad48aaee4de1")));
       return true;
     }
-    applyMedia(kind, data.url, kind === "video" ? "ویدیو" : "تصویر");
+    applyMedia(kind, data.url, kind === "video" ? copy(locale, "m76d6c01aa106") : copy(locale, "mde5560842bdf"));
     return true;
   }
 
@@ -269,7 +281,7 @@ export function MarkdownEditor({
           visibleDragbar
           highlightEnable={false}
           commands={toolbar}
-          extraCommands={EXTRA_COMMANDS}
+          extraCommands={EXTRA_COMMANDS(locale)}
           textareaProps={{
             id: fieldId,
             name,
@@ -312,7 +324,7 @@ export function MarkdownEditor({
       </div>
       <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
         {hint ??
-          "عکس و ویدیو از نوار ابزار یا با پیست/رها کردن فایل درج می‌شوند؛ در حالت ویرایش به‌صورت کارت دیده می‌شوند نه URL خام."}
+          copy(locale, "m31f7d63ef355")}
       </p>
 
       <EditorMediaPicker

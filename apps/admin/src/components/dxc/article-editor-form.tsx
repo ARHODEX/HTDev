@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -81,6 +83,8 @@ export function ArticleEditorForm({
   initial?: Partial<ArticleEditorInitial>;
   topicOptions?: TopicOption[];
 }) {
+  const locale = useLocale();
+
   const router = useRouter();
   const [values, setValues] = useState<ArticleEditorInitial>({
     ...EMPTY,
@@ -151,7 +155,7 @@ export function ArticleEditorForm({
       router.push(`/journal/${saved.id}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره مقاله ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m5732acb20432"));
     } finally {
       setLoading(false);
     }
@@ -159,14 +163,14 @@ export function ArticleEditorForm({
 
   async function removeArticle() {
     if (!articleId) return;
-    if (!window.confirm("این مقاله حذف شود؟")) return;
+    if (!window.confirm(copy(locale, "mf246ab72713c"))) return;
     setLoading(true);
     try {
       await authFetch(`/api/admin/articles/${articleId}`, { method: "DELETE" });
       router.push("/journal");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "حذف ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "me7659f5b4467"));
     } finally {
       setLoading(false);
     }
@@ -178,13 +182,13 @@ export function ArticleEditorForm({
         {error ? <DxcFormNotice tone="error" title={error} /> : null}
 
         <SectionPlate
-          index="۰۱"
-          title="محتوای مقاله"
-          hint="عنوان، خلاصه و متن کامل با ویرایشگر حرفه‌ای Markdown."
+          index={copy(locale, "m5da3ed312d05")}
+          title={copy(locale, "mb96281ef64a7")}
+          hint={copy(locale, "m4a52c60464a5")}
         >
           <div className="dxc-content-studio__grid">
             <Field>
-              <FieldLabel>عنوان</FieldLabel>
+              <FieldLabel>{copy(locale, "m1a9bdb20dee4")}</FieldLabel>
               <Input
                 value={values.title}
                 onChange={(e) => patch({ title: e.target.value })}
@@ -192,7 +196,7 @@ export function ArticleEditorForm({
               />
             </Field>
             <Field>
-              <FieldLabel>اسلاگ</FieldLabel>
+              <FieldLabel>{copy(locale, "ma5df06bf169d")}</FieldLabel>
               <Input
                 dir="ltr"
                 className="font-mono text-sm"
@@ -202,7 +206,7 @@ export function ArticleEditorForm({
               />
             </Field>
             <Field className="dxc-content-studio__wide">
-              <FieldLabel>خلاصه</FieldLabel>
+              <FieldLabel>{copy(locale, "m133bc3507ca3")}</FieldLabel>
               <Textarea
                 rows={2}
                 value={values.summary}
@@ -213,7 +217,7 @@ export function ArticleEditorForm({
               <MarkdownEditor
                 id="article-body"
                 name="body"
-                label="متن مقاله"
+                label={copy(locale, "me1e4a35d8129")}
                 required
                 minLength={20}
                 maxLength={60000}
@@ -226,20 +230,20 @@ export function ArticleEditorForm({
         </SectionPlate>
 
         <SectionPlate
-          index="۰۲"
-          title="سئو و رسانهٔ کاور"
-          hint="عنوان و توضیح سئو را دستی تنظیم کنید؛ آنالایزر کنار صفحه راهنمایی می‌کند."
+          index={copy(locale, "me38668afac0c")}
+          title={copy(locale, "m32f9c98884a9")}
+          hint={copy(locale, "maca0c7c9ec97")}
         >
           <div className="dxc-content-studio__grid">
             <Field>
-              <FieldLabel>عنوان سئو</FieldLabel>
+              <FieldLabel>{copy(locale, "mc8019a00ebb0")}</FieldLabel>
               <Input
                 value={values.seoTitle}
                 onChange={(e) => patch({ seoTitle: e.target.value })}
               />
             </Field>
             <Field>
-              <FieldLabel>توضیح سئو</FieldLabel>
+              <FieldLabel>{copy(locale, "m60018f3e8bac")}</FieldLabel>
               <Input
                 value={values.seoDescription}
                 onChange={(e) => patch({ seoDescription: e.target.value })}
@@ -248,7 +252,7 @@ export function ArticleEditorForm({
             <div className="dxc-content-studio__wide">
               <AssetImageField
                 id="article-cover"
-                label="تصویر کاور"
+                label={copy(locale, "m45855691b427")}
                 value={values.coverAsset}
                 disabled={loading}
                 onChange={(coverAsset) => patch({ coverAsset })}
@@ -257,10 +261,10 @@ export function ArticleEditorForm({
             <div className="dxc-content-studio__wide">
               <AssetImageField
                 id="article-og"
-                label="تصویر اشتراک‌گذاری (OG)"
+                label={copy(locale, "m1785ec4ae336")}
                 value={values.ogImage}
                 disabled={loading}
-                placeholder="/media/covers/… یا همان کاور"
+                placeholder={copy(locale, "m0cef5c7b6b65")}
                 onChange={(ogImage) => patch({ ogImage })}
               />
             </div>
@@ -268,12 +272,12 @@ export function ArticleEditorForm({
         </SectionPlate>
 
         <SectionPlate
-          index="۰۳"
-          title="موضوعات و انتشار"
-          hint="دسته‌بندی ژورنال و وضعیت نمایش عمومی."
+          index={copy(locale, "ma92d97beda76")}
+          title={copy(locale, "m55ae116c68cb")}
+          hint={copy(locale, "mbf4fc4fab842")}
         >
           <Field>
-            <FieldLabel>موضوعات</FieldLabel>
+            <FieldLabel>{copy(locale, "m4c12a203f274")}</FieldLabel>
             <div className="flex flex-wrap gap-2">
               {topicOptions.map((t) => {
                 const on = values.topicIds.includes(t.id);
@@ -296,7 +300,7 @@ export function ArticleEditorForm({
           </Field>
           <div className="dxc-content-studio__grid">
             <Field>
-              <FieldLabel>دقیقه مطالعه</FieldLabel>
+              <FieldLabel>{copy(locale, "mb612c3b41fd5")}</FieldLabel>
               <Input
                 inputMode="numeric"
                 value={values.readingMinutes}
@@ -304,7 +308,7 @@ export function ArticleEditorForm({
               />
             </Field>
             <Field>
-              <FieldLabel>ترتیب نمایش</FieldLabel>
+              <FieldLabel>{copy(locale, "m5af8b2b03a43")}</FieldLabel>
               <Input
                 inputMode="numeric"
                 value={values.sortOrder}
@@ -319,8 +323,7 @@ export function ArticleEditorForm({
                 checked={values.published}
                 onChange={(e) => patch({ published: e.target.checked })}
               />
-              منتشرشده
-            </label>
+              {copy(locale, "m082d672dafc4")}</label>
             <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
               <input
                 type="checkbox"
@@ -334,7 +337,7 @@ export function ArticleEditorForm({
 
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={loading}>
-            {loading ? "…" : "ذخیره مقاله"}
+            {loading ? "…" : copy(locale, "m73138909d6da")}
           </Button>
           {articleId ? (
             <Button
@@ -343,8 +346,7 @@ export function ArticleEditorForm({
               disabled={loading}
               onClick={() => void removeArticle()}
             >
-              حذف
-            </Button>
+              {copy(locale, "m2d2bbdc2d694")}</Button>
           ) : null}
         </div>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { copy } from "@/i18n/copy";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +13,7 @@ import { ChevronDownIcon, GearIcon, LogOutIcon, UserCircleIcon } from "@/icons";
 import { useAdminShell } from "@/layout/app-layout/admin-shell-context";
 import { publicWebHref } from "@/lib/site-url";
 import { cn } from "@/utils";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { useState, useTransition } from "react";
 
 function avatarChars(name: string) {
@@ -21,6 +22,8 @@ function avatarChars(name: string) {
 }
 
 export default function UserDropdown() {
+  const locale = useLocale();
+
   const t = useTranslations("userDropdown");
   const { user } = useAdminShell();
   const [isOpen, setIsOpen] = useState(false);
@@ -46,7 +49,7 @@ export default function UserDropdown() {
         payload = await response.json();
       } catch {
         window.alert(
-          "ارتباط با سرویس خروج برقرار نشد؛ وضعیت نشست تأیید نشده است.",
+          copy(locale, "m9075b0e949f0"),
         );
         return;
       }
@@ -63,13 +66,13 @@ export default function UserDropdown() {
         data.serverSessionRevoked === false
       ) {
         window.alert(
-          "خروج از مرورگر انجام شد، اما ابطال نشست در سرور تأیید نشد.",
+          copy(locale, "m052a79ee3346"),
         );
       } else if (
         !response.ok ||
         data.ok !== true
       ) {
-        window.alert("خروج ناموفق بود. دوباره تلاش کنید.");
+        window.alert(copy(locale, "me79e0325b1ee"));
         return;
       }
       // Leave basePath `/admin` → storefront login on :3000
@@ -133,16 +136,14 @@ export default function UserDropdown() {
             />
           }
         >
-          حساب دانشجو
-        </DropdownMenuItem>
+          {copy(locale, "mcce0889abcae")}</DropdownMenuItem>
 
         <DropdownMenuItem
           render={
             <a href={publicWebHref("/") ?? "#"} target="_blank" rel="noreferrer" />
           }
         >
-          مشاهدهٔ سایت
-        </DropdownMenuItem>
+          {copy(locale, "m1f07e57c2fed")}</DropdownMenuItem>
 
         <DropdownMenuSeparator />
 

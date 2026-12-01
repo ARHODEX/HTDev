@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { allowedOrderTransitions } from "@/lib/admin-rbac";
 import { useRouter } from "@/i18n/navigation";
@@ -10,7 +12,7 @@ import { orderStatusLabel } from "@/lib/commerce-shared";
 import { DxcStatusBadge } from "@/components/dxc/page-kit";
 import { cn } from "@/utils";
 
-function confirmCopy(nextStatus: string): {
+function confirmCopy(locale: string, nextStatus: string): {
   title: string;
   description: string;
   confirmLabel: string;
@@ -18,34 +20,34 @@ function confirmCopy(nextStatus: string): {
 } {
   if (nextStatus === "REFUNDED") {
     return {
-      title: "تأیید بازپرداخت اداری",
+      title: copy(locale, "m77f569e05112"),
       description:
-        "وضعیت سفارش REFUNDED می‌شود، دسترسی داخلی طبق Wave A لغو می‌شود، و دفترکل جبران می‌شود. این عمل اثبات برگشت پول از درگاه نیست.",
-      confirmLabel: "ثبت بازپرداخت",
+        copy(locale, "m8b7df2aa1d0a"),
+      confirmLabel: copy(locale, "m5415c8b5afcc"),
       confirmDanger: true,
     };
   }
   if (nextStatus === "PAID") {
     return {
-      title: "تأیید دستی پرداخت",
+      title: copy(locale, "mc543e5637cc7"),
       description:
-        "تأیید دستی پرداخت فقط وقتی مجاز است که شواهد درگاه دارید. با ادامه، صف صدور لایسنس نیز آغاز می‌شود.",
-      confirmLabel: "تأیید پرداخت",
+        copy(locale, "mb03ff7869a3a"),
+      confirmLabel: copy(locale, "m5fdb31df2d09"),
       confirmDanger: false,
     };
   }
   if (nextStatus === "CANCELED") {
     return {
-      title: "لغو سفارش",
-      description: `سفارش به وضعیت «${orderStatusLabel(nextStatus)}» تغییر می‌کند. این عمل قابل بازگشت خودکار نیست.`,
-      confirmLabel: "لغو سفارش",
+      title: copy(locale, "m27f17a67f738"),
+      description: copy(locale, "m4dc5a1ef31fd", { v0: orderStatusLabel(locale, nextStatus) }),
+      confirmLabel: copy(locale, "m27f17a67f738"),
       confirmDanger: true,
     };
   }
   return {
-    title: "اعمال وضعیت جدید",
-    description: `وضعیت سفارش به «${orderStatusLabel(nextStatus)}» تغییر داده می‌شود.`,
-    confirmLabel: "اعمال وضعیت",
+    title: copy(locale, "m4d5a2c8412a2"),
+    description: copy(locale, "m0c0ad9533b8e", { v0: orderStatusLabel(locale, nextStatus) }),
+    confirmLabel: copy(locale, "m3428a9f01488"),
     confirmDanger: false,
   };
 }
@@ -66,6 +68,8 @@ export function OrderActionsForm({
   allowedNextStatuses: string[];
   canRetryLicense: boolean;
 }) {
+  const locale = useLocale();
+
   const router = useRouter();
   const hydrated = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
   const { can, permissions, isOwner } = useAdminAccess();
@@ -83,7 +87,7 @@ export function OrderActionsForm({
   const [busy, setBusy] = useState<"status" | "license" | null>(null);
 
   const confirm = useMemo(
-    () => (nextStatus ? confirmCopy(nextStatus) : null),
+    () => (nextStatus ? confirmCopy(locale, nextStatus) : null),
     [nextStatus],
   );
 
@@ -99,15 +103,15 @@ export function OrderActionsForm({
       });
       setNote(
         nextStatus === "PAID"
-          ? "پرداخت تأیید شد و صف صدور لایسنس آغاز شد."
+          ? copy(locale, "m7a2ab3afc74b")
           : nextStatus === "REFUNDED"
-            ? "بازپرداخت اداری ثبت شد. تأیید مالی درگاه هنوز موجود نیست؛ تطبیق اسپات‌پلیر را جداگانه بررسی کنید."
-            : `وضعیت به «${orderStatusLabel(nextStatus)}» به‌روز شد.`,
+            ? copy(locale, "m12dfc6ada149")
+            : copy(locale, "m4a5b5efdc88d", { v0: orderStatusLabel(locale, nextStatus) }),
       );
       setConfirmOpen(false);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "خطا در به‌روزرسانی وضعیت.");
+      setError(err instanceof Error ? err.message : copy(locale, "m64b7d54943e1"));
     } finally {
       setBusy(null);
     }
@@ -122,10 +126,10 @@ export function OrderActionsForm({
         `/api/admin/orders/${encodeURIComponent(orderId)}/retry-license`,
         { method: "POST" },
       );
-      setNote(res.note || "در صف تلاش مجدد قرار گرفت.");
+      setNote(res.note || copy(locale, "m83d886be403d"));
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "خطا در صدور مجدد لایسنس.");
+      setError(err instanceof Error ? err.message : copy(locale, "m5a75bbf11bfc"));
     } finally {
       setBusy(null);
     }
@@ -134,12 +138,12 @@ export function OrderActionsForm({
   return (
     <div className="admin-order-actions space-y-5">
       {error ? (
-        <Notice tone="error" title="خطا">
+        <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>
           {error}
         </Notice>
       ) : null}
       {note ? (
-        <Notice tone="success" title="انجام شد">
+        <Notice tone="success" title={copy(locale, "m92c111cb9aa3")}>
           {note}
         </Notice>
       ) : null}
@@ -148,18 +152,16 @@ export function OrderActionsForm({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-theme-xs font-medium text-gray-500 dark:text-gray-400">
-              وضعیت فعلی
-            </span>
-            <DxcStatusBadge status={status} label={orderStatusLabel(status)} />
+              {copy(locale, "m0f721793fc22")}</span>
+            <DxcStatusBadge status={status} label={orderStatusLabel(locale, status)} />
           </div>
 
           <div>
             <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-              انتقال مجاز بعدی
-            </p>
+              {copy(locale, "m6d653e328d79")}</p>
             <div
               role="radiogroup"
-              aria-label="وضعیت بعدی سفارش"
+              aria-label={copy(locale, "mfafb90921fd1")}
               className="inline-flex max-w-full flex-wrap gap-1 rounded-full border border-gray-200 bg-gray-50 p-1 dark:border-gray-800 dark:bg-white/[0.03]"
             >
               {allowedNextStatuses.map((s) => {
@@ -179,7 +181,7 @@ export function OrderActionsForm({
                         : "text-gray-600 hover:bg-white hover:text-gray-800 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white",
                     )}
                   >
-                    {orderStatusLabel(s)}
+                    {orderStatusLabel(locale, s)}
                   </button>
                 );
               })}
@@ -195,31 +197,27 @@ export function OrderActionsForm({
               onClick={() => setConfirmOpen(true)}
             >
               {nextStatus === "PAID"
-                ? "تأیید پرداخت…"
+                ? copy(locale, "m59251f2679cf")
                 : nextStatus === "REFUNDED"
-                  ? "ثبت بازپرداخت…"
-                  : "اعمال وضعیت…"}
+                  ? copy(locale, "m74ae492ab92e")
+                  : copy(locale, "m9fac6f040ed1")}
             </Button>
             {nextStatus ? (
               <p className="text-theme-xs text-gray-500 dark:text-gray-400">
-                انتخاب‌شده: {orderStatusLabel(nextStatus)}
+                {copy(locale, "m3d443836fec6")}{orderStatusLabel(locale, nextStatus)}
               </p>
             ) : null}
           </div>
         </div>
       ) : (
         <p className="rounded-xl border border-dashed border-gray-200 px-4 py-3 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
-          برای وضعیت فعلی ({orderStatusLabel(status)}) انتقال مجازی در دسترس
-          نیست.
-        </p>
+          {copy(locale, "mc8fbadd34abf")}{orderStatusLabel(locale, status)}{copy(locale, "m1dfd8d743e79")}</p>
       )}
 
       {canRetryLicense ? (
         <div className="space-y-3 border-t border-gray-100 pt-4 dark:border-gray-800">
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            صدور لایسنس اسپات‌پلیر جدا از وضعیت درگاه است. با تأیید، دوباره در صف
-            صدور واقعی قرار می‌گیرد — کلید ساختگی ساخته نمی‌شود.
-          </p>
+            {copy(locale, "m299d17721302")}</p>
           <Button
             type="button"
             variant="secondary"
@@ -227,17 +225,16 @@ export function OrderActionsForm({
             disabled={!hydrated || busy !== null}
             onClick={() => void retryLicense()}
           >
-            تأیید / صدور مجدد لایسنس
-          </Button>
+            {copy(locale, "m725ff0c1f4e6")}</Button>
         </div>
       ) : null}
 
       <Dialog
         open={confirmOpen}
-        title={confirm?.title ?? "تأیید"}
-        cancelLabel="انصراف"
+        title={confirm?.title ?? copy(locale, "mc484a1fd43d1")}
+        cancelLabel={copy(locale, "m106dfb4e0f62")}
         confirmLabel={
-          busy === "status" ? "…" : (confirm?.confirmLabel ?? "اعمال")
+          busy === "status" ? "…" : (confirm?.confirmLabel ?? copy(locale, "m72513b9f3f37"))
         }
         confirmDanger={confirm?.confirmDanger}
         onCancel={() => {
@@ -252,10 +249,9 @@ export function OrderActionsForm({
         <p>{confirm?.description}</p>
         <div className="mt-3 rounded-xl border border-gray-100 bg-gray-50/80 px-4 py-3 dark:border-gray-800 dark:bg-white/[0.03]">
           <p className="text-theme-xs text-gray-500 dark:text-gray-400">
-            وضعیت جدید
-          </p>
+            {copy(locale, "m7d46dc738671")}</p>
           <p className="mt-1 font-semibold text-gray-800 dark:text-white/90">
-            {nextStatus ? orderStatusLabel(nextStatus) : "—"}
+            {nextStatus ? orderStatusLabel(locale, nextStatus) : "—"}
           </p>
         </div>
       </Dialog>

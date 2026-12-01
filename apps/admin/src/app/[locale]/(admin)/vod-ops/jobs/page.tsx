@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -28,6 +30,8 @@ export default async function VodJobsPage({
 }: {
   searchParams: SearchParams;
 }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/vod-ops/jobs");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
@@ -59,13 +63,12 @@ export default async function VodJobsPage({
     <div>
       <DxcPageHeader
         eyebrow="VOD"
-        title="جاب‌های ترنسکود"
-        description="وضعیت جاب‌ها از DB."
+        title={copy(locale, "m8aab18e80364")}
+        description={copy(locale, "m023dce3f7634")}
         actions={
           <DxcLink href="/vod-ops">
             <DxcButton size="sm" variant="outline">
-              عملیات VOD
-            </DxcButton>
+              {copy(locale, "mda785ec2fd88")}</DxcButton>
           </DxcLink>
         }
       />
@@ -73,13 +76,13 @@ export default async function VodJobsPage({
       <DxcPanel>
         <DxcFilterBar>
           <label className="text-sm">
-            <span className="mb-1 block text-gray-500">وضعیت</span>
+            <span className="mb-1 block text-gray-500">{copy(locale, "m55518965c603")}</span>
             <select
               name="status"
               defaultValue={sp.status ?? ""}
               className="w-full rounded-lg border border-gray-200 px-3 py-2 dark:border-gray-700 dark:bg-gray-900"
             >
-              <option value="">همه</option>
+              <option value="">{copy(locale, "mbf742c5a3d64")}</option>
               <option value="QUEUED">QUEUED</option>
               <option value="RUNNING">RUNNING</option>
               <option value="SUCCEEDED">SUCCEEDED</option>
@@ -90,13 +93,13 @@ export default async function VodJobsPage({
         </DxcFilterBar>
 
         {!data ? (
-          <DxcErrorState title="خطا" description="دریافت جاب‌ها ناموفق بود." />
+          <DxcErrorState title={copy(locale, "mb6f51cadc402")} description={copy(locale, "m359d34bf9150")} />
         ) : rows.length === 0 ? (
-          <DxcEmptyState title="جابی نیست" />
+          <DxcEmptyState title={copy(locale, "m1cf869bff364")} />
         ) : (
           <>
             <DxcDataTable
-              headers={["وضعیت", "Asset", "تلاش", "خطا", "به‌روز", "پیوند"]}
+              headers={[copy(locale, "m55518965c603"), "Asset", copy(locale, "mb9699f7df7c0"), copy(locale, "mb6f51cadc402"), copy(locale, "mdfdd587b0b9e"), copy(locale, "m302cd7184563")]}
             >
               {rows.map((j) => (
                 <DxcRow
@@ -112,15 +115,14 @@ export default async function VodJobsPage({
                     <code key="a" dir="ltr">
                       {j.videoAssetId.slice(0, 14)}…
                     </code>,
-                    j.attempts.toLocaleString("fa-IR"),
+                    j.attempts.toLocaleString(locale === "en" ? "en-US" : "fa-IR"),
                     <span key="e" className="text-xs text-gray-500">
                       {j.lastError?.slice(0, 80) ?? "—"}
                     </span>,
-                    formatDateFa(j.updatedAt),
+                    formatDateFa(locale, j.updatedAt),
                     j.courseId ? (
                       <Link key="l" href={`/courses/${j.courseId}`}>
-                        دوره
-                      </Link>
+                        {copy(locale, "m053abf8d2b90")}</Link>
                     ) : (
                       "—"
                     ),
@@ -129,8 +131,8 @@ export default async function VodJobsPage({
               ))}
             </DxcDataTable>
             <p className="mt-4 text-sm text-gray-500">
-              صفحه {data.page.toLocaleString("fa-IR")} از{" "}
-              {data.totalPages.toLocaleString("fa-IR")}
+              {copy(locale, "m58210d64d8a1")}{data.page.toLocaleString(locale === "en" ? "en-US" : "fa-IR")} {copy(locale, "m9aeccd708e7e")}{" "}
+              {data.totalPages.toLocaleString(locale === "en" ? "en-US" : "fa-IR")}
             </p>
           </>
         )}

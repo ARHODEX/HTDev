@@ -1,8 +1,10 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useEffect, useState } from "react";
 import { Button, Notice } from "@/components/dxc/zharfa-ui-shim";
-import { DisinabBadge, DisinabMark, DisinabPlate } from "@/components/dxc/disinab-shim";
+import { DisinabBadge, DisinabPlate } from "@/components/dxc/disinab-shim";
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { authFetch } from "@/lib/api-client";
 
@@ -26,6 +28,8 @@ type GoogleStatus = {
 };
 
 export function AiStudioGooglePanel() {
+  const locale = useLocale();
+
   const { can } = useAdminAccess();
   const allowed = can("ai_studio.research");
   const [status, setStatus] = useState<GoogleStatus | null>(null);
@@ -52,7 +56,7 @@ export function AiStudioGooglePanel() {
 
     void fetchInitial().catch((err: unknown) => {
       if (!cancelled) {
-        setError(err instanceof Error ? err.message : "بارگذاری ناموفق");
+        setError(err instanceof Error ? err.message : copy(locale, "mdc110938deec"));
       }
     });
 
@@ -78,35 +82,34 @@ export function AiStudioGooglePanel() {
       });
       setSyncNote(
         `${res.code}: ${res.message}${
-          res.missing?.length ? ` — کمبود: ${res.missing.join(", ")}` : ""
+          res.missing?.length
+            ? copy(locale, "mMissingPrefix", { v0: res.missing.join(", ") })
+            : ""
         }`,
       );
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "همگام‌سازی ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m67e45e73968f"));
     } finally {
       setBusy(false);
     }
   }
 
   if (!allowed) {
-    return <Notice tone="warning" title="توجه">مجوز ai_studio.research لازم است.</Notice>;
+    return <Notice tone="warning" title={copy(locale, "m0d28b280e4d6")}>{copy(locale, "m66fd1dc7ca4a")}</Notice>;
   }
 
   return (
-    <div className="stack-lg">
+    <div className="space-y-4">
       <DisinabPlate className="disinab--admin-hero">
-        <DisinabMark>GSC</DisinabMark>
-        <DisinabBadge tone="live">Honest status</DisinabBadge>
+<DisinabBadge tone="live">Honest status</DisinabBadge>
         <p className="disinab__kicker">Google Research</p>
-        <h1 className="disinab__title">Search Console و Ads</h1>
+        <h1 className="disinab__title">{copy(locale, "m108289cc7ed4")}</h1>
         <p className="disinab__lede">
-          وضعیت واقعی اتصال. متریک ساختگی نمایش داده نمی‌شود. Ads Keyword Planner
-          بدون Developer Token و Customer ID به‌صورت BLOCKED گزارش می‌شود.
-        </p>
+          {copy(locale, "m7c11ceb07b05")}</p>
         <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
           <Button type="button" onClick={() => void syncGsc()} disabled={busy}>
-            {busy ? "در حال همگام‌سازی…" : "همگام‌سازی Search Analytics"}
+            {busy ? copy(locale, "mc8610a60a43c") : copy(locale, "m889ec39d390d")}
           </Button>
           <Button
             type="button"
@@ -114,13 +117,12 @@ export function AiStudioGooglePanel() {
             onClick={() => void refresh()}
             disabled={busy}
           >
-            تازه‌سازی وضعیت
-          </Button>
+            {copy(locale, "m32f809f21419")}</Button>
         </div>
       </DisinabPlate>
 
-      {error ? <Notice tone="error" title="خطا">{error}</Notice> : null}
-      {syncNote ? <Notice tone="information" title="وضعیت">{syncNote}</Notice> : null}
+      {error ? <Notice tone="error" title={copy(locale, "mb6f51cadc402")}>{error}</Notice> : null}
+      {syncNote ? <Notice tone="information" title={copy(locale, "m55518965c603")}>{syncNote}</Notice> : null}
 
       {status ? (
         <>
@@ -137,7 +139,7 @@ export function AiStudioGooglePanel() {
             {status.searchConsole.note ? (
               <p className="muted">{status.searchConsole.note}</p>
             ) : null}
-            <p className="muted">metrics: null (هرگز ساختگی نیست)</p>
+            <p className="muted">{copy(locale, "m128975a2a08f")}</p>
           </DisinabPlate>
 
           <DisinabPlate aura={false}>
@@ -146,7 +148,9 @@ export function AiStudioGooglePanel() {
               <DisinabBadge tone="muted">{status.ads.code}</DisinabBadge>
             </p>
             <p>{status.ads.message}</p>
-            <p className="muted">volumeStatus: {status.ads.volumeStatus}</p>
+            <p className="muted">
+              {copy(locale, "studioVolume")}: <span dir="ltr">{status.ads.volumeStatus}</span>
+            </p>
             {status.ads.missing.length ? (
               <ul>
                 {status.ads.missing.map((m) => (

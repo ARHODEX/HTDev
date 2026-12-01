@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { translateAdminPayload } from "@/i18n/api-error";
+import { copy } from "@/i18n/copy";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
@@ -25,12 +28,14 @@ export function AssetImageField({
   className?: string;
   onChange: (next: string) => void;
 }) {
+  const locale = useLocale();
+
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   async function upload(file: File) {
     if (file.size <= 0 || file.size > MAX_BYTES) {
-      setNote("حجم تصویر باید کمتر از ۸ مگابایت باشد.");
+      setNote(copy(locale, "m48e96456db06"));
       return;
     }
     const body = new FormData();
@@ -42,14 +47,14 @@ export function AssetImageField({
         method: "POST",
         body,
       });
-      const data = (await res.json()) as { url?: string; message?: string };
+      const data = (await res.json()) as { url?: string; message?: string; code?: string };
       if (!res.ok || !data.url) {
-        throw new Error(data.message || "بارگذاری تصویر ناموفق بود.");
+        throw new Error(translateAdminPayload(data, locale, copy(locale, "m985e05f1b05f")));
       }
       onChange(data.url);
-      setNote("تصویر بارگذاری شد. ذخیره را بزنید تا اعمال شود.");
+      setNote(copy(locale, "me05c11cfc4fe"));
     } catch (err) {
-      setNote(err instanceof Error ? err.message : "بارگذاری تصویر ناموفق بود.");
+      setNote(err instanceof Error ? err.message : copy(locale, "m985e05f1b05f"));
     } finally {
       setBusy(false);
     }
@@ -64,7 +69,7 @@ export function AssetImageField({
           dir="ltr"
           className="font-mono text-sm"
           value={value}
-          placeholder={placeholder ?? "/media/covers/… یا آپلود"}
+          placeholder={placeholder ?? copy(locale, "m1d9658e97947")}
           disabled={disabled || busy}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -72,9 +77,9 @@ export function AssetImageField({
 
       <label className="asset-image-field__drop">
         <strong>
-          {busy ? "در حال بارگذاری…" : "آپلود تصویر کاور"}
+          {busy ? copy(locale, "m51617f693972") : copy(locale, "m945baeecb603")}
         </strong>
-        <span>jpg / png / webp / gif / svg تا ۸ مگابایت</span>
+        <span>{copy(locale, "mbb182ca12552")}</span>
         <input
           type="file"
           accept={ACCEPT}
@@ -93,7 +98,7 @@ export function AssetImageField({
           <img src={value.trim()} alt="" />
         </div>
       ) : (
-        <p className="asset-image-field__empty">پیش‌نمایش پس از آپلود یا وارد کردن مسیر ظاهر می‌شود.</p>
+        <p className="asset-image-field__empty">{copy(locale, "m8aedce9f8b2a")}</p>
       )}
 
       {note ? <p className="asset-image-field__note">{note}</p> : null}

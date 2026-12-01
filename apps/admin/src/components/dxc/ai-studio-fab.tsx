@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import { useAdminAccess } from "@/components/dxc/admin-access";
 import { Button } from "@/components/ui/button";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -53,6 +55,8 @@ function readPageContext(route: string) {
 }
 
 export function AiStudioFab() {
+  const locale = useLocale();
+
   const pathname = usePathname();
   const { can } = useAdminAccess();
   const allowed = can("ai_studio.read");
@@ -92,14 +96,14 @@ export function AiStudioFab() {
         if (controller.signal.aborted) return;
         setSuggestions(data.suggestions);
         setActions(data.actions);
-        setPolicyLine(policyText(data));
+        setPolicyLine(policyText(locale, data));
         setMessages((prev) =>
           prev.length > 0 ? prev : [{ role: "assistant", content: data.reply }],
         );
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
-        setError(err instanceof Error ? err.message : "دستیار در دسترس نیست.");
+        setError(err instanceof Error ? err.message : copy(locale, "m42b546cde82b"));
       })
       .finally(() => {
         if (!controller.signal.aborted) setContextPending(false);
@@ -143,10 +147,10 @@ export function AiStudioFab() {
       );
       setSuggestions(data.suggestions);
       setActions(data.actions);
-      setPolicyLine(policyText(data));
+      setPolicyLine(policyText(locale, data));
       setMessages((prev) => [...prev, { role: "assistant", content: data.reply }]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ارسال پیام ناموفق بود.");
+      setError(err instanceof Error ? err.message : copy(locale, "m92cc962a3aca"));
     } finally {
       setBusy(false);
     }
@@ -177,27 +181,26 @@ export function AiStudioFab() {
       ]);
       setActions((prev) => prev.filter((item) => item.id !== action.id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "اقدام انجام نشد.");
+      setError(err instanceof Error ? err.message : copy(locale, "m9d2d6b097149"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="pointer-events-none fixed bottom-16 end-5 z-[70] flex flex-col items-end gap-3">
+    <div className="pointer-events-none fixed bottom-4 end-4 z-[70] flex flex-col items-end gap-3 sm:bottom-6 sm:end-6">
       {open ? (
         <section
           role="dialog"
           aria-modal="false"
           aria-labelledby={titleId}
-          className="pointer-events-auto flex h-[min(70vh,36rem)] w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white text-gray-700 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200"
+          className="pointer-events-auto flex h-[min(70vh,36rem)] w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[8px] border border-gray-200 bg-white text-gray-700 shadow-[0_0_4px_rgba(0,0,0,0.15)] dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200"
         >
           <header className="flex items-start justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
             <div className="min-w-0">
               <p className="text-xs font-medium text-brand-500">DXCode</p>
               <h2 id={titleId} className="text-sm font-semibold text-gray-900 dark:text-white">
-                دستیار AI Studio
-              </h2>
+                {copy(locale, "me871b544069a")}</h2>
               <p className="truncate text-xs text-gray-500 dark:text-gray-400" dir="ltr">
                 {pathname}
               </p>
@@ -208,15 +211,13 @@ export function AiStudioFab() {
               size="xs"
               onClick={() => setOpen(false)}
             >
-              بستن
-            </Button>
+              {copy(locale, "m4a0f283ed26f")}</Button>
           </header>
 
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
             {!allowed ? (
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                این دستیار روی همه صفحات هست، ولی گفتگو به مجوز ai_studio.read نیاز دارد.
-              </p>
+                {copy(locale, "md428dd0649f5")}</p>
             ) : null}
             {policyLine ? (
               <p className="rounded-xl bg-gray-50 px-3 py-2 text-xs leading-5 text-gray-600 dark:bg-white/5 dark:text-gray-300">
@@ -277,7 +278,7 @@ export function AiStudioFab() {
               </p>
             ) : null}
             {busy ? (
-              <p className="text-xs text-gray-500 dark:text-gray-400">در حال خواندن صفحه…</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{copy(locale, "md85746d22c2c")}</p>
             ) : null}
           </div>
 
@@ -289,15 +290,14 @@ export function AiStudioFab() {
             }}
           >
             <label className="sr-only" htmlFor={`${titleId}-input`}>
-              پیام به دستیار
-            </label>
+              {copy(locale, "m4d80774ff754")}</label>
             <textarea
               id={`${titleId}-input`}
               ref={inputRef}
               value={draft}
               rows={2}
               disabled={!allowed || busy}
-              placeholder={allowed ? "درباره همین صفحه بپرسید…" : "مجوز گفتگو فعال نیست"}
+              placeholder={allowed ? copy(locale, "me245e1403f8e") : copy(locale, "m13ec28ba998c")}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) {
@@ -309,8 +309,7 @@ export function AiStudioFab() {
             />
             <div className="mt-2 flex justify-end">
               <Button type="submit" size="sm" disabled={!allowed || busy || !draft.trim()}>
-                ارسال
-              </Button>
+                {copy(locale, "mf26c55d9f885")}</Button>
             </div>
           </form>
         </section>
@@ -318,7 +317,7 @@ export function AiStudioFab() {
 
       <button
         type="button"
-        className="pointer-events-auto inline-flex h-14 items-center gap-2 rounded-full bg-brand-500 px-4 text-sm font-semibold text-white shadow-theme-lg transition hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand-500/30 dark:bg-brand-500 dark:hover:bg-brand-600"
+        className="pointer-events-auto inline-flex size-12 items-center justify-center gap-2 rounded-full bg-brand-500 text-sm font-semibold text-white shadow-[0_0_4px_rgba(0,0,0,0.15)] transition hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand-500/30 sm:size-auto sm:h-12 sm:px-4 dark:bg-brand-500 dark:hover:bg-brand-600"
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((value) => !value)}
@@ -329,19 +328,19 @@ export function AiStudioFab() {
         >
           AI
         </span>
-        AI Studio
+        <span className="hidden sm:inline" dir="ltr">AI Studio</span>
       </button>
     </div>
   );
 }
 
-function policyText(data: TurnResponse): string {
+function policyText(locale: string, data: TurnResponse): string {
   const publish = data.policy.autoPublish
-    ? "انتشار خودکار روشن است"
-    : "انتشار خودکار خاموش است";
+    ? copy(locale, "m5a378774ee6e")
+    : copy(locale, "mac87d83ed297");
   const permission = data.policy.canPublish
-    ? "مجوز انتشار دارید"
-    : "مجوز انتشار ندارید";
+    ? copy(locale, "m3ea52a45f240")
+    : copy(locale, "m3ef065379372");
   const learned = data.learning.note ? ` ${data.learning.note}` : "";
   return `${publish} (${data.policy.autoPublishSource}). ${permission}.${learned}`;
 }

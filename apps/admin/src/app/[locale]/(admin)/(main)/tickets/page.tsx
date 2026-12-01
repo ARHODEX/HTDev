@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { copy } from "@/i18n/copy";
 import {
   DxcDataTable,
   DxcEmptyState,
@@ -28,6 +30,8 @@ export default async function TicketsPage({
 }: {
   searchParams: Promise<{ status?: string; q?: string; page?: string; pageSize?: string }>;
 }) {
+  const locale = await getLocale();
+
   await requireAdminPage("/tickets");
   const sp = await searchParams;
   const page = parsePage(sp.page);
@@ -37,22 +41,22 @@ export default async function TicketsPage({
   const filterParams = { q: sp.q, status: sp.status, pageSize: String(pageSize) };
 
   const tabs = [
-    { href: "/tickets", label: "همه", active: !status },
+    { href: "/tickets", label: copy(locale, "mbf742c5a3d64"), active: !status },
     {
       href: "/tickets?status=OPEN",
-      label: "باز",
+      label: copy(locale, "mfc30c6605bfd"),
       active: status === "OPEN",
       count: data?.counts.open,
     },
     {
       href: "/tickets?status=IN_PROGRESS",
-      label: "در جریان",
+      label: copy(locale, "ma0fc5d1e6ddf"),
       active: status === "IN_PROGRESS",
       count: data?.counts.inProgress,
     },
     {
       href: "/tickets?status=WAITING_FOR_USER",
-      label: "منتظر کاربر",
+      label: copy(locale, "m7ed80da46b0f"),
       active: status === "WAITING_FOR_USER",
       count: data?.counts.waitingForUser,
     },
@@ -60,31 +64,31 @@ export default async function TicketsPage({
 
   return (
     <>
-      <DxcPageHeader eyebrow="پشتیبانی" title="تیکت‌ها" />
+      <DxcPageHeader eyebrow={copy(locale, "mfbacb02bf844")} title={copy(locale, "m6a9b440cd781")} />
       <DxcStatusTabs items={tabs} />
       <DxcPanel>
         <DxcFilterBar>
-          <DxcFilterField label="جستجو">
+          <DxcFilterField label={copy(locale, "m1fc039e00500")}>
             <Input name="q" defaultValue={sp.q ?? ""} />
           </DxcFilterField>
           {status ? <input type="hidden" name="status" value={status} /> : null}
           <input type="hidden" name="page" value="1" />
         </DxcFilterBar>
         {!data ? (
-          <DxcErrorState title="دریافت تیکت‌ها ممکن نشد" />
+          <DxcErrorState title={copy(locale, "me967f69df502")} />
         ) : data.items.length === 0 ? (
-          <DxcEmptyState title="تیکتی یافت نشد" />
+          <DxcEmptyState title={copy(locale, "m2d44499692db")} />
         ) : (
           <>
             <DxcDataTable
               headers={[
-                "موضوع",
-                "مشتری",
-                "وضعیت",
-                "دوره",
-                "پیام",
-                "آخرین فعالیت",
-                "عملیات",
+                copy(locale, "m3931f20711c0"),
+                copy(locale, "m01266d478225"),
+                copy(locale, "m55518965c603"),
+                copy(locale, "m053abf8d2b90"),
+                copy(locale, "m8cd47c674c43"),
+                copy(locale, "me659c15702a9"),
+                copy(locale, "m8d1cc546f412"),
               ]}
             >
               {data.items.map((t) => (
@@ -100,7 +104,7 @@ export default async function TicketsPage({
                     ) : (
                       "—"
                     ),
-                    <DxcStatusBadge key="s" status={t.status} label={ticketStatusLabel(t.status)} />,
+                    <DxcStatusBadge key="s" status={t.status} label={ticketStatusLabel(locale, t.status)} />,
                     t.course ? (
                       <DxcLink key="c" href={`/courses/${t.course.id}`}>
                         {t.course.title}
@@ -108,8 +112,8 @@ export default async function TicketsPage({
                     ) : (
                       "—"
                     ),
-                    (t.messageCount ?? 0).toLocaleString("fa-IR"),
-                    formatDateFa(t.updatedAt),
+                    (t.messageCount ?? 0).toLocaleString(locale === "en" ? "en-US" : "fa-IR"),
+                    formatDateFa(locale, t.updatedAt),
                   ]}
                   actions={<DxcRowActions editHref={`/tickets/${t.id}`} />}
                 />

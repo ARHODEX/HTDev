@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { copy } from "@/i18n/copy";
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +22,8 @@ export function IntegrationsPanel({
 }: {
   initial: AdminIntegrationRow[];
 }) {
+  const locale = useLocale();
+
   const [items, setItems] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -54,10 +58,10 @@ export function IntegrationsPanel({
         }),
       });
       setOpenaiKey("");
-      setOk("کلید OpenAI ذخیره شد.");
+      setOk(copy(locale, "mc5e4a6451630"));
       await reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ذخیره ناموفق");
+      setError(err instanceof Error ? err.message : copy(locale, "mae385d2e9c7c"));
     } finally {
       setBusy(false);
     }
@@ -66,12 +70,10 @@ export function IntegrationsPanel({
   return (
     <div className="space-y-4">
     <p className="text-sm text-gray-500 dark:text-gray-400">
-      کلیدهای خدمات خارجی. پیکربندی پرداخت/SMS در{" "}
+      {copy(locale, "m9b3adf32de8b")}{" "}
       <Link href="/settings" className="text-brand-500">
-        تنظیمات
-      </Link>{" "}
-      است.
-    </p>
+        {copy(locale, "m98bfeaf67861")}</Link>{" "}
+      {copy(locale, "m5d41be029158")}</p>
     {error ? <p className="text-sm text-error-500">{error}</p> : null}
     {ok ? <p className="text-sm text-success-600">{ok}</p> : null}
 
@@ -79,23 +81,23 @@ export function IntegrationsPanel({
       <DxcPanel
         key={item.provider}
         title={LABELS[item.provider] ?? item.provider}
-        description={`وضعیت اعتبار: ${item.credentialsStatus}${item.secretMasked ? ` · ${item.secretMasked}` : ""}`}
+        description={copy(locale, "m6b88d5e2a5b9", { v0: item.credentialsStatus, v1: item.secretMasked ? ` · ${item.secretMasked}` : "" })}
       >
         <ul className="text-sm text-gray-600 dark:text-gray-300">
           <li>
-            آخرین تست:{" "}
+            {copy(locale, "m84485b7a6351")}{" "}
             {item.lastTestedAt
-              ? new Date(item.lastTestedAt).toLocaleString("fa-IR")
+              ? new Date(item.lastTestedAt).toLocaleString(locale === "en" ? "en-US" : "fa-IR")
               : "—"}
           </li>
           {item.lastError ? (
-            <li className="text-error-500">خطا: {item.lastError}</li>
+            <li className="text-error-500">{copy(locale, "m3d160b77340b")}{item.lastError}</li>
           ) : null}
         </ul>
       </DxcPanel>
     ))}
 
-    <DxcPanel title="به‌روزرسانی کلید OpenAI">
+    <DxcPanel title={copy(locale, "mc794d15dfafc")}>
       <form onSubmit={saveOpenAi} className="flex flex-col gap-3 sm:flex-row">
         <Input
           type="password"
@@ -106,8 +108,7 @@ export function IntegrationsPanel({
           className="flex-1"
         />
         <Button type="submit" disabled={busy}>
-          ذخیره
-        </Button>
+          {copy(locale, "m08545fb67811")}</Button>
       </form>
     </DxcPanel>
     </div>
