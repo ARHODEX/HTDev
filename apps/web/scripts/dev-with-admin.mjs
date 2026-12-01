@@ -92,7 +92,7 @@ console.log(
 run(
   path.join(repoRoot, "apps/admin"),
   "pnpm",
-  ["exec", "next", "dev", "--port", String(adminPort), "--webpack", "--hostname", "localhost"],
+  ["exec", "--", "next", "dev", "--port", String(adminPort), "--hostname", "localhost", "--webpack"],
   {
     ADMIN_INTERNAL_URL: adminOrigin,
     NEXT_PUBLIC_ADMIN_URL: publicOrigin,

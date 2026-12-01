@@ -26,6 +26,9 @@ async function requestCode(page: Page, phone: string, loginUrl = '/login') {
   await page.getByRole('button',{name:'دریافت کد تأیید',exact:true}).click();
   await expect(page.getByLabel('کد تأیید',{exact:true})).toBeVisible();
 }
+async function usePersianAdmin(page: Page) {
+  await page.context().addCookies([{ name: "NEXT_LOCALE", value: "fa", url: "http://localhost:3012" }]);
+}
 async function login(page: Page, phone: string) {
   await requestCode(page, phone);
   await page.getByLabel('کد تأیید',{exact:true}).fill('123456');
@@ -398,6 +401,7 @@ test('AUTH-023 EDU UX real page review captures desktop and mobile journeys',asy
   await page.goto(`/payments/success?orderId=${order.id}`);
   await page.screenshot({path:info.outputPath('payment-access-pending.png'),fullPage:true});
   await db.user.update({where:{id:student.id},data:{role:'OWNER'}});
+  await usePersianAdmin(page);
   await page.goto('/admin/activity');await expect(page.locator('h1')).toContainText('گزارش فعالیت');
   await page.screenshot({path:info.outputPath('admin.png'),fullPage:true});
   await db.user.update({where:{id:student.id},data:{role:'INSTRUCTOR'}});
@@ -422,6 +426,7 @@ test('EDU-025 BFF failure is searchable by its public correlation ID',async({pag
 
 test('B04-ADM-001 OWNER pages through filtered order history',async({page,student,course,db})=>{
   await db.user.update({where:{id:student.id},data:{role:'OWNER'}});
+  await usePersianAdmin(page);
   await db.order.createMany({data:Array.from({length:31},()=>({courseId:course.id,userId:student.id,status:'FAILED' as const,listPriceToman:100,amountToman:100}))});
   await login(page,student.phone);
   await page.goto('/admin/orders?status=FAILED&pageSize=30&q='+student.username);
@@ -489,6 +494,7 @@ test('B04-ADM-002 OWNER recovers a detail read and cancels an isolated order', a
   expect((await page.request.patch('/api' + path, {data:{status:'CANCELED'},headers:{Origin:'http://localhost:3012'}})).status()).toBe(404);
   expect((await db.order.findUniqueOrThrow({where:{id:order.id}})).status).toBe('PENDING');
   await db.user.update({where:{id:student.id},data:{role:'OWNER'}});
+  await usePersianAdmin(page);
   await page.goto('/admin/orders?q=' + student.username);
   await page.locator('a[href$="/orders/' + order.id + '"]').first().click();
   await expect(page.getByRole('heading',{name:course.title,level:1})).toBeVisible();
@@ -549,4 +555,29 @@ test('P0 authentication journeys persist a single account and a revocable browse
     await db.user.deleteMany({where:{username}});
     await db.otpChallenge.deleteMany({where:{destinationNormalized:newPhone}});
   }
+});
+
+test('ADM-QUALITY roles seo media vod spotplayer in fa and en', async ({page, student, db}) => {
+  await db.user.update({where:{id:student.id},data:{role:'OWNER'}});
+  await login(page, student.phone);
+  const en = [
+    ['/admin/roles','Roles and permissions'],
+    ['/admin/seo','SEO operations'],
+    ['/admin/media','Media library'],
+    ['/admin/vod-ops','Video operations'],
+    ['/admin/spotplayer','SpotPlayer operations'],
+  ];
+  for (const [path, heading] of en) {
+    await page.goto(path);
+    await expect(page.getByRole('heading',{level:1,name:heading})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+  }
+  const fa = page.getByRole('button',{name:'FA',exact:true});
+  if (!(await fa.isVisible())) {
+    await page.getByRole('button',{name:'Toggle application menu'}).click();
+  }
+  await fa.click();
+  await page.goto('/admin/roles');
+  await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+  await expect(page.getByRole('heading',{level:1,name:'نقش‌ها و مجوزها'})).toBeVisible();
 });

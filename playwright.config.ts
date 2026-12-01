@@ -35,7 +35,7 @@ export default defineConfig({
   projects: process.env.E2E_WEBKIT === '1' ? [{ name: 'webkit', use: { ...devices['Desktop Safari'] } }] : [{name:'chromium',use:{...devices['Desktop Chrome']}}, {name:'mobile',use:{...devices['Pixel 7']}}],
   webServer: [
     {command:'node e2e/server.cjs',url:'http://127.0.0.1:4012/health',reuseExistingServer:false,timeout:60_000, env:{NODE_ENV:'test',DATABASE_URL:database,REDIS_URL:redis,E2E_FIXTURE:'1',WEB_ORIGIN:'http://localhost:3012',AUTH_RATE_LIMIT:'1000', VIDEO_PACKAGE_ROOT:mediaRoot+'/packages',VIDEO_KEY_ROOT:mediaRoot+'/keys',VIDEO_MASTER_ROOT:mediaRoot+'/masters',VOD_CONTENT_KEY_SECRET:process.env.VOD_CONTENT_KEY_SECRET}},
-    {command:'pnpm --filter @zharfa/admin exec next dev --webpack --port 3112',port:3112,reuseExistingServer:false,env:{API_INTERNAL_URL:'http://127.0.0.1:4012'}},
+    {command:'pnpm --filter @zharfa/admin exec next dev --webpack --port 3112',port:3112,reuseExistingServer:false,env:{API_INTERNAL_URL:'http://127.0.0.1:4012',WEB_ORIGIN:'http://localhost:3012',ADMIN_URL:'http://localhost:3012',NEXT_PUBLIC_SITE_URL:'http://localhost:3012',MEDIA_UPLOAD_DIR:mediaRoot+'/uploads'}},
     {command:productionWeb ? 'node e2e/auth-production-web.cjs' : 'pnpm --filter @zharfa/web exec next dev --port 3012',url:'http://localhost:3012/login',reuseExistingServer:false,timeout:120_000,env:{...webSecrets,ADMIN_INTERNAL_URL:"http://localhost:3112",API_INTERNAL_URL:'http://127.0.0.1:4012',WEB_ORIGIN:browserOrigin,NEXT_PUBLIC_SITE_URL:browserOrigin}},
     ...(productionWeb ? [{command:"node e2e/auth-https.cjs",url:browserOrigin+"/login",ignoreHTTPSErrors:true,reuseExistingServer:false}] : []),
   ],
