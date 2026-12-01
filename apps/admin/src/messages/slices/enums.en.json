@@ -1,0 +1,80 @@
+{
+  "userRole": {
+    "STUDENT": "Student",
+    "INSTRUCTOR": "Instructor",
+    "OWNER": "Owner"
+  },
+  "publicationStatus": {
+    "DRAFT": "Draft",
+    "PUBLISHED": "Published",
+    "UNPUBLISHED": "Unpublished",
+    "ARCHIVED": "Archived"
+  },
+  "offerKind": {
+    "PAID": "Paid",
+    "FREE": "Free",
+    "PRE_SALE": "Pre-sale",
+    "COMING_SOON": "Coming soon"
+  },
+  "credentialsStatus": {
+    "PRESENT": "Present",
+    "MISSING": "Missing"
+  },
+  "integrationStatus": {
+    "IMPLEMENTED": "Implemented",
+    "IMPLEMENTED_BUT_CREDENTIALS_REQUIRED": "Credentials required",
+    "PARTIAL": "Partial",
+    "NOT_CONFIGURED": "Not configured",
+    "MISSING": "Not configured",
+    "DISABLED": "Disabled"
+  },
+  "gatewayHealth": {
+    "usable": "Ready for checkout"
+  },
+  "configSource": {
+    "env": "Environment",
+    "database": "Database",
+    "missing": "No source"
+  },
+  "orderStatus": {
+    "PENDING": "Pending",
+    "AWAITING_GATEWAY": "Awaiting payment",
+    "PAID": "Paid",
+    "FAILED": "Failed",
+    "CANCELED": "Canceled",
+    "REFUNDED": "Refunded (admin)"
+  },
+  "provider": {
+    "ZARINPAL": "ZarinPal",
+    "AQAYE_PARDAKHT": "Aqaye Pardakht"
+  },
+  "commerceLicense": {
+    "QUEUED": "Queued",
+    "IN_PROGRESS": "Issuing",
+    "SUCCEEDED": "Confirmed",
+    "PENDING": "Pending",
+    "FAILED": "Failed"
+  },
+  "spotLicense": {
+    "PENDING": "Pending",
+    "QUEUED": "Queued",
+    "IN_PROGRESS": "Issuing",
+    "SUCCEEDED": "Issued",
+    "FAILED": "Failed"
+  },
+  "platform": {
+    "windows": "Windows",
+    "macos": "macOS",
+    "android": "Android",
+    "ios": "iOS",
+    "ubuntu": "Ubuntu",
+    "web": "Web"
+  },
+  "ticketStatus": {
+    "OPEN": "Open",
+    "IN_PROGRESS": "In progress",
+    "WAITING_FOR_USER": "Waiting for the user",
+    "RESOLVED": "Resolved",
+    "CLOSED": "Closed"
+  }
+}

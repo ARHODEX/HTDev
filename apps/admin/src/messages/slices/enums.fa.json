@@ -1,0 +1,80 @@
+{
+  "userRole": {
+    "STUDENT": "دانشجو",
+    "INSTRUCTOR": "مدرس",
+    "OWNER": "مالک"
+  },
+  "publicationStatus": {
+    "DRAFT": "پیش‌نویس",
+    "PUBLISHED": "منتشرشده",
+    "UNPUBLISHED": "برداشته‌شده",
+    "ARCHIVED": "بایگانی"
+  },
+  "offerKind": {
+    "PAID": "پولی",
+    "FREE": "رایگان",
+    "PRE_SALE": "پیش‌فروش",
+    "COMING_SOON": "به‌زودی"
+  },
+  "credentialsStatus": {
+    "PRESENT": "آماده",
+    "MISSING": "ندارد"
+  },
+  "integrationStatus": {
+    "IMPLEMENTED": "پیاده‌سازی‌شده",
+    "IMPLEMENTED_BUT_CREDENTIALS_REQUIRED": "نیازمند اعتبارنامه",
+    "PARTIAL": "ناقص",
+    "NOT_CONFIGURED": "پیکربندی‌نشده",
+    "MISSING": "پیکربندی‌نشده",
+    "DISABLED": "غیرفعال"
+  },
+  "gatewayHealth": {
+    "usable": "قابل خرید"
+  },
+  "configSource": {
+    "env": "محیط",
+    "database": "پایگاه‌داده",
+    "missing": "بدون منبع"
+  },
+  "orderStatus": {
+    "PENDING": "در انتظار",
+    "AWAITING_GATEWAY": "در انتظار پرداخت",
+    "PAID": "پرداخت‌شده",
+    "FAILED": "ناموفق",
+    "CANCELED": "لغوشده",
+    "REFUNDED": "بازپرداخت (ادمین)"
+  },
+  "provider": {
+    "ZARINPAL": "زرین‌پال",
+    "AQAYE_PARDAKHT": "آقای پرداخت"
+  },
+  "commerceLicense": {
+    "QUEUED": "در صف",
+    "IN_PROGRESS": "در حال صدور",
+    "SUCCEEDED": "تأییدشده",
+    "PENDING": "در انتظار",
+    "FAILED": "ناموفق"
+  },
+  "spotLicense": {
+    "PENDING": "در انتظار",
+    "QUEUED": "در صف",
+    "IN_PROGRESS": "در حال صدور",
+    "SUCCEEDED": "صادر شده",
+    "FAILED": "ناموفق"
+  },
+  "platform": {
+    "windows": "ویندوز",
+    "macos": "مک",
+    "android": "اندروید",
+    "ios": "iOS",
+    "ubuntu": "اوبونتو",
+    "web": "وب"
+  },
+  "ticketStatus": {
+    "OPEN": "باز",
+    "IN_PROGRESS": "در حال رسیدگی",
+    "WAITING_FOR_USER": "در انتظار پاسخ شما",
+    "RESOLVED": "حل‌شده",
+    "CLOSED": "بسته"
+  }
+}

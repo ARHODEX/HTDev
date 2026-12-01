@@ -1,0 +1,19 @@
+{
+  "NOT_FOUND": "یافت نشد.",
+  "FORBIDDEN": "مجوز این عملیات را ندارید.",
+  "SERVER_ERROR": "خطای سرور",
+  "AI_NOT_CONFIGURED": "کلید AI پیکربندی نشده است.",
+  "GENERIC": "خطایی رخ داد. دوباره تلاش کنید.",
+  "RESEARCH_FORBIDDEN": "دسترسی Research Lab ممکن نیست (AI_STUDIO_V1 یا مجوز research).",
+  "SESSION_NOT_ESTABLISHED": "نشست برقرار نشد.",
+  "UPLOAD_FORBIDDEN": "مجوز کافی برای بارگذاری نیست.",
+  "VIDEO_MISSING": "فایل ویدیو انتخاب نشده.",
+  "VIDEO_TYPE": "فقط فایل mp4، webm یا ogg پذیرفته می‌شود.",
+  "VIDEO_SIZE": "حجم ویدیو باید بین یک بایت و ۱۵۰ مگابایت باشد.",
+  "VIDEO_CONTENT": "محتوای فایل با نوع ویدیو هم‌خوان نیست.",
+  "LIST_JOINER": "، ",
+  "IMAGE_MISSING": "فایل تصویر انتخاب نشده.",
+  "IMAGE_TYPE": "فقط jpg، png، webp یا gif پذیرفته می‌شود.",
+  "IMAGE_SIZE": "حجم تصویر باید بین یک بایت و ۸ مگابایت باشد.",
+  "IMAGE_CONTENT": "محتوای فایل با نوع تصویر هم‌خوان نیست."
+}

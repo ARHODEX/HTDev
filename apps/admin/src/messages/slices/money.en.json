@@ -1,0 +1,6 @@
+{
+  "restricted": "Restricted",
+  "zero": "0 toman",
+  "millions": "{amount} million toman",
+  "thousands": "{amount} thousand toman"
+}

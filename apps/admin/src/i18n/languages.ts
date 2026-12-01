@@ -14,11 +14,18 @@ export interface Language {
 export const languages: Language[] = [
   {
     id: "fa",
-    name: "فارسی",
+    name: "Persian",
     shortName: "FA",
     dir: "rtl",
     FlagIcon,
     badge: "RTL",
+  },
+  {
+    id: "en",
+    name: "English",
+    shortName: "EN",
+    dir: "ltr",
+    FlagIcon,
   },
 ];
 

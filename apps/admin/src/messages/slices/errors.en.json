@@ -1,0 +1,19 @@
+{
+  "NOT_FOUND": "Not found.",
+  "FORBIDDEN": "You do not have permission for this action.",
+  "SERVER_ERROR": "Server error",
+  "AI_NOT_CONFIGURED": "The AI key is not configured.",
+  "GENERIC": "Something went wrong. Try again.",
+  "RESEARCH_FORBIDDEN": "Research Lab is unavailable (AI_STUDIO_V1 or the research permission).",
+  "SESSION_NOT_ESTABLISHED": "The session could not be started.",
+  "UPLOAD_FORBIDDEN": "You do not have permission to upload.",
+  "VIDEO_MISSING": "No video file was selected.",
+  "VIDEO_TYPE": "Only mp4, webm, or ogg files are accepted.",
+  "VIDEO_SIZE": "Video size must be between 1 byte and 150 MB.",
+  "VIDEO_CONTENT": "The file content does not match the video type.",
+  "LIST_JOINER": ", ",
+  "IMAGE_MISSING": "No image file was selected.",
+  "IMAGE_TYPE": "Only jpg, png, webp, or gif files are accepted.",
+  "IMAGE_SIZE": "Image size must be between 1 byte and 8 MB.",
+  "IMAGE_CONTENT": "The file content does not match the image type."
+}

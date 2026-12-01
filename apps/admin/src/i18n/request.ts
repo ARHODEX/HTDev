@@ -8,8 +8,24 @@ export default getRequestConfig(async ({ requestLocale }) => {
     ? (requested as Locale)
     : routing.defaultLocale;
 
+  const [base, enums, money, errors, seoIssues, copyCatalog] = await Promise.all([
+    import(`../messages/${locale}.json`),
+    import(`../messages/slices/enums.${locale}.json`),
+    import(`../messages/slices/money.${locale}.json`),
+    import(`../messages/slices/errors.${locale}.json`),
+    import(`../messages/slices/seo-issues.${locale}.json`),
+    import(`../messages/copy/${locale}.json`),
+  ]);
+
   return {
     locale,
-    messages: (await import(`../messages/${locale}.json`)).default,
+    messages: {
+      ...base.default,
+      enums: enums.default,
+      money: money.default,
+      errors: errors.default,
+      seoIssues: seoIssues.default,
+      copy: copyCatalog.default,
+    },
   };
 });
