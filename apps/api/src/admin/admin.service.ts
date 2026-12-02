@@ -666,6 +666,7 @@ export class AdminService {
           createdAt: article.createdAt.toISOString(),
           updatedAt: article.updatedAt.toISOString(),
           topicCount: article._count.topicLinks,
+          coverAsset: article.coverAsset,
           hasCover: Boolean(article.coverAsset),
           seo: {
             hasTitle: Boolean(article.seoTitle?.trim() || article.title.trim()),

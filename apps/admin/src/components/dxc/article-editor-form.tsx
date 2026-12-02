@@ -140,10 +140,10 @@ export function ArticleEditorForm({
             title: values.title.trim(),
             summary: values.summary.trim() || null,
             body: values.body.trim(),
-            coverAsset: values.coverAsset.trim() || null,
+            coverAsset: (values.coverAsset.trim() || values.ogImage.trim()) || null,
             seoTitle: values.seoTitle.trim() || null,
             seoDescription: values.seoDescription.trim() || null,
-            ogImage: values.ogImage.trim() || null,
+            ogImage: (values.coverAsset.trim() || values.ogImage.trim()) || null,
             noIndex: values.noIndex,
             published: values.published,
             readingMinutes: minutes ? Number(minutes) : null,
@@ -253,19 +253,11 @@ export function ArticleEditorForm({
               <AssetImageField
                 id="article-cover"
                 label={copy(locale, "m45855691b427")}
-                value={values.coverAsset}
-                disabled={loading}
-                onChange={(coverAsset) => patch({ coverAsset })}
-              />
-            </div>
-            <div className="dxc-content-studio__wide">
-              <AssetImageField
-                id="article-og"
-                label={copy(locale, "m1785ec4ae336")}
-                value={values.ogImage}
-                disabled={loading}
+                hint={copy(locale, "m1785ec4ae336")}
+                value={values.coverAsset || values.ogImage}
                 placeholder={copy(locale, "m0cef5c7b6b65")}
-                onChange={(ogImage) => patch({ ogImage })}
+                disabled={loading}
+                onChange={(image) => patch({ coverAsset: image, ogImage: image })}
               />
             </div>
           </div>

@@ -14,6 +14,7 @@ import {
   fetchAdminCourse,
   fetchAllAdminCategories,
 } from "@/lib/admin";
+import { CourseCoverThumb } from "@/components/dxc/course-cover-thumb";
 import { courseCoverSrc } from "@/lib/course-cover";
 import { requireAdminPage } from "@/lib/require-admin";
 import { offerKindLabel, publicationStatusLabel } from "@/lib/status-labels";
@@ -52,16 +53,7 @@ export default async function CourseDetailPage({ params }: { params: Params }) {
         }
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <span className="relative size-14 shrink-0 overflow-hidden rounded-2xl border border-gray-200 bg-gray-50 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={coverSrc}
-            alt=""
-            width={56}
-            height={56}
-            className="size-full object-cover"
-          />
-        </span>
+        <CourseCoverThumb src={coverSrc} title={course.title} className="size-14" />
         <DxcStatusBadge
           status={course.publicationStatus}
           label={publicationStatusLabel(locale, course.publicationStatus)}

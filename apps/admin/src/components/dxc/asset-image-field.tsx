@@ -5,7 +5,8 @@ import { translateAdminPayload } from "@/i18n/api-error";
 import { copy } from "@/i18n/copy";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { previewAssetSrc } from "@/lib/course-cover";
+import { useEffect, useState } from "react";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const ACCEPT =
@@ -14,6 +15,7 @@ const ACCEPT =
 export function AssetImageField({
   id,
   label,
+  hint,
   value,
   placeholder,
   disabled,
@@ -22,6 +24,7 @@ export function AssetImageField({
 }: {
   id: string;
   label: string;
+  hint?: string;
   value: string;
   placeholder?: string;
   disabled?: boolean;
@@ -32,6 +35,11 @@ export function AssetImageField({
 
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const previewSrc = previewAssetSrc(value);
+  useEffect(() => {
+    setPreviewFailed(false);
+  }, [previewSrc]);
 
   async function upload(file: File) {
     if (file.size <= 0 || file.size > MAX_BYTES) {
@@ -60,48 +68,56 @@ export function AssetImageField({
     }
   }
 
+  const showPreview = Boolean(value.trim() && previewSrc && !previewFailed);
+
   return (
     <div className={["asset-image-field", className].filter(Boolean).join(" ")}>
-      <Field>
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        <Input
-          id={id}
-          dir="ltr"
-          className="font-mono text-sm"
-          value={value}
-          placeholder={placeholder ?? copy(locale, "m1d9658e97947")}
-          disabled={disabled || busy}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      </Field>
+      <div className="asset-image-field__preview">
+        {showPreview ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={previewSrc} alt="" onError={() => setPreviewFailed(true)} />
+        ) : (
+          <p className="asset-image-field__empty">{copy(locale, "m8aedce9f8b2a")}</p>
+        )}
+      </div>
 
-      <label className="asset-image-field__drop">
-        <strong>
-          {busy ? copy(locale, "m51617f693972") : copy(locale, "m945baeecb603")}
-        </strong>
-        <span>{copy(locale, "mbb182ca12552")}</span>
-        <input
-          type="file"
-          accept={ACCEPT}
-          disabled={disabled || busy}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) void upload(file);
-          }}
-        />
-      </label>
+      <div className="asset-image-field__body">
+        <Field>
+          <FieldLabel htmlFor={id}>{label}</FieldLabel>
+          {hint ? <p className="asset-image-field__note">{hint}</p> : null}
+          <Input
+            id={id}
+            dir="ltr"
+            className="font-mono text-sm"
+            value={value}
+            placeholder={placeholder ?? copy(locale, "m1d9658e97947")}
+            disabled={disabled || busy}
+            onChange={(e) => {
+              setPreviewFailed(false);
+              onChange(e.target.value);
+            }}
+          />
+        </Field>
 
-      {value.trim() ? (
-        <div className="asset-image-field__preview">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value.trim()} alt="" />
-        </div>
-      ) : (
-        <p className="asset-image-field__empty">{copy(locale, "m8aedce9f8b2a")}</p>
-      )}
+        <label className="asset-image-field__drop">
+          <strong>
+            {busy ? copy(locale, "m51617f693972") : copy(locale, "m945baeecb603")}
+          </strong>
+          <span>{copy(locale, "mbb182ca12552")}</span>
+          <input
+            type="file"
+            accept={ACCEPT}
+            disabled={disabled || busy}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void upload(file);
+            }}
+          />
+        </label>
 
-      {note ? <p className="asset-image-field__note">{note}</p> : null}
+        {note ? <p className="asset-image-field__note">{note}</p> : null}
+      </div>
     </div>
   );
 }

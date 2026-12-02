@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" role="img" aria-label="logical start">
+  <defs>
+    <linearGradient id="gjournallogicalstartnotleftsvg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1a2332"/>
+      <stop offset="100%" stop-color="#0d1219"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#gjournallogicalstartnotleftsvg)"/>
+  <rect x="0.75" y="0.75" width="638.5" height="358.5" fill="none" stroke="#3d8ea6" stroke-width="1.5" opacity="0.9"/>
+  <rect x="28" y="36" width="584" height="288" fill="none" stroke="#8eb6d1" stroke-width="1" opacity="0.28"/>
+  <text x="320" y="180" text-anchor="middle" fill="#3d8ea6" font-family="ui-monospace, monospace" font-size="20">logical start</text>
+  <text x="320" y="210" text-anchor="middle" fill="#6b7c8f" font-family="ui-monospace, monospace" font-size="12">DXCODE / SAMPLE</text>
+</svg>

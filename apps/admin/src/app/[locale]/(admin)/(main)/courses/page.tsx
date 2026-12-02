@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { fetchAdminCourses, formatDateFa } from "@/lib/admin";
 import { formatTomanFa } from "@/lib/format-fa";
+import { CourseCoverThumb } from "@/components/dxc/course-cover-thumb";
 import { courseCoverSrc } from "@/lib/course-cover";
 import { buildListHref, parsePage, parsePageSize } from "@/lib/list-params";
 import { requireAdminPage } from "@/lib/require-admin";
@@ -230,17 +231,7 @@ function CourseTitleCell({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="relative size-11 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-50 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={coverSrc}
-          alt=""
-          width={44}
-          height={44}
-          className="size-full object-cover"
-          loading="lazy"
-        />
-      </span>
+      <CourseCoverThumb src={coverSrc} title={title} />
       <div className="min-w-0">
         <p className="truncate font-medium text-gray-800 dark:text-white/90">
           {title}

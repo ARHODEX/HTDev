@@ -432,6 +432,7 @@ export type AdminArticleListItem = {
   createdAt: string;
   updatedAt: string;
   topicCount: number;
+  coverAsset: string | null;
   hasCover: boolean;
   seo: {
     hasTitle: boolean;

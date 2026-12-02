@@ -16,7 +16,9 @@ import { DxcStatusChip } from "@/components/dxc/status-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
+import { CourseCoverThumb } from "@/components/dxc/course-cover-thumb";
 import { fetchAdminArticles, formatDateFa } from "@/lib/admin";
+import { previewAssetSrc } from "@/lib/course-cover";
 import { requireAdminPage } from "@/lib/require-admin";
 import { getTranslations, getLocale } from "next-intl/server";
 import { publicWebHref } from "@/lib/site-url";
@@ -111,10 +113,16 @@ export default async function JournalPage({
                     key={a.id}
                     href={`/journal/${a.id}`}
                     cells={[
-                      <div key="t">
-                        <span className="font-medium">{a.title}</span>
-                        <div className="text-theme-xs text-gray-400" dir="ltr">
-                          /journal/{a.slug}
+                      <div key="t" className="flex items-center gap-3">
+                        <CourseCoverThumb
+                          src={previewAssetSrc(a.coverAsset)}
+                          title={a.title}
+                        />
+                        <div className="min-w-0">
+                          <span className="block truncate font-medium">{a.title}</span>
+                          <div className="truncate text-theme-xs text-gray-400" dir="ltr">
+                            /journal/{a.slug}
+                          </div>
                         </div>
                       </div>,
                       <DxcStatusChip
