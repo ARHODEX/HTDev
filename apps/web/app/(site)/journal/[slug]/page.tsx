@@ -87,7 +87,7 @@ export async function generateMetadata({
     title: article.seoTitle || article.title,
     description: article.seoDescription || article.summary || article.title,
     path: article.href,
-    imagePath: article.ogImage || article.coverAsset,
+    imagePath: article.coverAsset || article.ogImage,
     noIndex: article.noIndex,
     kind: "article",
     publishedTime: article.publishedAt,
@@ -126,7 +126,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
 
   const description =
     article.seoDescription || article.summary || article.title;
-  const shareImage = article.ogImage || article.coverAsset;
+  const shareImage = article.coverAsset || article.ogImage;
   const pageUrl = absoluteUrl(article.href);
   const wordCount = article.body
     .replace(/[#>*`_\-[\]()]/g, " ")
@@ -199,11 +199,11 @@ export default async function ArticlePage({ params }: { params: Params }) {
             ) : null}
           </div>
 
-          {article.coverAsset ? (
+          {shareImage ? (
             <figure className="disinab-article__cover" itemProp="image">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={article.coverAsset}
+                src={shareImage}
                 alt={`تصویر شاخص مقاله «${article.title}»`}
                 decoding="async"
                 fetchPriority="high"
