@@ -912,6 +912,7 @@ function toPublicArticleCard(article: {
   summary: string | null;
   body: string;
   coverAsset: string | null;
+  ogImage?: string | null;
   publishedAt: Date | null;
   readingMinutes: number | null;
   noIndex?: boolean;
@@ -921,7 +922,7 @@ function toPublicArticleCard(article: {
     slug: article.slug,
     title: article.title,
     summary: article.summary,
-    coverAsset: article.coverAsset,
+    coverAsset: article.coverAsset || article.ogImage || null,
     publishedAt: article.publishedAt?.toISOString() ?? null,
     readingMinutes: readingMinutes(article.body, article.readingMinutes),
     href: `/journal/${article.slug}`,
@@ -949,7 +950,7 @@ function toPublicArticle(article: {
     body: article.body,
     seoTitle: article.seoTitle,
     seoDescription: article.seoDescription,
-    ogImage: article.ogImage,
+    ogImage: article.coverAsset || article.ogImage,
     noIndex: article.noIndex,
     updatedAt: article.updatedAt.toISOString(),
   };

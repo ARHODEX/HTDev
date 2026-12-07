@@ -635,6 +635,7 @@ export class AdminService {
             seoTitle: true,
             seoDescription: true,
             coverAsset: true,
+            ogImage: true,
             noIndex: true,
             _count: { select: { topicLinks: true } },
           },
@@ -666,8 +667,8 @@ export class AdminService {
           createdAt: article.createdAt.toISOString(),
           updatedAt: article.updatedAt.toISOString(),
           topicCount: article._count.topicLinks,
-          coverAsset: article.coverAsset,
-          hasCover: Boolean(article.coverAsset),
+          coverAsset: article.coverAsset || article.ogImage,
+          hasCover: Boolean(article.coverAsset || article.ogImage),
           seo: {
             hasTitle: Boolean(article.seoTitle?.trim() || article.title.trim()),
             hasDescription: Boolean(
